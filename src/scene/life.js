@@ -4,13 +4,15 @@ import {
   CylinderGeometry,
   DoubleSide,
   DynamicDrawUsage,
+  Euler,
   Float32BufferAttribute,
-  Group,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshLambertMaterial,
-  ShaderMaterial
+  Quaternion,
+  ShaderMaterial,
+  Vector3
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { waveHeight } from './sea.js';
@@ -168,40 +170,44 @@ export function createWake(noise) {
 export function createGulls(sites) {
   // Bank in pairs above alternate headlands. Each bird is a single
   // folded silhouette with independent shoulder and wing-tip motion.
-  const flock = new Group(),
-    birds = [];
+  // The whole flock is one mesh (one draw call per pass): each bird's
+  // vertices are placed in world space on the CPU, 30 vertices a bird.
+  const birds = [];
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide });
-  const colors = [],
-    white = new Color('#fffcdf'),
+  const white = new Color('#fffcdf'),
     tip = new Color('#213652');
-  for (let i = 0; i < 30; i++) colors.push(...(i % 15 >= 12 ? tip : white).toArray());
   for (const [index, site] of sites.entries()) {
     if (index % 2) continue;
-    for (let i = 0; i < 2; i++) {
-      const g = new BufferGeometry();
-      const p = new Float32BufferAttribute(new Float32Array(90), 3).setUsage(DynamicDrawUsage);
-      g.setAttribute('position', p);
-      g.setAttribute('color', new Float32BufferAttribute(colors, 3));
-      const bird = new Mesh(g, material);
-      bird.scale.setScalar(i ? 0.725 : 0.91);
-      bird.castShadow = true;
-      flock.add(bird);
-      birds.push({ bird, p, site, i, index });
-    }
+    for (let i = 0; i < 2; i++) birds.push({ site, i, index, scale: i ? 0.725 : 0.91 });
   }
+  const colors = [];
+  for (let b = 0; b < birds.length; b++)
+    for (let i = 0; i < 30; i++) colors.push(...(i % 15 >= 12 ? tip : white).toArray());
+  const g = new BufferGeometry();
+  const p = new Float32BufferAttribute(new Float32Array(birds.length * 90), 3).setUsage(DynamicDrawUsage);
+  g.setAttribute('position', p);
+  g.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  const flock = new Mesh(g, material);
+  flock.castShadow = true;
+  // The vertices move every frame, so a fixed bounding sphere would be wrong.
+  flock.frustumCulled = false;
+
+  const matrix = new Matrix4(),
+    position = new Vector3(),
+    rotation = new Euler(),
+    quaternion = new Quaternion(),
+    scale = new Vector3(),
+    v = new Vector3();
   flock.userData.update = (t) => {
-    for (const { bird, p, site, i, index } of birds) {
+    let j = 0;
+    for (const { site, i, index, scale: size } of birds) {
       const a = (site.port ? 1.45 : 2.156 + index * 1.632) + i * 0.312 + t * 0.316,
         r = 5.784 + i * 0.665;
-      bird.position.set(
-        site.x + Math.sin(a) * r,
-        3.98 + 0.366 * Math.sin(2 * a) - i * 0.438,
-        site.z + Math.cos(a) * r
-      );
-      bird.rotation.set(0.086, a + Math.PI / 2, 0.281 * Math.cos(a + 0.712), 'YXZ');
+      position.set(site.x + Math.sin(a) * r, 3.98 + 0.366 * Math.sin(2 * a) - i * 0.438, site.z + Math.cos(a) * r);
+      rotation.set(0.086, a + Math.PI / 2, 0.281 * Math.cos(a + 0.712), 'YXZ');
+      matrix.compose(position, quaternion.setFromEuler(rotation), scale.setScalar(size));
       const phase = t * 5.7 + i * 2.7;
       const beat = (0.6 + 0.4 * Math.sin(t * 0.97 + i)) * Math.cos(phase);
-      let j = 0;
       for (const s of [-1, 1]) {
         const tail = [0, 0.031, -0.287],
           nose = [0, 0.05, 0.255],
@@ -210,7 +216,7 @@ export function createGulls(sites) {
           front = [0.312 * s, 0.141 + 0.103 * beat, 0.094];
         const elbow = [0.51 * s, 0.084 + 0.188 * beat, -0.064],
           feather = [0.648 * s, 0.018 + 0.246 * beat, -0.231];
-        for (const v of [
+        for (const point of [
           tail,
           body,
           nose,
@@ -226,11 +232,13 @@ export function createGulls(sites) {
           back,
           elbow,
           feather
-        ])
-          p.setXYZ(j++, ...v);
+        ]) {
+          v.fromArray(point).applyMatrix4(matrix);
+          p.setXYZ(j++, v.x, v.y, v.z);
+        }
       }
-      p.needsUpdate = true;
     }
+    p.needsUpdate = true;
   };
   return flock;
 }

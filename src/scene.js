@@ -89,6 +89,9 @@ export function createScene(
   sun.shadow.intensity = 0.85;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  // The shadow map is redrawn every frame only while something big moves
+  // (see "Shadows" in render); at rest, every other frame is enough.
+  renderer.shadowMap.autoUpdate = false;
   scene.add(sun, sun.target);
 
   // The navigable corridor and the timeline use the same arc length.
@@ -210,6 +213,9 @@ export function createScene(
     disposed = false,
     frameId = 0;
   let reflections = true;
+  let shadows = true;
+  let shadowFrame = 0;
+  const lastSunTarget = new Vector3(Infinity, 0, 0);
   const sunOffset = new Vector3(-17, 21, 7);
 
   // Measure only when layout changes. The card can change height after
@@ -605,6 +611,18 @@ export function createScene(
       lookTarget,
       reflections ? Math.max(0, Math.min(1, (1.59 - altitude) * 2.65)) : 0
     );
+    // Shadows: the boat, the camera rig or a transition is moving, so the
+    // shadows must follow every frame. At rest, only the bobbing hull,
+    // the sails and the gulls move, and half the rate is enough.
+    if (shadows) {
+      const moving =
+        speed !== 0 ||
+        Math.abs(turnVelocity) > 0.01 ||
+        altitudeTween !== null ||
+        !sun.target.position.equals(lastSunTarget);
+      if (moving || ++shadowFrame % 2 === 0) renderer.shadowMap.needsUpdate = true;
+      lastSunTarget.copy(sun.target.position);
+    }
     renderer.render(scene, camera);
     placeLabels();
   }
@@ -632,8 +650,9 @@ export function createScene(
   }
 
   // --- Loop ------------------------------------------------------------------
-  // Adaptive quality: if the device can't keep up (under ~45 fps), lower the
-  // render resolution a step at a time. Fluidity wins over sharpness.
+  // Adaptive quality: if the device can't keep up (under ~42 fps), turn off
+  // the reflection, then the shadows, then lower the render resolution a
+  // step at a time. Fluidity wins over sharpness.
   let frames = 0;
   let frameTime = 0;
   let warmup = 10;
@@ -646,13 +665,22 @@ export function createScene(
     const average = frameTime / frames;
     frames = 0;
     frameTime = 0;
-    if (average > 1 / 36 && reflections && pixelRatio <= 1.26) {
+    if (average <= 1 / 42) return;
+    // Under ~42 fps: drop the most expensive effect first, one step per
+    // measurement. The reflection draws the scene a second time, the
+    // shadows a third; the resolution goes last, as it blurs everything.
+    if (reflections) {
       reflections = false;
-    } else if (average > 1 / 42 && pixelRatio > MIN_PIXEL_RATIO) {
+    } else if (shadows) {
+      shadows = false;
+      sun.castShadow = false;
+    } else if (pixelRatio > MIN_PIXEL_RATIO) {
       pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio - 0.25);
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
     }
+    // Turning shadows off recompiles the shaders once: skip that hitch.
+    warmup = 10;
   }
 
   // With reduced motion the world stands still, so the loop only runs while
