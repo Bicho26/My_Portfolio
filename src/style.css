@@ -1474,3 +1474,43 @@ h2 {
 .intro.is-leaving {
   transition-duration: 0.45s;
 }
+
+/* 3D card: narrow, so the logos always float beside the text (which flows
+   around and below them) and the date line may wrap. Never overlapping. */
+.card-head {
+  display: block;
+}
+
+.card-head::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+.card-head .logos {
+  float: right;
+  margin: 0 0 0.5rem 0.75rem;
+}
+
+.card-meta,
+.entry-meta {
+  flex-wrap: wrap;
+  row-gap: 0.15rem;
+}
+
+/* Two logos in the 3D card: a little smaller, so the title keeps room. */
+.world .logos:has(.logo-tile + .logo-tile) .logo-tile {
+  width: 52px;
+  height: 52px;
+  padding: 6px;
+  border-radius: 14px;
+}
+
+@media (max-width: 800px) {
+  .world .logos:has(.logo-tile + .logo-tile) .logo-tile {
+    width: 44px;
+    height: 44px;
+    padding: 5px;
+    border-radius: 12px;
+  }
+}
