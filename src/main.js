@@ -203,16 +203,16 @@ function updateMenu(mode) {
 
 // 2D → 3D: the page fades to white, the world appears high above the sea,
 // then the camera glides down to the boat as the white lifts.
-async function enter3D({ animate = true } = {}) {
+async function enter3D({ animate = true, after = null } = {}) {
   if (scene || busy) return;
   busy = true;
   try {
     if (animate) {
       setVeil(true);
       await wait(450);
-    } else {
-      // First visit to the world: a sky-blue veil (not white) that clears
-      // like haze once the world is drawn.
+    } else if (!after) {
+      // Reopening straight into the world: a sky-blue veil (not white)
+      // that clears like haze once the world is drawn.
       root.classList.add('veil-sky');
     }
     const { createScene } = await import('./scene.js');
@@ -228,15 +228,17 @@ async function enter3D({ animate = true } = {}) {
       onDock,
       onAutopilot,
       reducedMotion,
-      startAltitude: animate ? CAMERA_HIGH : 1.35
+      startAltitude: animate || after ? CAMERA_HIGH : 1.35
     });
     saveMode('3d');
     updateVoyage();
 
-    // Reveal only once the first frame is drawn, then descend.
-    await scene.ready;
+    // Reveal only once the first frame is drawn (and, on a first visit,
+    // once the welcome screen closes), then descend: the same entrance as
+    // from the 2D page.
+    await Promise.all([scene.ready, after]);
     setVeil(false);
-    await scene.fly(1, animate ? 1400 : 1100);
+    await scene.fly(1, animate || after ? 1400 : 1100);
     root.classList.remove('veil-sky');
   } catch (error) {
     console.error(error);
@@ -338,7 +340,12 @@ document.addEventListener('click', (event) => {
   else enterPage(button.dataset.mode);
 });
 
-setupIntro();
+// The welcome screen; the world loads behind it and makes its entrance
+// when it closes.
+let introClosed;
+const introDone = new Promise((resolve) => (introClosed = resolve));
+const introShown = !root.classList.contains('intro-seen') && document.querySelector('#intro');
+setupIntro({ onClose: () => wait(450).then(introClosed) }); // the greeting fades to white first
 
 // Start right away: the page is covered (by the welcome screen or a white
 // veil) until the world is ready, and returning visitors have it cached.
@@ -347,7 +354,7 @@ if (canUse3D) root.classList.add('can-3d');
 
 if (canUse3D && root.classList.contains('want-3d')) {
   setVeil(true);
-  enter3D({ animate: false });
+  enter3D({ animate: false, after: introShown ? introDone : null });
 } else {
   let saved = '2d';
   try {

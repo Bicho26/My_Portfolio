@@ -1468,3 +1468,9 @@ h2 {
     display: none;
   }
 }
+
+/* Leaving the welcome screen: it fades to white (the veil beneath), then
+   the world descends, as when coming from the 2D page. */
+.intro.is-leaving {
+  transition-duration: 0.45s;
+}
