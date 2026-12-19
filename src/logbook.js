@@ -39,9 +39,6 @@ export function renderLogbook() {
     meta.querySelector('.entry-number').textContent = String(index + 1).padStart(2, '0');
     meta.querySelector('time').textContent = L(milestone.date);
     meta.querySelector('.entry-category').textContent = L(categoryOf(milestone).label);
-    head.append(meta);
-    const logos = logoTiles(milestone.logos);
-    if (logos) head.append(logos);
 
     const title = document.createElement('h2');
     title.textContent = L(milestone.title);
@@ -54,7 +51,16 @@ export function renderLogbook() {
     description.className = 'entry-text';
     description.textContent = L(milestone.description);
 
-    entry.append(head, title, organisation, description);
+    // Date, title and place on the left, logos beside them on the right.
+    const text = document.createElement('div');
+    text.className = 'head-text';
+    text.append(meta, title, organisation);
+    // Logos come first so that on phones they can float beside the text.
+    const logos = logoTiles(milestone.logos);
+    if (logos) head.append(logos);
+    head.append(text);
+
+    entry.append(head, description);
     const tags = tagList(L(milestone.tags));
     if (tags) entry.append(tags);
     const links = linkList(milestone.links);

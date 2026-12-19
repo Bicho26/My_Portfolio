@@ -1,5 +1,5 @@
 // Professional networks and contacts shown on the "Contactos" page.
-// Replace the EXAMPLE values with your own. Leave `url` empty ('') to hide
+// Leave `url` empty ('') to hide
 // an entry. `copy` adds a "Copiar" button (handy for the email).
 // Text fields can be { pt, en } or a plain string.
 export const contacts = [
@@ -7,16 +7,16 @@ export const contacts = [
     id: 'email',
     icon: '@',
     label: 'Email',
-    value: 'o.teu.email@exemplo.com', // exemplo, CONFIRMAR
-    url: 'mailto:o.teu.email@exemplo.com', // exemplo, CONFIRMAR
-    copy: 'o.teu.email@exemplo.com' // exemplo, CONFIRMAR
+    value: 'g_bicho@outlook.com',
+    url: 'mailto:g_bicho@outlook.com',
+    copy: 'g_bicho@outlook.com'
   },
   {
     id: 'linkedin',
     icon: 'in',
     label: 'LinkedIn',
-    value: 'linkedin.com/in/o-teu-perfil', // exemplo, CONFIRMAR
-    url: 'https://www.linkedin.com/in/o-teu-perfil' // exemplo, CONFIRMAR
+    value: 'linkedin.com/in/gonçalo-bicho',
+    url: 'https://www.linkedin.com/in/gon%C3%A7alo-bicho/'
   },
   {
     id: 'github',

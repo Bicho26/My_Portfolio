@@ -1067,10 +1067,50 @@ h2 {
 }
 
 .lang-menu .mode-btn {
-  padding: 0.45rem 0.8rem;
-  min-width: 44px;
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  padding: 0.45rem 0;
   font-weight: 600;
   letter-spacing: 0.02em;
+}
+
+/* The white pill slides to the chosen language instead of jumping. */
+.lang-menu::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 48px;
+  bottom: 4px;
+  border-radius: 999px;
+  background: #fff;
+  transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+:root[lang='en'] .lang-menu::before {
+  transform: translateX(50px);
+}
+
+.lang-menu .mode-btn[aria-pressed='true'] {
+  background: transparent;
+  transition: color 0.3s var(--ease) 0.08s;
+}
+
+/* After a language switch the text is rewritten, not re-shown: no
+   staggered entrance again (the switch animates it instead). */
+.lang-swapped .site-header > *,
+.lang-swapped .about,
+.lang-swapped .entry,
+.lang-swapped .contacts-header > *,
+.lang-swapped .contact {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-menu::before {
+    transition: none;
+  }
 }
 
 .is-2d .lang-menu {
@@ -1121,25 +1161,25 @@ h2 {
   gap: 1rem;
 }
 
-.card-head .card-meta,
-.entry-head .entry-meta {
+.head-text {
   flex: 1;
   min-width: 0;
 }
 
 .logos {
+  order: 2;
   display: flex;
   flex-shrink: 0;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .logo-tile {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 5px;
-  border-radius: 12px;
+  width: 64px;
+  height: 64px;
+  padding: 7px;
+  border-radius: 16px;
   background: #fff;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
 }
@@ -1151,15 +1191,47 @@ h2 {
 }
 
 .entry .logo-tile {
-  width: 52px;
-  height: 52px;
+  width: 84px;
+  height: 84px;
+  padding: 9px;
+  border-radius: 20px;
+}
+
+@media (max-width: 600px) {
+  .entry .logo-tile {
+    width: 64px;
+    height: 64px;
+    padding: 7px;
+    border-radius: 16px;
+  }
 }
 
 @media (max-width: 800px) {
   .world .logo-tile {
-    width: 36px;
-    height: 36px;
-    padding: 4px;
-    border-radius: 10px;
+    width: 52px;
+    height: 52px;
+    padding: 6px;
+    border-radius: 14px;
+  }
+}
+
+/* Phones: the text flows around the logos instead of being squeezed. */
+@media (max-width: 600px) {
+  .card-head,
+  .entry-head {
+    display: block;
+  }
+
+  .card-head .logos,
+  .entry-head .logos {
+    float: right;
+    margin: 0 0 0.4rem 0.75rem;
+  }
+
+  .entry-head::after,
+  .card-head::after {
+    content: '';
+    display: block;
+    clear: both;
   }
 }

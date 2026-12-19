@@ -218,6 +218,7 @@ async function enterPage(view) {
 }
 
 function showPage(view, { focus = false } = {}) {
+  root.classList.remove('lang-swapped');
   if (view === 'contacts') renderContacts();
   else renderLogbook();
   root.classList.remove('has-3d', 'want-3d', 'card-open');
@@ -240,10 +241,44 @@ onLangChange(() => {
 });
 updateLabels();
 
+// The switch itself: the visible text slips up and fades, the new language
+// rises in. Only opacity and transform are animated (cheap on the GPU), on
+// a handful of elements, and the whole thing takes about half a second.
+let langBusy = false;
+
+function langTargets() {
+  if (root.classList.contains('has-3d')) return [...card.children, voyageText];
+  return [...document.querySelectorAll(root.classList.contains('view-contacts') ? '.contacts' : '.site-header, .logbook')];
+}
+
+async function switchLang(next) {
+  if (reducedMotion) return setLang(next);
+  if (langBusy) return;
+  langBusy = true;
+  const quiet = [...document.querySelectorAll('.mode-menu .mode-btn, .island-label > span')];
+  const out = [
+    ...langTargets().map((el) =>
+      el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' })
+    ),
+    ...quiet.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' }))
+  ];
+  await Promise.all(out.map((a) => a.finished.catch(() => {})));
+  // The content is rewritten, not re-shown: no staggered entrance again.
+  root.classList.add('lang-swapped');
+  setLang(next);
+  const ease = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+  for (const el of langTargets()) {
+    el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: ease });
+  }
+  for (const el of quiet) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: ease });
+  out.forEach((a) => a.cancel());
+  langBusy = false;
+}
+
 document.addEventListener('click', (event) => {
   const lang = event.target.closest('[data-lang]');
   if (lang) {
-    if (lang.getAttribute('aria-pressed') !== 'true') setLang(lang.dataset.lang);
+    if (lang.getAttribute('aria-pressed') !== 'true') switchLang(lang.dataset.lang);
     return;
   }
   const button = event.target.closest('[data-mode]');
