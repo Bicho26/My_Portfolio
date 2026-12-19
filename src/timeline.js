@@ -11,6 +11,7 @@ export function createTimeline({ onChange } = {}) {
   const position = document.querySelector('#position');
 
   let current = 0;
+  let arrowKeys = true; // turned off when the 3D boat uses the arrow keys
 
   const stops = milestones.map((milestone, index) => {
     const item = document.createElement('li');
@@ -99,7 +100,7 @@ export function createTimeline({ onChange } = {}) {
   nextBtn.addEventListener('click', () => select(current + 1));
 
   document.addEventListener('keydown', (event) => {
-    if (event.target.closest('input, textarea, select')) return;
+    if (!arrowKeys || event.target.closest('input, textarea, select')) return;
     if (event.key === 'ArrowRight') select(current + 1);
     if (event.key === 'ArrowLeft') select(current - 1);
   });
@@ -110,6 +111,9 @@ export function createTimeline({ onChange } = {}) {
     select,
     next: () => select(current + 1),
     previous: () => select(current - 1),
+    disableArrowKeys() {
+      arrowKeys = false;
+    },
     get current() {
       return milestones[current];
     }

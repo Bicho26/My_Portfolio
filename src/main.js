@@ -8,7 +8,7 @@ import { createTimeline } from './timeline.js';
 let scene = null;
 
 const timeline = createTimeline({
-  onChange: (_milestone, index) => scene?.moveTo(index)
+  onChange: (_milestone, index) => scene?.setActive(index)
 });
 
 // The part of the screen not covered by the interface; the boat is kept
@@ -38,10 +38,13 @@ async function loadScene() {
   scene = createScene(container, {
     milestones,
     focusArea,
+    // Sailing close to a milestone's island opens its card.
     onSelect: (index) => timeline.select(index),
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
   });
-  scene.moveTo(milestones.indexOf(timeline.current));
+  scene.setActive(milestones.indexOf(timeline.current));
+  // In 3D, WASD and the arrow keys steer the boat instead of the timeline.
+  timeline.disableArrowKeys();
 }
 
 // Wait until the page has painted and the browser is idle.

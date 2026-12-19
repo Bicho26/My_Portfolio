@@ -250,6 +250,7 @@ function addRock(parts, rand, x, z) {
       scale: [1, 0.7, 1]
     })
   );
+  return size;
 }
 
 // ---------------------------------------------------------------------------
@@ -386,11 +387,15 @@ export function supportsWebGL() {
  *
  * Options:
  * - `milestones`: the timeline data (uses `progress` and `category`).
- * - `onSelect(index)`: called when a milestone island is clicked.
+ * - `onSelect(index)`: called when the boat reaches a milestone island.
  * - `focusArea()`: returns the part of the screen not covered by the
  *   interface, `{ left, top, right, bottom }` in pixels; the boat is kept
  *   in the middle of it.
- * - `reducedMotion`: draw still frames only, no animation loop.
+ * - `reducedMotion`: no wave animation, and the loop only runs while the
+ *   boat is moving.
+ *
+ * Controls: WASD or the arrow keys; on touch screens (or with the mouse),
+ * press and hold to sail towards that point.
  */
 export function createScene(container, { milestones, onSelect, focusArea, reducedMotion = false }) {
   const renderer = new WebGLRenderer({
@@ -421,6 +426,7 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
   const rand = random(7);
   const worldParts = [];
   const islands = []; // { x, z, radius, index? }
+  const obstacles = []; // rocks: { x, z, radius }
 
   const stops = milestones.map((milestone, index) => {
     const u = Math.max(0, Math.min(1, milestone.progress ?? index / Math.max(1, milestones.length - 1)));
@@ -432,7 +438,7 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
     const radius = 2.4;
     addIsland(worldParts, rand, x, z, radius, { flagColor: CATEGORY_COLORS[milestone.category] ?? '#ffffff' });
     islands.push({ x, z, radius, index });
-    return { u, x, z, radius };
+    return { x, z, radius };
   });
 
   // Decorative islands and rocks along the way, kept clear of the route.
@@ -454,10 +460,10 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
   for (let tries = 0; tries < 90; tries++) {
     const x = -14 + rand() * (length + 28);
     const z = (rand() - 0.5) * 46;
-    if (isClear(x, z, 1)) addRock(worldParts, rand, x, z);
+    if (isClear(x, z, 1)) obstacles.push({ x, z, radius: addRock(worldParts, rand, x, z) * 0.9, rock: true });
   }
 
-  // The route, marked by small white buoys.
+  // A suggested route, marked by small white buoys (the boat sails freely).
   for (const p of route.getSpacedPoints(Math.round(length / 2.2))) {
     worldParts.push(part(new CylinderGeometry(0.14, 0.16, 0.14, 6), '#fdfbf6', { position: [p.x, 0.08, p.z] }));
   }
@@ -466,7 +472,8 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
   worldParts.forEach((g) => g.dispose());
   scene.add(world);
 
-  const sea = createSea(islands, { minX: -30, maxX: length + 30, minZ: -40, maxZ: 40 });
+  const bounds = { minX: -30, maxX: length + 30, minZ: -40, maxZ: 40 };
+  const sea = createSea(islands, bounds);
   scene.add(sea);
 
   const boat = createBoat();
@@ -480,14 +487,30 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
   beacon.position.y = 0.25;
   scene.add(beacon);
 
-  // --- State --------------------------------------------------------------
-  let boatU = stops[0]?.u ?? 0;
-  let targetU = boatU;
+  // --- Boat physics (arcade, not realistic) --------------------------------
+  const MAX_SPEED = 9;
+  const MAX_REVERSE = 3;
+  const ACCELERATION = 7;
+  const DRAG = 1.2; // how fast the boat slows down on its own
+  const TURN_RATE = 1.9; // radians per second at speed
+  const BOAT_RADIUS = 0.9;
+  const ARRIVAL_DISTANCE = 4.2; // how close to an island to open its milestone
+
+  const start = route.getPointAt(0);
+  const startTangent = route.getTangentAt(0);
+  const boatPos = new Vector3(start.x - startTangent.x * 4, 0, start.z - startTangent.z * 4);
+  let heading = Math.atan2(startTangent.x, startTangent.z);
+  let speed = 0;
+  let turnVelocity = 0;
   let activeIndex = 0;
-  let heading = 0;
-  const boatPos = new Vector3();
-  const tangent = new Vector3();
-  const lookTarget = new Vector3();
+  let nearIndex = -1;
+
+  const keys = new Set();
+  const pointerTarget = new Vector3();
+  let pointerSteering = false;
+
+  const lookTarget = boatPos.clone();
+  const lead = new Vector3();
   const viewOffset = new Vector2();
   const viewOffsetTarget = new Vector2();
   let width = 1;
@@ -517,30 +540,100 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
     if (!running) render(performance.now());
   }
 
+  function input() {
+    let throttle = 0;
+    let steer = 0;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) throttle += 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) throttle -= 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) steer += 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) steer -= 1;
+
+    if (pointerSteering) {
+      const dx = pointerTarget.x - boatPos.x;
+      const dz = pointerTarget.z - boatPos.z;
+      const distance = Math.hypot(dx, dz);
+      const angle = Math.atan2(Math.sin(Math.atan2(dx, dz) - heading), Math.cos(Math.atan2(dx, dz) - heading));
+      steer = Math.max(-1, Math.min(1, angle * 2));
+      // Slow down when the target is behind or very close.
+      throttle = distance < 1.5 ? 0 : Math.max(0.25, Math.cos(angle));
+    }
+    return { throttle, steer };
+  }
+
+  function collide() {
+    for (const o of islands.concat(obstacles)) {
+      const minDistance = (o.rock ? o.radius : o.radius * 1.15) + BOAT_RADIUS;
+      const dx = boatPos.x - o.x;
+      const dz = boatPos.z - o.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance < minDistance && distance > 1e-4) {
+        boatPos.x = o.x + (dx / distance) * minDistance;
+        boatPos.z = o.z + (dz / distance) * minDistance;
+        speed *= 0.5; // a gentle bump, not a crash
+      }
+    }
+    // Soft edges: past the edge of the world, the boat is pushed back.
+    const margin = 8;
+    boatPos.x = Math.max(bounds.minX + margin, Math.min(bounds.maxX - margin, boatPos.x));
+    boatPos.z = Math.max(bounds.minZ + margin, Math.min(bounds.maxZ - margin, boatPos.z));
+  }
+
+  function checkArrival() {
+    let closest = -1;
+    let best = Infinity;
+    stops.forEach((s, i) => {
+      const d = Math.hypot(s.x - boatPos.x, s.z - boatPos.z) - s.radius;
+      if (d < best) {
+        best = d;
+        closest = i;
+      }
+    });
+    const near = best < ARRIVAL_DISTANCE ? closest : -1;
+    if (near !== nearIndex) {
+      nearIndex = near;
+      if (near >= 0 && near !== activeIndex) onSelect?.(near);
+    }
+  }
+
+  function update(dt) {
+    const { throttle, steer } = input();
+
+    // Speed: accelerate with throttle, otherwise drift to a stop.
+    if (throttle > 0) speed += throttle * ACCELERATION * dt;
+    else if (throttle < 0) speed += throttle * ACCELERATION * (speed > 0 ? 1.6 : 0.6) * dt;
+    speed -= speed * DRAG * dt * (throttle === 0 ? 1 : 0.35);
+    speed = Math.max(-MAX_REVERSE, Math.min(MAX_SPEED, speed));
+    if (throttle === 0 && Math.abs(speed) < 0.02) speed = 0;
+
+    // Steering works better with some speed, but the boat can turn slowly in place.
+    const grip = 0.35 + 0.65 * Math.min(1, Math.abs(speed) / 3);
+    const targetTurn = steer * TURN_RATE * grip * (speed < 0 ? -1 : 1);
+    turnVelocity += (targetTurn - turnVelocity) * (1 - Math.exp(-dt * 6));
+    heading += turnVelocity * dt;
+
+    boatPos.x += Math.sin(heading) * speed * dt;
+    boatPos.z += Math.cos(heading) * speed * dt;
+    collide();
+    checkArrival();
+  }
+
   function render(now) {
     const t = reducedMotion ? 0 : now / 1000;
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
-    const ease = (rate) => (reducedMotion ? 1 : 1 - Math.exp(-dt * rate));
+    const ease = (rate) => 1 - Math.exp(-dt * rate);
 
+    update(dt);
     sea.material.uniforms.uTime.value = t;
 
-    // Sail along the route towards the selected milestone.
-    const forward = targetU >= boatU;
-    boatU += (targetU - boatU) * ease(1.6);
-    if (Math.abs(targetU - boatU) < 1e-4) boatU = targetU;
-    route.getPointAt(boatU, boatPos);
-    route.getTangentAt(boatU, tangent);
-    const targetHeading = Math.atan2(tangent.x, tangent.z) + (forward ? 0 : Math.PI);
-    const turn = Math.atan2(Math.sin(targetHeading - heading), Math.cos(targetHeading - heading));
-    heading += turn * ease(4);
-
+    // Float on the waves and lean into turns.
     const y = waveHeight(boatPos.x, boatPos.z, t);
     boat.position.set(boatPos.x, y + 0.05, boatPos.z);
     boat.rotation.set(
-      (waveHeight(boatPos.x, boatPos.z + 0.6, t) - waveHeight(boatPos.x, boatPos.z - 0.6, t)) * -0.8,
+      (waveHeight(boatPos.x, boatPos.z + 0.6, t) - waveHeight(boatPos.x, boatPos.z - 0.6, t)) * -0.8 - speed * 0.006,
       heading,
-      (waveHeight(boatPos.x + 0.6, boatPos.z, t) - waveHeight(boatPos.x - 0.6, boatPos.z, t)) * 0.8,
+      (waveHeight(boatPos.x + 0.6, boatPos.z, t) - waveHeight(boatPos.x - 0.6, boatPos.z, t)) * 0.8 -
+        turnVelocity * Math.abs(speed) * 0.025,
       'YXZ'
     );
 
@@ -553,8 +646,9 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
       beacon.scale.setScalar(stop.radius * 1.45 * pulse);
     }
 
-    // The camera follows the boat from above, gently.
-    lookTarget.lerp(boatPos, ease(3));
+    // The camera follows the boat from above, looking a little ahead of it.
+    lead.set(Math.sin(heading), 0, Math.cos(heading)).multiplyScalar(speed * 0.35).add(boatPos);
+    lookTarget.lerp(lead, ease(2.5));
     camera.position.copy(lookTarget).add(cameraOffset);
     camera.lookAt(lookTarget);
     viewOffset.lerp(viewOffsetTarget, ease(5));
@@ -568,7 +662,7 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
     renderer.render(scene, camera);
   }
 
-  // --- Loop: only while visible --------------------------------------------
+  // --- Loop ------------------------------------------------------------------
   // Adaptive quality: if the device can't keep up (under ~45 fps), lower the
   // render resolution a step at a time. Fluidity wins over sharpness.
   let frames = 0;
@@ -590,23 +684,38 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
     }
   }
 
+  // With reduced motion the world stands still, so the loop only runs while
+  // the boat (or the camera) is still moving.
+  function isIdle() {
+    return (
+      keys.size === 0 &&
+      !pointerSteering &&
+      speed === 0 &&
+      Math.abs(turnVelocity) < 0.01 &&
+      lookTarget.distanceToSquared(boatPos) < 0.001 &&
+      viewOffset.distanceToSquared(viewOffsetTarget) < 0.5
+    );
+  }
+
   function loop(now) {
     if (!running) return;
     const dt = (now - lastTime) / 1000;
     render(now);
     adaptQuality(dt);
+    if (reducedMotion && isIdle()) return void (running = false);
     requestAnimationFrame(loop);
   }
 
-  function start() {
-    if (running || reducedMotion || !visible || document.hidden) return;
+  function startLoop() {
+    if (running || !visible || document.hidden) return;
+    if (reducedMotion && isIdle()) return;
     running = true;
     lastTime = performance.now();
     warmup = 10; // the first frames after a pause are not representative
     requestAnimationFrame(loop);
   }
 
-  function stop() {
+  function stopLoop() {
     running = false;
   }
 
@@ -615,52 +724,76 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
 
   const intersectionObserver = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    visible ? start() : stop();
+    visible ? startLoop() : stopLoop();
   });
   intersectionObserver.observe(container);
 
-  const onVisibility = () => (document.hidden ? stop() : start());
+  const onVisibility = () => (document.hidden ? stopLoop() : startLoop());
   document.addEventListener('visibilitychange', onVisibility);
 
-  // --- Clicking an island selects its milestone ------------------------------
-  // Cheap: intersect the pointer ray with a flat plane at island height, then
-  // find the nearest milestone island. No mesh raycasting needed.
-  const raycaster = new Raycaster();
-  const islandPlane = new Plane(new Vector3(0, 1, 0), -0.5);
-  const pointer = new Vector2();
-  const hit = new Vector3();
+  // --- Controls --------------------------------------------------------------
+  const CONTROL_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
-  function islandAt(event) {
+  const onKeyDown = (event) => {
+    if (!CONTROL_KEYS.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    event.preventDefault();
+    keys.add(event.code);
+    startLoop();
+  };
+  const onKeyUp = (event) => keys.delete(event.code);
+  const onBlur = () => keys.clear();
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
+
+  // Press and hold on the sea to sail towards that point (touch and mouse).
+  const raycaster = new Raycaster();
+  const seaPlane = new Plane(new Vector3(0, 1, 0), 0);
+  const pointer = new Vector2();
+  let activePointer = null;
+
+  function aimAt(event) {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    if (!raycaster.ray.intersectPlane(islandPlane, hit)) return null;
-    return stops.findIndex((s) => Math.hypot(s.x - hit.x, s.z - hit.z) < s.radius * 1.3);
+    if (raycaster.ray.intersectPlane(seaPlane, pointerTarget)) pointerSteering = true;
   }
 
-  const onClick = (event) => {
-    const index = islandAt(event);
-    if (index >= 0) onSelect?.(index);
+  const onPointerDown = (event) => {
+    if (activePointer !== null) return;
+    activePointer = event.pointerId;
+    renderer.domElement.setPointerCapture(event.pointerId);
+    aimAt(event);
+    startLoop();
   };
   const onPointerMove = (event) => {
-    renderer.domElement.style.cursor = islandAt(event) >= 0 ? 'pointer' : '';
+    if (event.pointerId === activePointer) aimAt(event);
   };
-  renderer.domElement.addEventListener('click', onClick);
-  renderer.domElement.addEventListener('pointermove', onPointerMove);
+  const onPointerUp = (event) => {
+    if (event.pointerId !== activePointer) return;
+    activePointer = null;
+    pointerSteering = false;
+  };
+  const canvas = renderer.domElement;
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerUp);
 
-  // --- Start ---------------------------------------------------------------
-  route.getPointAt(boatU, lookTarget);
-  route.getTangentAt(boatU, tangent);
-  heading = Math.atan2(tangent.x, tangent.z);
+  // --- Start -------------------------------------------------------------------
+  lookTarget.copy(boatPos);
   resize();
   render(performance.now());
-  start();
+  if (!reducedMotion) startLoop();
 
   return {
-    moveTo(index) {
+    // Highlights a milestone's island (e.g. chosen from the timeline). The
+    // boat is never moved for the visitor: they sail there themselves.
+    setActive(index) {
       if (!stops[index]) return;
       activeIndex = index;
-      targetU = stops[index].u;
       updateFocus();
       if (!running) render(performance.now());
     },
@@ -669,14 +802,19 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
       if (!running) render(performance.now());
     },
     dispose() {
-      stop();
+      stopLoop();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
-      renderer.domElement.removeEventListener('click', onClick);
-      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerUp);
       renderer.dispose();
-      renderer.domElement.remove();
+      canvas.remove();
     }
   };
 }

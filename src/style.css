@@ -167,11 +167,55 @@ main {
   display: none;
 }
 
+.hint-3d {
+  display: none;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.95;
+  max-width: 28rem;
+}
+
+.has-3d .hint-3d {
+  display: block;
+}
+
+.hint-3d kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  margin: 0 0.1em;
+  padding: 0 0.3em;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.9);
+  color: var(--text);
+  font: 600 0.8rem/1.5 inherit;
+  text-align: center;
+  text-shadow: none;
+}
+
+.hint-touch {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .hint-keys {
+    display: none;
+  }
+
+  .hint-touch {
+    display: inline;
+  }
+}
+
 @media (max-width: 800px) {
   .has-3d .site-header {
     right: 0;
     text-align: center;
     padding: 0.9rem 1rem;
+  }
+
+  .hint-3d {
+    margin-inline: auto;
+    font-size: 0.8rem;
   }
 
   .has-3d main {
@@ -189,8 +233,8 @@ main {
     grid-column: 1;
     grid-row: 3;
     align-self: end;
-    max-height: 42vh;
-    max-height: 42dvh;
+    max-height: 34vh;
+    max-height: 34dvh;
     padding: 1rem 1.1rem;
   }
 
