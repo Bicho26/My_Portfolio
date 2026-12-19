@@ -41,11 +41,10 @@
       <button type="button" class="intro-start" data-intro-close>Começar a explorar</button>
     </div>
 
-    <a class="skip-link" href="#milestone-card">Saltar para o conteúdo</a>
 
-    <!-- Top-centre menu, shown only in the 3D world. -->
+    <!-- Top-centre menu, the same in 3D and 2D. -->
     <nav class="mode-menu" aria-label="Modo de visualização">
-      <button type="button" class="mode-btn" data-mode="3d" aria-pressed="true">Mundo 3D</button>
+      <button type="button" class="mode-btn" data-mode="3d" aria-pressed="false">Mundo 3D</button>
       <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false">Leitura 2D</button>
     </nav>
 
@@ -54,25 +53,22 @@
       <p class="eyebrow">Diário de bordo</p>
       <h1 tabindex="-1">O meu percurso.</h1>
       <p class="lead">Todos os capítulos, do primeiro ao mais recente. Para ler com calma.</p>
-      <button type="button" class="mode-back" data-mode="3d">Explorar em 3D</button>
     </header>
 
     <section class="logbook" id="logbook" aria-label="Capítulos"></section>
 
-    <main>
-      <!-- The Three.js canvas is added here after the page loads (src/scene.js). -->
+    <!-- 3D mode: the world, floating island labels, a card that opens when the
+         boat reaches an island, and a small voyage indicator. -->
+    <main class="world">
+      <!-- The Three.js canvas is added here (src/scene.js). -->
       <div id="scene" aria-hidden="true"></div>
+      <div class="island-labels" aria-hidden="true"></div>
 
-      <nav class="timeline" aria-label="Linha temporal">
-        <ol id="timeline-list" class="timeline-list"></ol>
-      </nav>
+      <article id="milestone-card" class="card" aria-live="polite"></article>
 
-      <article id="milestone-card" class="card" aria-live="polite" tabindex="-1"></article>
-
-      <div class="controls">
-        <button type="button" id="prev-btn" class="control-btn" aria-label="Capítulo anterior">Anterior</button>
-        <span id="position" class="position" aria-hidden="true"></span>
-        <button type="button" id="next-btn" class="control-btn" aria-label="Capítulo seguinte">Seguinte</button>
+      <div class="voyage" role="status">
+        <ol class="voyage-dots" aria-hidden="true"></ol>
+        <p class="voyage-text"></p>
       </div>
     </main>
 

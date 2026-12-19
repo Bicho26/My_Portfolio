@@ -1,27 +1,106 @@
 import './style.css';
 import { milestones } from './data/milestones.js';
-import { createTimeline } from './timeline.js';
+import { renderCard } from './card.js';
 import { renderLogbook } from './logbook.js';
 import { setupIntro } from './intro.js';
 
 // Two ways to read the portfolio:
-// - 3D (default): sail a boat between islands; one card at a time.
+// - 3D (default): sail a boat between islands. Each island has a floating
+//   label; reaching it opens its card, sailing away closes it.
 // - 2D: a plain logbook with every chapter on one page.
 // The 3D world (Three.js) is a separate file. In 2D it is shut down
 // completely, and if the visit starts in 2D it is never downloaded.
 const root = document.documentElement;
 const container = document.querySelector('#scene');
+const card = document.querySelector('#milestone-card');
 const MODE_KEY = 'view-mode';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CAMERA_HIGH = 3.2; // camera altitude at the top of the transition
 
 let scene = null;
 let busy = false;
+const visited = new Set();
 
-const timeline = createTimeline({
-  onChange: (_milestone, index) => scene?.setActive(index)
+// --- 3D interface: island labels and the voyage indicator -------------------
+const labels = milestones.map((milestone, index) => {
+  const label = document.createElement('span');
+  label.className = `island-label island-label--${milestone.category} is-hidden`;
+  label.innerHTML = '<b></b><span></span>';
+  label.querySelector('b').textContent = String(index + 1).padStart(2, '0');
+  label.querySelector('span').textContent = milestone.title;
+  return label;
+});
+document.querySelector('.island-labels').append(...labels);
+
+const dots = milestones.map((milestone) => {
+  const dot = document.createElement('li');
+  dot.className = `voyage-dot voyage-dot--${milestone.category}`;
+  return dot;
+});
+document.querySelector('.voyage-dots').append(...dots);
+const voyageText = document.querySelector('.voyage-text');
+let hasMoved = false;
+
+function updateVoyage(dockedIndex) {
+  dots.forEach((dot, i) => {
+    dot.classList.toggle('is-visited', visited.has(i));
+    dot.classList.toggle('is-here', i === dockedIndex);
+  });
+  const found = `${visited.size} de ${milestones.length} capítulos descobertos`;
+  voyageText.textContent =
+    !hasMoved && reducedMotion === false && window.matchMedia('(hover: hover)').matches
+      ? `${found} · Navega com WASD ou as setas`
+      : !hasMoved
+        ? `${found} · Toca no mar para navegar`
+        : visited.size === milestones.length
+          ? 'Todos os capítulos descobertos. Boa viagem!'
+          : found;
+}
+
+function onDock(index) {
+  if (index >= 0) {
+    visited.add(index);
+    renderCard(card, milestones[index], index);
+  }
+  root.classList.toggle('card-open', index >= 0);
+  updateVoyage(index);
+  scene?.refreshFocus();
+}
+
+window.addEventListener(
+  'keydown',
+  (event) => {
+    if (/^(Key[WASD]|Arrow)/.test(event.code) && !hasMoved) {
+      hasMoved = true;
+      updateVoyage(-1);
+    }
+  },
+  { passive: true }
+);
+container.addEventListener('pointerdown', () => {
+  if (!hasMoved) {
+    hasMoved = true;
+    updateVoyage(-1);
+  }
 });
 
+// The part of the screen not covered by the interface; the boat is kept
+// in the middle of it.
+function focusArea() {
+  const menu = document.querySelector('.mode-menu').getBoundingClientRect();
+  const voyage = document.querySelector('.voyage').getBoundingClientRect();
+  const open = root.classList.contains('card-open');
+  const box = card.getBoundingClientRect();
+  const sidePanel = open && box.left > window.innerWidth / 2;
+  return {
+    left: 0,
+    right: sidePanel ? box.left : window.innerWidth,
+    top: menu.bottom,
+    bottom: open && !sidePanel ? Math.min(voyage.top, box.top) : voyage.top
+  };
+}
+
+// --- Modes -------------------------------------------------------------------
 // The mode is remembered for this visit only: every new visit starts with
 // the welcome screen and then the 3D world.
 function saveMode(mode) {
@@ -43,26 +122,17 @@ function supportsWebGL() {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reducedMotion ? 0 : ms));
 
-// The part of the screen not covered by the interface; the boat is kept
-// in the middle of it.
-function focusArea() {
-  const menu = document.querySelector('.mode-menu').getBoundingClientRect();
-  const card = document.querySelector('#milestone-card').getBoundingClientRect();
-  const bar = document.querySelector('.timeline').getBoundingClientRect();
-  const cardIsSidePanel = card.left > window.innerWidth / 2;
-  return {
-    left: 0,
-    right: cardIsSidePanel ? card.left : window.innerWidth,
-    top: menu.bottom,
-    bottom: cardIsSidePanel ? bar.top : Math.min(bar.top, card.top)
-  };
-}
-
 function setVeil(visible) {
   root.classList.toggle('veil-on', visible);
 }
 
-// --- 2D → 3D: the page fades to white, the world appears high above the sea,
+function updateMenu(mode) {
+  for (const button of document.querySelectorAll('[data-mode]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  }
+}
+
+// 2D → 3D: the page fades to white, the world appears high above the sea,
 // then the camera glides down to the boat as the white lifts.
 async function enter3D({ animate = true } = {}) {
   if (scene || busy) return;
@@ -74,19 +144,19 @@ async function enter3D({ animate = true } = {}) {
     }
     const { createScene } = await import('./scene.js');
     root.classList.add('has-3d');
-    root.classList.remove('want-3d', 'is-2d');
+    root.classList.remove('want-3d', 'is-2d', 'card-open');
+    updateMenu('3d');
+    window.scrollTo(0, 0);
     scene = createScene(container, {
       milestones,
+      labels,
       focusArea,
-      // Sailing close to a milestone's island opens its card.
-      onSelect: (index) => timeline.select(index),
+      onDock,
       reducedMotion,
       startAltitude: CAMERA_HIGH
     });
-    scene.setActive(milestones.indexOf(timeline.current));
-    // In 3D, WASD and the arrow keys steer the boat instead of the timeline.
-    timeline.setArrowKeys(false);
     saveMode('3d');
+    updateVoyage(-1);
 
     // Let the first frames render, then reveal and descend together.
     await wait(60);
@@ -100,8 +170,8 @@ async function enter3D({ animate = true } = {}) {
   }
 }
 
-// --- 3D → 2D: the camera rises into the haze, the white closes in, and the
-// logbook writes itself in, entry by entry.
+// 3D → 2D: the camera rises into the haze, the white closes in, and the
+// logbook entries rise in one by one.
 async function enter2D() {
   if (busy) return;
   busy = true;
@@ -120,9 +190,9 @@ async function enter2D() {
 
 function show2D({ focus = false } = {}) {
   renderLogbook();
-  root.classList.remove('has-3d', 'want-3d');
+  root.classList.remove('has-3d', 'want-3d', 'card-open');
   root.classList.add('is-2d');
-  timeline.setArrowKeys(true);
+  updateMenu('2d');
   if (focus) document.querySelector('.site-header h1').focus({ preventScroll: true });
 }
 

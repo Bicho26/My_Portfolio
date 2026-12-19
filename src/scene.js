@@ -378,7 +378,10 @@ function createRoute(count) {
  *
  * Options:
  * - `milestones`: the timeline data (uses `progress` and `category`).
- * - `onSelect(index)`: called when the boat reaches a milestone island.
+ * - `onDock(index)`: called when the boat arrives at a milestone's island
+ *   (its index) or sails away from it (-1).
+ * - `labels`: optional HTML elements, one per milestone, kept floating
+ *   above each island.
  * - `focusArea()`: returns the part of the screen not covered by the
  *   interface, `{ left, top, right, bottom }` in pixels; the boat is kept
  *   in the middle of it.
@@ -391,7 +394,10 @@ function createRoute(count) {
  * Controls: WASD or the arrow keys; on touch screens (or with the mouse),
  * press and hold to sail towards that point.
  */
-export function createScene(container, { milestones, onSelect, focusArea, reducedMotion = false, startAltitude = 1 }) {
+export function createScene(
+  container,
+  { milestones, onDock, labels = [], focusArea, reducedMotion = false, startAltitude = 1 }
+) {
   const renderer = new WebGLRenderer({
     // Antialiasing only on standard screens; on sharp screens it costs more
     // than it shows.
@@ -496,8 +502,8 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
   let heading = Math.atan2(startTangent.x, startTangent.z);
   let speed = 0;
   let turnVelocity = 0;
-  let activeIndex = 0;
-  let nearIndex = -1;
+  let dockedIndex = -1;
+  const labelPoint = new Vector3();
 
   const keys = new Set();
   const pointerTarget = new Vector3();
@@ -585,10 +591,17 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
         closest = i;
       }
     });
-    const near = best < ARRIVAL_DISTANCE ? closest : -1;
-    if (near !== nearIndex) {
-      nearIndex = near;
-      if (near >= 0 && near !== activeIndex) onSelect?.(near);
+    // Hysteresis: arrive within ARRIVAL_DISTANCE, leave a little further
+    // out, so the card doesn't flicker at the edge.
+    let docked = dockedIndex;
+    if (dockedIndex < 0 || closest !== dockedIndex) docked = best < ARRIVAL_DISTANCE ? closest : dockedIndex;
+    if (docked >= 0) {
+      const s = stops[docked];
+      if (Math.hypot(s.x - boatPos.x, s.z - boatPos.z) - s.radius > ARRIVAL_DISTANCE + 1.5) docked = -1;
+    }
+    if (docked !== dockedIndex) {
+      dockedIndex = docked;
+      onDock?.(docked);
     }
   }
 
@@ -634,8 +647,9 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
       'YXZ'
     );
 
-    // Beacon on the active island.
-    const stop = stops[activeIndex];
+    // Beacon on the island the boat is docked at.
+    const stop = stops[dockedIndex];
+    beacon.visible = Boolean(stop);
     if (stop) {
       const pulse = reducedMotion ? 1 : 1 + 0.08 * Math.sin(t * 3);
       beacon.position.x = stop.x;
@@ -668,6 +682,23 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
     sea.position.z = Math.round(lookTarget.z / step) * step;
 
     renderer.render(scene, camera);
+    placeLabels();
+  }
+
+  // Floating HTML labels above each milestone island (cheap: a transform
+  // per label, no layout).
+  function placeLabels() {
+    labels.forEach((label, i) => {
+      const s = stops[i];
+      if (!label || !s) return;
+      labelPoint.set(s.x, 3.2, s.z).project(camera);
+      const onScreen = labelPoint.z < 1 && Math.abs(labelPoint.x) < 1.2 && Math.abs(labelPoint.y) < 1.2;
+      label.classList.toggle('is-hidden', !onScreen || i === dockedIndex);
+      if (!onScreen) return;
+      const x = (labelPoint.x * 0.5 + 0.5) * width;
+      const y = (-labelPoint.y * 0.5 + 0.5) * height;
+      label.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    });
   }
 
   // --- Loop ------------------------------------------------------------------
@@ -814,12 +845,6 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
         startLoop();
       });
     },
-    setActive(index) {
-      if (!stops[index]) return;
-      activeIndex = index;
-      updateFocus();
-      if (!running) render(performance.now());
-    },
     refreshFocus() {
       updateFocus();
       if (!running) render(performance.now());
@@ -838,6 +863,7 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
       canvas.removeEventListener('pointercancel', onPointerUp);
       renderer.dispose();
       canvas.remove();
+      labels.forEach((label) => label?.classList.add('is-hidden'));
     }
   };
 }
