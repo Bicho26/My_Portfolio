@@ -79,53 +79,218 @@ h2 {
   left: 0.5rem;
 }
 
-/* Header ----------------------------------------------------------- */
+/* 2D reading mode: a logbook ------------------------------------------
+   One column, every chapter visible, numbered like log entries. Solid
+   colours only; the category colours mark each entry. */
+.site-header,
+.logbook {
+  width: min(720px, 100% - 2.5rem);
+  margin: 0 auto;
+}
+
 .site-header {
-  text-align: center;
-  padding: 4rem 1rem 2rem;
+  padding: 5.5rem 0 2.5rem;
+  border-bottom: 1px solid #e5e5ea;
+}
+
+.eyebrow {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cat-education);
 }
 
 .site-header h1 {
-  display: inline-block;
   margin: 0;
-  font-size: clamp(2.4rem, 7vw, 4rem);
-  font-weight: 600;
-  line-height: 1.07;
-  letter-spacing: -0.03em;
-  background: var(--gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-size: clamp(2.5rem, 7vw, 4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: var(--text);
 }
 
-.tagline {
-  margin: 0.4rem 0 0;
-  font-size: clamp(1.1rem, 2.6vw, 1.5rem);
-  font-weight: 500;
+.site-header h1:focus {
+  outline: none;
+}
+
+.lead {
+  margin: 1rem 0 0;
+  max-width: 32rem;
+  font-size: clamp(1.1rem, 2.4vw, 1.3rem);
+  line-height: 1.45;
   color: var(--text-secondary);
+}
+
+.logbook {
+  padding: 1rem 0 5rem;
+}
+
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entry {
+  --cat-color: var(--accent);
+  position: relative;
+  padding: 2.25rem 0 2.25rem 2.25rem;
+  border-bottom: 1px solid #f0f0f2;
+}
+
+/* The route: a thin line joining every entry, with a dot per chapter. */
+.entry::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #e5e5ea;
+}
+
+.entry:first-child::before {
+  top: 2.6rem;
+}
+
+.entry:last-child::before {
+  bottom: auto;
+  height: 2.6rem;
+}
+
+.entry::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 2.6rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cat-color);
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.entry--education { --cat-color: var(--cat-education); }
+.entry--academic-achievement { --cat-color: var(--cat-academic-achievement); }
+.entry--experience { --cat-color: var(--cat-experience); }
+.entry--project { --cat-color: var(--cat-project); }
+.entry--other { --cat-color: var(--cat-other); }
+
+.entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.entry-number {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.entry-category {
+  font-weight: 600;
+  color: var(--cat-color);
+}
+
+.entry h2 {
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.5rem, 4vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.entry-org {
+  margin: 0.25rem 0 0;
+  color: var(--text-secondary);
+}
+
+.entry-text {
+  margin: 0.9rem 0 0;
+  max-width: 36rem;
+}
+
+.entry .tags li {
+  background: var(--surface-muted);
+}
+
+/* 2D shows the logbook; 3D shows the world, timeline, card and controls. */
+.has-3d .logbook,
+:root:not(.has-3d) .timeline,
+:root:not(.has-3d) #milestone-card,
+:root:not(.has-3d) .controls {
+  display: none;
+}
+
+/* Entries rise in one after another when the logbook appears. */
+.is-2d .site-header > *,
+.is-2d .entry {
+  animation: rise-in 0.7s var(--ease) both;
+}
+
+.is-2d .site-header > :nth-child(2) { animation-delay: 0.06s; }
+.is-2d .site-header > :nth-child(3) { animation-delay: 0.12s; }
+.is-2d .site-header > :nth-child(4) { animation-delay: 0.18s; }
+.is-2d .entry { animation-delay: calc(0.22s + var(--i) * 0.08s); }
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* White veil that covers the switch between 3D and 2D. */
+.mode-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease);
+}
+
+.veil-on .mode-veil,
+.want-3d:not(.has-3d) .mode-veil {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.has-3d .mode-veil {
+  transition-duration: 0.9s;
 }
 
 /* "Explorar em 3D": shown in 2D mode when the device can run 3D. */
 .mode-back {
   display: none;
-  margin: 1.25rem auto 0;
+  margin: 1.75rem 0 0;
   font: inherit;
   font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--accent);
-  background: none;
-  border: 0;
-  padding: 0.4rem 0.6rem;
+  font-weight: 600;
+  color: var(--text);
+  background: #fff;
+  border: 1.5px solid var(--text);
+  padding: 0.6rem 1.2rem;
   border-radius: 999px;
   cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 
 .mode-back::after {
-  content: ' ›';
+  content: '  →';
 }
 
 .mode-back:hover {
-  text-decoration: underline;
+  background: var(--text);
+  color: #fff;
 }
 
 .can-3d:not(.has-3d) .mode-back {
@@ -273,9 +438,6 @@ main {
   grid-row: 3;
 }
 
-.has-3d .site-footer {
-  display: none;
-}
 
 @media (max-width: 800px) {
   .has-3d .mode-menu {
@@ -561,22 +723,9 @@ main {
   color: var(--on-glass);
 }
 
-.site-footer {
-  text-align: center;
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  padding: 2rem 1rem;
-}
-
 /* The card receives focus only programmatically (tabindex="-1"). */
 .card:focus {
   outline: none;
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .site-footer {
-    display: none;
-  }
 }
 
 :focus-visible {

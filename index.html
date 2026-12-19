@@ -8,10 +8,14 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛵</text></svg>" />
     <title>O meu percurso · Portfolio</title>
     <script>
-      // Show the welcome screen once per visit (browser session).
+      // Show the welcome screen once per visit (browser session), and open
+      // the 3D world unless the visitor chose 2D during this visit.
       try {
         if (sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro-seen');
-      } catch {}
+        if (sessionStorage.getItem('view-mode') !== '2d') document.documentElement.classList.add('want-3d');
+      } catch {
+        document.documentElement.classList.add('want-3d');
+      }
     </script>
   </head>
   <body>
@@ -45,11 +49,15 @@
       <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false">Leitura 2D</button>
     </nav>
 
+    <!-- 2D reading mode: every chapter on one page, like a ship's logbook. -->
     <header class="site-header">
-      <h1>O meu percurso.</h1>
-      <p class="tagline">Cada capítulo, por ordem.</p>
+      <p class="eyebrow">Diário de bordo</p>
+      <h1 tabindex="-1">O meu percurso.</h1>
+      <p class="lead">Todos os capítulos, do primeiro ao mais recente. Para ler com calma.</p>
       <button type="button" class="mode-back" data-mode="3d">Explorar em 3D</button>
     </header>
+
+    <section class="logbook" id="logbook" aria-label="Capítulos"></section>
 
     <main>
       <!-- The Three.js canvas is added here after the page loads (src/scene.js). -->
@@ -68,9 +76,8 @@
       </div>
     </main>
 
-    <footer class="site-footer">
-      <p>Usa as setas ← → para mudar de capítulo.</p>
-    </footer>
+    <!-- Covers the switch between 3D and 2D. -->
+    <div class="mode-veil" aria-hidden="true"></div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

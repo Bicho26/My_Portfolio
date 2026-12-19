@@ -385,10 +385,13 @@ function createRoute(count) {
  * - `reducedMotion`: no wave animation, and the loop only runs while the
  *   boat is moving.
  *
+ * - `startAltitude`: camera height multiplier to start from (used by the
+ *   3D/2D transition; `fly(1)` then brings the camera down).
+ *
  * Controls: WASD or the arrow keys; on touch screens (or with the mouse),
  * press and hold to sail towards that point.
  */
-export function createScene(container, { milestones, onSelect, focusArea, reducedMotion = false }) {
+export function createScene(container, { milestones, onSelect, focusArea, reducedMotion = false, startAltitude = 1 }) {
   const renderer = new WebGLRenderer({
     // Antialiasing only on standard screens; on sharp screens it costs more
     // than it shows.
@@ -501,6 +504,9 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
   let pointerSteering = false;
 
   const lookTarget = boatPos.clone();
+  const cameraPosition = new Vector3();
+  let altitude = startAltitude;
+  let altitudeTween = null; // { from, to, start, duration, resolve }
   const lead = new Vector3();
   const viewOffset = new Vector2();
   const viewOffsetTarget = new Vector2();
@@ -640,7 +646,18 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
     // The camera follows the boat from above, looking a little ahead of it.
     lead.set(Math.sin(heading), 0, Math.cos(heading)).multiplyScalar(speed * 0.35).add(boatPos);
     lookTarget.lerp(lead, ease(2.5));
-    camera.position.copy(lookTarget).add(cameraOffset);
+    // Camera altitude, animated during the 3D/2D transition.
+    if (altitudeTween) {
+      const p = Math.min(1, Math.max(0, (now - altitudeTween.start) / altitudeTween.duration));
+      const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; // ease in-out cubic
+      altitude = altitudeTween.from + (altitudeTween.to - altitudeTween.from) * e;
+      if (p >= 1) {
+        altitudeTween.resolve();
+        altitudeTween = null;
+      }
+    }
+    cameraPosition.copy(cameraOffset).multiplyScalar(altitude);
+    camera.position.copy(lookTarget).add(cameraPosition);
     camera.lookAt(lookTarget);
     viewOffset.lerp(viewOffsetTarget, ease(5));
     camera.setViewOffset(width, height, viewOffset.x, viewOffset.y, width, height);
@@ -679,6 +696,7 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
   // the boat (or the camera) is still moving.
   function isIdle() {
     return (
+      !altitudeTween &&
       keys.size === 0 &&
       !pointerSteering &&
       speed === 0 &&
@@ -782,6 +800,20 @@ export function createScene(container, { milestones, onSelect, focusArea, reduce
   return {
     // Highlights a milestone's island (e.g. chosen from the timeline). The
     // boat is never moved for the visitor: they sail there themselves.
+    // Animates the camera height (1 = normal). Resolves when it arrives.
+    fly(to, duration = 900) {
+      altitudeTween?.resolve();
+      if (reducedMotion || duration <= 0) {
+        altitude = to;
+        altitudeTween = null;
+        render(performance.now());
+        return Promise.resolve();
+      }
+      return new Promise((resolve) => {
+        altitudeTween = { from: altitude, to, start: performance.now(), duration, resolve };
+        startLoop();
+      });
+    },
     setActive(index) {
       if (!stops[index]) return;
       activeIndex = index;

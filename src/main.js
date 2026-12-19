@@ -1,35 +1,32 @@
 import './style.css';
 import { milestones } from './data/milestones.js';
 import { createTimeline } from './timeline.js';
+import { renderLogbook } from './logbook.js';
 import { setupIntro } from './intro.js';
 
-setupIntro();
-
-// The 2D timeline loads first and always works on its own.
-// The 3D world (Three.js) is loaded afterwards, in a separate file, so it
-// never delays the content. Visitors can switch to a simpler 2D reading
-// mode at any time; in 2D, Three.js is not loaded (or is shut down).
+// Two ways to read the portfolio:
+// - 3D (default): sail a boat between islands; one card at a time.
+// - 2D: a plain logbook with every chapter on one page.
+// The 3D world (Three.js) is a separate file. In 2D it is shut down
+// completely, and if the visit starts in 2D it is never downloaded.
 const root = document.documentElement;
 const container = document.querySelector('#scene');
 const MODE_KEY = 'view-mode';
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CAMERA_HIGH = 3.2; // camera altitude at the top of the transition
+
 let scene = null;
-let switching = false;
+let busy = false;
 
 const timeline = createTimeline({
   onChange: (_milestone, index) => scene?.setActive(index)
 });
 
-function savedMode() {
-  try {
-    return localStorage.getItem(MODE_KEY) === '2d' ? '2d' : '3d';
-  } catch {
-    return '3d';
-  }
-}
-
+// The mode is remembered for this visit only: every new visit starts with
+// the welcome screen and then the 3D world.
 function saveMode(mode) {
   try {
-    localStorage.setItem(MODE_KEY, mode);
+    sessionStorage.setItem(MODE_KEY, mode);
   } catch {}
 }
 
@@ -43,6 +40,8 @@ function supportsWebGL() {
     return false;
   }
 }
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reducedMotion ? 0 : ms));
 
 // The part of the screen not covered by the interface; the boat is kept
 // in the middle of it.
@@ -59,66 +58,91 @@ function focusArea() {
   };
 }
 
-function updateMenu(mode) {
-  for (const button of document.querySelectorAll('[data-mode]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-  }
+function setVeil(visible) {
+  root.classList.toggle('veil-on', visible);
 }
 
-async function enter3D() {
-  if (scene || switching) return;
-  switching = true;
+// --- 2D → 3D: the page fades to white, the world appears high above the sea,
+// then the camera glides down to the boat as the white lifts.
+async function enter3D({ animate = true } = {}) {
+  if (scene || busy) return;
+  busy = true;
   try {
+    if (animate) {
+      setVeil(true);
+      await wait(450);
+    }
     const { createScene } = await import('./scene.js');
-    // Switch the layout first, so the scene can measure the free space.
     root.classList.add('has-3d');
-    updateMenu('3d');
+    root.classList.remove('want-3d', 'is-2d');
     scene = createScene(container, {
       milestones,
       focusArea,
       // Sailing close to a milestone's island opens its card.
       onSelect: (index) => timeline.select(index),
-      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      reducedMotion,
+      startAltitude: CAMERA_HIGH
     });
     scene.setActive(milestones.indexOf(timeline.current));
     // In 3D, WASD and the arrow keys steer the boat instead of the timeline.
     timeline.setArrowKeys(false);
     saveMode('3d');
+
+    // Let the first frames render, then reveal and descend together.
+    await wait(60);
+    setVeil(false);
+    await scene.fly(1, 1400);
   } catch (error) {
     console.error(error);
-    root.classList.remove('has-3d', 'can-3d');
+    show2D();
   } finally {
-    switching = false;
+    busy = false;
   }
 }
 
-function enter2D() {
-  // Shut the 3D world down completely: no loop, no GPU memory, no listeners.
-  scene?.dispose();
-  scene = null;
-  root.classList.remove('has-3d');
-  updateMenu('2d');
-  timeline.setArrowKeys(true);
+// --- 3D → 2D: the camera rises into the haze, the white closes in, and the
+// logbook writes itself in, entry by entry.
+async function enter2D() {
+  if (busy) return;
+  busy = true;
+  if (scene) {
+    setVeil(true);
+    await scene.fly(CAMERA_HIGH, 900);
+    scene.dispose(); // no loop, no GPU memory, no listeners
+    scene = null;
+  }
   saveMode('2d');
-  document.querySelector('#milestone-card').focus({ preventScroll: true });
+  show2D({ focus: true });
+  window.scrollTo(0, 0);
+  setVeil(false);
+  busy = false;
+}
+
+function show2D({ focus = false } = {}) {
+  renderLogbook();
+  root.classList.remove('has-3d', 'want-3d');
+  root.classList.add('is-2d');
+  timeline.setArrowKeys(true);
+  if (focus) document.querySelector('.site-header h1').focus({ preventScroll: true });
 }
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-mode]');
-  if (!button) return;
+  if (!button || button.getAttribute('aria-pressed') === 'true') return;
   if (button.dataset.mode === '2d') enter2D();
   else enter3D();
 });
 
-// Wait until the page has painted and the browser is idle.
-const whenIdle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 200));
-window.addEventListener('load', () =>
-  whenIdle(
-    () => {
-      if (!container || navigator.connection?.saveData || !supportsWebGL()) return;
-      root.classList.add('can-3d');
-      if (savedMode() === '3d') enter3D();
-    },
-    { timeout: 1500 }
-  )
-);
+setupIntro();
+
+// Start right away: the page is covered (by the welcome screen or a white
+// veil) until the world is ready, and returning visitors have it cached.
+const canUse3D = container && !navigator.connection?.saveData && supportsWebGL();
+if (canUse3D) root.classList.add('can-3d');
+
+if (canUse3D && root.classList.contains('want-3d')) {
+  setVeil(true);
+  enter3D({ animate: false });
+} else {
+  show2D();
+}
