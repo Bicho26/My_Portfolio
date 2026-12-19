@@ -1,29 +1,58 @@
 import './style.css';
+import { milestones } from './data/milestones.js';
 import { createTimeline } from './timeline.js';
 
 // The 2D timeline loads first and always works on its own.
-// The 3D scene (Three.js) is loaded afterwards, in a separate file, so it
+// The 3D world (Three.js) is loaded afterwards, in a separate file, so it
 // never delays the content. If 3D is unavailable, the page stays 2D.
 let scene = null;
 
 const timeline = createTimeline({
-  onChange: (milestone) => scene?.moveTo(milestone.progress)
+  onChange: (_milestone, index) => scene?.moveTo(index)
 });
+
+// The part of the screen not covered by the interface; the boat is kept
+// in the middle of it.
+function focusArea() {
+  const header = document.querySelector('.site-header').getBoundingClientRect();
+  const card = document.querySelector('#milestone-card').getBoundingClientRect();
+  const bar = document.querySelector('.timeline').getBoundingClientRect();
+  const cardIsSidePanel = card.left > window.innerWidth / 2;
+  return {
+    left: 0,
+    right: cardIsSidePanel ? card.left : window.innerWidth,
+    top: header.bottom,
+    bottom: cardIsSidePanel ? bar.top : Math.min(bar.top, card.top)
+  };
+}
 
 async function loadScene() {
   const container = document.querySelector('#scene');
-  const saveData = navigator.connection?.saveData;
-  if (!container || saveData) return;
+  if (!container || navigator.connection?.saveData) return;
 
   const { createScene, supportsWebGL } = await import('./scene.js');
   if (!supportsWebGL()) return;
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  scene = createScene(container, { reducedMotion });
-  scene.moveTo(timeline.current.progress);
+  // Switch the layout first, so the scene can measure the free space.
   document.documentElement.classList.add('has-3d');
+  scene = createScene(container, {
+    milestones,
+    focusArea,
+    onSelect: (index) => timeline.select(index),
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  });
+  scene.moveTo(milestones.indexOf(timeline.current));
 }
 
 // Wait until the page has painted and the browser is idle.
 const whenIdle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 200));
-window.addEventListener('load', () => whenIdle(() => loadScene().catch(console.error), { timeout: 1500 }));
+window.addEventListener('load', () =>
+  whenIdle(
+    () =>
+      loadScene().catch((error) => {
+        console.error(error);
+        document.documentElement.classList.remove('has-3d');
+      }),
+    { timeout: 1500 }
+  )
+);

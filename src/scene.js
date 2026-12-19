@@ -1,36 +1,72 @@
 import {
   BoxGeometry,
+  BufferGeometry,
+  CatmullRomCurve3,
   Color,
+  DataTexture,
   ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
+  DodecahedronGeometry,
+  DoubleSide,
+  Euler,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
   Fog,
-  Group,
   HemisphereLight,
+  IcosahedronGeometry,
+  LinearFilter,
+  Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   PerspectiveCamera,
+  Plane,
   PlaneGeometry,
+  Quaternion,
+  Raycaster,
+  RingGeometry,
   Scene,
   ShaderMaterial,
+  Shape,
+  Vector2,
+  Vector3,
+  Vector4,
   WebGLRenderer
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-// Phase 2: a light 3D scene with a sea and a placeholder boat.
-// Everything here is chosen for speed: no textures, no models, no shadows,
-// one shader for the whole sea, and a capped pixel ratio.
+// A small top-down 3D world: a sea, a curved route, one island per milestone
+// and a boat that sails between them.
+//
+// Built for speed:
+// - no textures, no downloaded models, no shadows, no post-processing;
+// - all islands, rocks, trees and route buoys are merged into ONE mesh,
+//   and the boat into another, so the whole world is ~4 draw calls;
+// - the sea is one plane animated in a small shader;
+// - pixel ratio is capped and the loop stops when nothing is visible.
 
-const SKY = new Color('#9fd3ea');
-const ROUTE_LENGTH = 24; // world units from the first to the last milestone
+const SKY = new Color('#a8dcef');
 const MAX_PIXEL_RATIO = 1.5;
+const MIN_PIXEL_RATIO = 0.75;
+const MAX_ISLANDS = 16;
+const SHORE_RANGE = 6; // world units of shallow water stored in the shore map
 
-// The same wave formula runs in the sea shader (GPU) and in `waveHeight`
-// (CPU), so the boat always floats on the visible surface.
+const CATEGORY_COLORS = {
+  education: '#2a9d8f',
+  'academic-achievement': '#e9c46a',
+  experience: '#e76f51',
+  project: '#4361ee',
+  other: '#9b5de5'
+};
+
+// Gentle waves: the same formula runs in the sea shader (GPU) and in
+// `waveHeight` (CPU), so the boat floats on the visible surface.
 const WAVES = [
   // [dirX, dirZ, frequency, speed, amplitude]
-  [1.0, 0.3, 0.35, 0.9, 0.18],
-  [-0.4, 1.0, 0.55, 1.3, 0.1],
-  [0.7, -0.8, 0.9, 1.7, 0.05]
+  [1.0, 0.4, 0.45, 1.0, 0.09],
+  [-0.5, 1.0, 0.7, 1.4, 0.05],
+  [0.6, -0.9, 1.3, 2.0, 0.025]
 ];
 
 function waveHeight(x, z, t) {
@@ -42,93 +78,298 @@ function waveHeight(x, z, t) {
 const waveGLSL = WAVES.map(
   ([dx, dz, f, s, a]) =>
     `h += ${a.toFixed(3)} * sin((${dx.toFixed(2)} * p.x + ${dz.toFixed(2)} * p.y) * ${f.toFixed(3)} + uTime * ${s.toFixed(2)});`
-).join('\n      ');
+).join('\n        ');
 
-function createSea() {
-  // 80×80 segments is plenty for gentle waves and costs almost nothing.
-  const geometry = new PlaneGeometry(200, 200, 80, 80);
+// ---------------------------------------------------------------------------
+// Geometry helpers: every static part gets a vertex colour so that many parts
+// can share one material and be merged into a single draw call.
+
+const tmpMatrix = new Matrix4();
+const tmpQuat = new Quaternion();
+const tmpEuler = new Euler();
+
+function part(geometry, color, { position = [0, 0, 0], rotation = [0, 0, 0], scale = [1, 1, 1] } = {}) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+  geometry.dispose();
+  if (g.attributes.uv) g.deleteAttribute('uv');
+  tmpQuat.setFromEuler(tmpEuler.set(...rotation));
+  tmpMatrix.compose(new Vector3(...position), tmpQuat, new Vector3(...scale));
+  g.applyMatrix4(tmpMatrix);
+  const c = new Color(color);
+  const count = g.attributes.position.count;
+  const colors = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) colors.set([c.r, c.g, c.b], i * 3);
+  g.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  return g;
+}
+
+function triangles(points, color) {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(points.flat(), 3));
+  g.computeVertexNormals();
+  return part(g, color);
+}
+
+// Small seeded random generator, so the world looks the same on every visit.
+function random(seed) {
+  return () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Boat: a low-poly sailing boat, bow pointing to +z. One mesh, one material.
+
+function hullShape(scale = 1) {
+  // Seen from above; after extrusion, shape y becomes -z, so the bow is at y < 0.
+  const s = new Shape();
+  s.moveTo(-0.5 * scale, 1.05 * scale);
+  s.lineTo(0.5 * scale, 1.05 * scale);
+  s.quadraticCurveTo(0.62 * scale, -0.2 * scale, 0, -1.45 * scale);
+  s.quadraticCurveTo(-0.62 * scale, -0.2 * scale, -0.5 * scale, 1.05 * scale);
+  return s;
+}
+
+function extrudeUp(shape, depth, bevel = 0) {
+  const g = new ExtrudeGeometry(shape, {
+    depth,
+    curveSegments: 6,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 1
+  });
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
+function createBoat() {
+  const parts = [
+    // Hull, a red waterline stripe and a wooden deck.
+    part(extrudeUp(hullShape(0.92), 0.12), '#c8414e', { position: [0, -0.12, 0] }),
+    part(extrudeUp(hullShape(), 0.36, 0.06), '#f5f1e8'),
+    part(extrudeUp(hullShape(0.86), 0.04), '#c99a6b', { position: [0, 0.42, 0] }),
+    // Cabin with a blue roof and windows.
+    part(new BoxGeometry(0.62, 0.3, 0.75), '#f5f1e8', { position: [0, 0.6, -0.3] }),
+    part(new BoxGeometry(0.7, 0.06, 0.85), '#2f5d8a', { position: [0, 0.78, -0.3] }),
+    part(new BoxGeometry(0.64, 0.1, 0.16), '#264653', { position: [0, 0.62, -0.12] }),
+    part(new BoxGeometry(0.64, 0.1, 0.16), '#264653', { position: [0, 0.62, -0.48] }),
+    // Mast, boom and a small flag.
+    part(new CylinderGeometry(0.035, 0.045, 2.3, 6), '#7a5230', { position: [0, 1.55, 0.3] }),
+    part(new CylinderGeometry(0.03, 0.03, 1.25, 5), '#7a5230', {
+      position: [0, 0.88, -0.3],
+      rotation: [Math.PI / 2, 0, 0]
+    }),
+    part(new BoxGeometry(0.02, 0.16, 0.3), '#e76f51', { position: [0, 2.62, 0.16] }),
+    // Mainsail and jib, slightly curved (a fourth point bulges sideways).
+    triangles(
+      [
+        [0, 0.9, 0.28], [0, 2.6, 0.28], [0.18, 1.4, -0.15],
+        [0, 2.6, 0.28], [0, 0.9, -0.9], [0.18, 1.4, -0.15],
+        [0, 0.9, -0.9], [0, 0.9, 0.28], [0.18, 1.4, -0.15]
+      ],
+      '#fbf8f1'
+    ),
+    triangles(
+      [
+        [0, 2.4, 0.34], [0, 0.62, 1.3], [0.12, 1.15, 0.65],
+        [0, 0.62, 1.3], [0, 0.7, 0.4], [0.12, 1.15, 0.65],
+        [0, 0.7, 0.4], [0, 2.4, 0.34], [0.12, 1.15, 0.65]
+      ],
+      '#efe9dc'
+    )
+  ];
+  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide });
+  return new Mesh(mergeGeometries(parts), material);
+}
+
+// ---------------------------------------------------------------------------
+// Islands, rocks and route buoys: all merged into one mesh.
+
+function addIsland(parts, rand, x, z, radius, { flagColor = null } = {}) {
+  const sides = 9;
+  parts.push(
+    part(new CylinderGeometry(radius, radius * 1.25, 0.8, sides), '#f1d79b', {
+      position: [x, -0.2, z],
+      rotation: [0, rand() * Math.PI, 0]
+    }),
+    part(new CylinderGeometry(radius * 0.72, radius * 0.85, 0.35, sides), '#7cb860', {
+      position: [x, 0.35, z],
+      rotation: [0, rand() * Math.PI, 0]
+    })
+  );
+
+  // A hill or two.
+  const hills = 1 + Math.floor(rand() * 2);
+  for (let i = 0; i < hills; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = rand() * radius * 0.3;
+    const size = radius * (0.35 + rand() * 0.2);
+    parts.push(
+      part(new IcosahedronGeometry(size, 0), i ? '#5e9e4a' : '#6aaa52', {
+        position: [x + Math.cos(a) * d, 0.45, z + Math.sin(a) * d],
+        scale: [1, 0.7 + rand() * 0.4, 1]
+      })
+    );
+  }
+
+  // Palm-like trees around the edge.
+  const trees = 2 + Math.floor(rand() * 3);
+  for (let i = 0; i < trees; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = radius * (0.5 + rand() * 0.2);
+    const tx = x + Math.cos(a) * d;
+    const tz = z + Math.sin(a) * d;
+    const h = 0.9 + rand() * 0.5;
+    parts.push(
+      part(new CylinderGeometry(0.06, 0.09, h, 5), '#8a6440', { position: [tx, 0.5 + h / 2, tz] }),
+      part(new ConeGeometry(0.55, 0.45, 6), '#3f8f4f', {
+        position: [tx, 0.55 + h, tz],
+        rotation: [0, rand() * Math.PI, 0]
+      })
+    );
+  }
+
+  // Milestone islands get a flag pole in the milestone's category colour.
+  if (flagColor) {
+    parts.push(
+      part(new CylinderGeometry(0.4, 0.5, 0.25, 8), '#d9c08a', { position: [x, 0.6, z] }),
+      part(new CylinderGeometry(0.05, 0.05, 2.2, 5), '#f5f1e8', { position: [x, 1.6, z] }),
+      part(new BoxGeometry(0.06, 0.6, 1.0), flagColor, { position: [x, 2.4, z + 0.52] })
+    );
+  }
+}
+
+function addRock(parts, rand, x, z) {
+  const size = 0.3 + rand() * 0.5;
+  parts.push(
+    part(new DodecahedronGeometry(size, 0), rand() > 0.5 ? '#8d99a6' : '#7a8794', {
+      position: [x, size * 0.25, z],
+      rotation: [rand() * 3, rand() * 3, rand() * 3],
+      scale: [1, 0.7, 1]
+    })
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sea: a plane that follows the camera, with waves in the vertex shader and
+// lighter water and a foam line around each island in the fragment shader.
+
+// Distance from each point of the world to the nearest shore, computed once
+// into a small texture. The sea shader reads it with one lookup per pixel
+// instead of looping over every island.
+function createShoreMap(islands, bounds) {
+  const size = 256;
+  const data = new Uint8Array(size * size * 4);
+  const spanX = bounds.maxX - bounds.minX;
+  const spanZ = bounds.maxZ - bounds.minZ;
+  for (let j = 0; j < size; j++) {
+    const z = bounds.minZ + ((j + 0.5) / size) * spanZ;
+    for (let i = 0; i < size; i++) {
+      const x = bounds.minX + ((i + 0.5) / size) * spanX;
+      let shore = SHORE_RANGE;
+      for (const island of islands) {
+        shore = Math.min(shore, Math.hypot(x - island.x, z - island.z) - island.radius * 1.2);
+      }
+      const v = Math.round(Math.max(0, Math.min(1, shore / SHORE_RANGE)) * 255);
+      data.fill(v, (j * size + i) * 4, (j * size + i) * 4 + 4);
+    }
+  }
+  const texture = new DataTexture(data, size, size);
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function createSea(islands, bounds) {
+  const size = 140;
+  const segments = 70; // 2 world units per segment
+  const geometry = new PlaneGeometry(size, size, segments, segments);
   geometry.rotateX(-Math.PI / 2);
 
   const material = new ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uDeep: { value: new Color('#2a7fb8') },
-      uShallow: { value: new Color('#4cb5d8') },
-      uFoam: { value: new Color('#e6f6fb') },
+      uDeep: { value: new Color('#2a86c0') },
+      uMid: { value: new Color('#4aaedb') },
+      uShallow: { value: new Color('#7fd6e0') },
+      uFoam: { value: new Color('#f2fbfd') },
       uSky: { value: SKY },
-      uFogNear: { value: 25 },
-      uFogFar: { value: 90 }
+      uFogNear: { value: 30 },
+      uFogFar: { value: 75 },
+      uShoreMap: { value: createShoreMap(islands, bounds) },
+      uShoreBounds: { value: new Vector4(bounds.minX, bounds.minZ, bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) }
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
       varying float vHeight;
       varying float vDepth;
+      varying vec2 vWorld;
       void main() {
-        vec3 pos = position;
-        vec2 p = pos.xz;
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vec2 p = world.xz;
         float h = 0.0;
-      ${waveGLSL}
-        pos.y += h;
+        ${waveGLSL}
+        world.y += h;
         vHeight = h;
-        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+        vWorld = p;
+        vec4 mv = viewMatrix * world;
         vDepth = -mv.z;
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float uTime;
       uniform vec3 uDeep;
+      uniform vec3 uMid;
       uniform vec3 uShallow;
       uniform vec3 uFoam;
       uniform vec3 uSky;
       uniform float uFogNear;
       uniform float uFogFar;
+      uniform sampler2D uShoreMap;
+      uniform vec4 uShoreBounds;
       varying float vHeight;
       varying float vDepth;
+      varying vec2 vWorld;
       void main() {
-        float k = smoothstep(-0.35, 0.35, vHeight);
-        vec3 color = mix(uDeep, uShallow, k);
-        color = mix(color, uFoam, smoothstep(0.24, 0.34, vHeight) * 0.35);
+        vec3 color = mix(uDeep, uMid, smoothstep(-0.12, 0.14, vHeight));
+
+        // Distance to the nearest island shore (precomputed texture).
+        vec2 shoreUv = (vWorld - uShoreBounds.xy) / uShoreBounds.zw;
+        float shore = texture2D(uShoreMap, shoreUv).r * ${SHORE_RANGE.toFixed(1)};
+        color = mix(uShallow, color, smoothstep(0.0, 3.5, shore));
+        // A thin animated foam line hugging the shore.
+        float foam = 1.0 - smoothstep(0.0, 0.35, abs(shore - 0.25 - 0.12 * sin(uTime * 1.5)));
+        color = mix(color, uFoam, foam * 0.55);
+        // Soft highlights on wave crests.
+        color = mix(color, uFoam, smoothstep(0.1, 0.15, vHeight) * 0.12);
+
         float fog = smoothstep(uFogNear, uFogFar, vDepth);
         gl_FragColor = vec4(mix(color, uSky, fog), 1.0);
       }
     `
   });
 
-  return new Mesh(geometry, material);
+  const sea = new Mesh(geometry, material);
+  sea.userData.step = size / segments;
+  return sea;
 }
 
-function createBoat() {
-  const boat = new Group();
-  const hullMaterial = new MeshLambertMaterial({ color: '#8b5a2b', flatShading: true });
-  const deckMaterial = new MeshLambertMaterial({ color: '#d9b38c', flatShading: true });
-  const sailMaterial = new MeshLambertMaterial({ color: '#fdfaf3', flatShading: true });
-  const flagMaterial = new MeshLambertMaterial({ color: '#e76f51', flatShading: true });
+// ---------------------------------------------------------------------------
+// Route: a winding curve; milestones sit on it at their `progress` value.
 
-  // Hull: a box with a pointed bow (a square cone laid on its side).
-  // The bow points to -z; the whole boat is turned later to face its route.
-  const hull = new Mesh(new BoxGeometry(1.0, 0.45, 2.2), hullMaterial);
-  hull.position.y = 0.2;
-  const bow = new Mesh(new ConeGeometry(Math.SQRT1_2, 0.9, 4, 1, false, Math.PI / 4), hullMaterial);
-  bow.scale.set(1, 1, 0.45);
-  bow.rotation.x = -Math.PI / 2;
-  bow.position.set(0, 0.2, -1.55);
-  const deck = new Mesh(new BoxGeometry(0.9, 0.06, 2.0), deckMaterial);
-  deck.position.y = 0.45;
-
-  const mast = new Mesh(new CylinderGeometry(0.04, 0.05, 2.4, 6), deckMaterial);
-  mast.position.set(0, 1.65, -0.2);
-
-  // Sail: a thin triangle (3-sided cone squashed flat).
-  const sail = new Mesh(new ConeGeometry(0.8, 1.9, 3, 1), sailMaterial);
-  sail.scale.set(1, 1, 0.05);
-  sail.rotation.y = Math.PI / 2;
-  sail.position.set(0, 1.65, 0.35);
-
-  const flag = new Mesh(new BoxGeometry(0.02, 0.18, 0.32), flagMaterial);
-  flag.position.set(0, 2.77, -0.04);
-
-  boat.add(hull, bow, deck, mast, sail, flag);
-  return boat;
+function createRoute(count) {
+  const length = Math.max(1, count - 1) * 16;
+  const steps = Math.max(4, (count - 1) * 2 + 1);
+  const points = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    points.push(new Vector3(t * length, 0, Math.sin(t * Math.PI * (count - 0.5)) * 5));
+  }
+  return new CatmullRomCurve3(points, false, 'catmullrom', 0.5);
 }
 
 export function supportsWebGL() {
@@ -141,87 +382,219 @@ export function supportsWebGL() {
 }
 
 /**
- * Mounts the 3D scene inside `container` and returns a small API.
- * `moveTo(progress)` glides the boat to a point (0 to 1) along a straight route;
- * Phase 3 will replace the straight line with a curved route.
+ * Mounts the 3D world inside `container`.
+ *
+ * Options:
+ * - `milestones`: the timeline data (uses `progress` and `category`).
+ * - `onSelect(index)`: called when a milestone island is clicked.
+ * - `focusArea()`: returns the part of the screen not covered by the
+ *   interface, `{ left, top, right, bottom }` in pixels; the boat is kept
+ *   in the middle of it.
+ * - `reducedMotion`: draw still frames only, no animation loop.
  */
-export function createScene(container, { reducedMotion = false } = {}) {
+export function createScene(container, { milestones, onSelect, focusArea, reducedMotion = false }) {
   const renderer = new WebGLRenderer({
-    antialias: window.devicePixelRatio < 2,
+    // Antialiasing only on standard screens; on sharp screens it costs more
+    // than it shows.
+    antialias: window.devicePixelRatio < 1.5,
     powerPreference: 'high-performance'
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+  let pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+  renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(SKY);
   container.append(renderer.domElement);
 
   const scene = new Scene();
-  scene.fog = new Fog(SKY, 25, 90);
+  scene.fog = new Fog(SKY, 30, 75);
 
-  const camera = new PerspectiveCamera(40, 1, 0.1, 150);
+  // A high camera looking down at the boat (top-down, slightly angled).
+  const camera = new PerspectiveCamera(35, 1, 1, 120);
+  const cameraOffset = new Vector3(0, 22, 15);
 
-  scene.add(new HemisphereLight('#dff3ff', '#0f4c75', 1.6));
-  const sun = new DirectionalLight('#fff4e0', 1.8);
-  sun.position.set(5, 10, 4);
+  scene.add(new HemisphereLight('#e8f6ff', '#3b7da6', 1.5));
+  const sun = new DirectionalLight('#fff1d6', 2.0);
+  sun.position.set(-6, 12, 8);
   scene.add(sun);
 
-  const sea = createSea();
+  // --- World layout -------------------------------------------------------
+  const route = createRoute(milestones.length);
+  const rand = random(7);
+  const worldParts = [];
+  const islands = []; // { x, z, radius, index? }
+
+  const stops = milestones.map((milestone, index) => {
+    const u = Math.max(0, Math.min(1, milestone.progress ?? index / Math.max(1, milestones.length - 1)));
+    const point = route.getPointAt(u);
+    const tangent = route.getTangentAt(u);
+    const side = index % 2 ? 1 : -1;
+    const x = point.x - tangent.z * side * 5;
+    const z = point.z + tangent.x * side * 5;
+    const radius = 2.4;
+    addIsland(worldParts, rand, x, z, radius, { flagColor: CATEGORY_COLORS[milestone.category] ?? '#ffffff' });
+    islands.push({ x, z, radius, index });
+    return { u, x, z, radius };
+  });
+
+  // Decorative islands and rocks along the way, kept clear of the route.
+  const length = route.getLength();
+  const routeSamples = route.getSpacedPoints(60);
+  const isClear = (x, z, gap) =>
+    islands.every((i) => Math.hypot(i.x - x, i.z - z) > i.radius + gap) &&
+    routeSamples.every((p) => Math.hypot(p.x - x, p.z - z) > gap + 1.5);
+
+  for (let tries = 0; tries < 80 && islands.length < MAX_ISLANDS; tries++) {
+    const x = -14 + rand() * (length + 28);
+    const z = (rand() - 0.5) * 50;
+    const radius = 1.2 + rand() * 1.6;
+    if (isClear(x, z, radius + 3)) {
+      addIsland(worldParts, rand, x, z, radius);
+      islands.push({ x, z, radius });
+    }
+  }
+  for (let tries = 0; tries < 90; tries++) {
+    const x = -14 + rand() * (length + 28);
+    const z = (rand() - 0.5) * 46;
+    if (isClear(x, z, 1)) addRock(worldParts, rand, x, z);
+  }
+
+  // The route, marked by small white buoys.
+  for (const p of route.getSpacedPoints(Math.round(length / 2.2))) {
+    worldParts.push(part(new CylinderGeometry(0.14, 0.16, 0.14, 6), '#fdfbf6', { position: [p.x, 0.08, p.z] }));
+  }
+
+  const world = new Mesh(mergeGeometries(worldParts), new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  worldParts.forEach((g) => g.dispose());
+  scene.add(world);
+
+  const sea = createSea(islands, { minX: -30, maxX: length + 30, minZ: -40, maxZ: 40 });
   scene.add(sea);
 
   const boat = createBoat();
-  boat.rotation.y = -Math.PI / 2; // bow points along +x, the direction of travel
   scene.add(boat);
 
-  const routeStartX = -ROUTE_LENGTH / 2;
-  let boatX = routeStartX;
-  let targetX = routeStartX;
+  // A pulsing ring around the active milestone's island.
+  const beacon = new Mesh(
+    new RingGeometry(1, 1.12, 40).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false })
+  );
+  beacon.position.y = 0.25;
+  scene.add(beacon);
+
+  // --- State --------------------------------------------------------------
+  let boatU = stops[0]?.u ?? 0;
+  let targetU = boatU;
+  let activeIndex = 0;
+  let heading = 0;
+  const boatPos = new Vector3();
+  const tangent = new Vector3();
+  const lookTarget = new Vector3();
+  const viewOffset = new Vector2();
+  const viewOffsetTarget = new Vector2();
+  let width = 1;
+  let height = 1;
+  let running = false;
+  let visible = true;
+  let lastTime = performance.now();
+
+  function updateFocus() {
+    const area = focusArea?.();
+    if (!area) return viewOffsetTarget.set(0, 0);
+    viewOffsetTarget.set(width / 2 - (area.left + area.right) / 2, height / 2 - (area.top + area.bottom) / 2);
+  }
 
   function resize() {
-    const { clientWidth: width, clientHeight: height } = container;
+    width = container.clientWidth;
+    height = container.clientHeight;
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // Pull the camera back on narrow (portrait) screens so the boat still fits.
-    camera.position.y = 3.2;
-    camera.position.z = camera.aspect < 1 ? 20 : 14;
-    // Shift the picture up so the boat sits in the top third of the screen,
-    // above the timeline and the milestone card.
-    camera.setViewOffset(width, height, 0, height * 0.24, width, height);
+    // Portrait screens see less sideways, so the camera rises a little.
+    const zoom = camera.aspect < 1 ? 1.5 : 1;
+    cameraOffset.set(0, 22 * zoom, 15 * zoom);
     camera.updateProjectionMatrix();
+    updateFocus();
+    viewOffset.copy(viewOffsetTarget);
     if (!running) render(performance.now());
   }
 
   function render(now) {
     const t = reducedMotion ? 0 : now / 1000;
-    sea.material.uniforms.uTime.value = t;
-
-    // Ease the boat toward its target; frame-rate independent.
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
-    boatX += (targetX - boatX) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 2.5));
+    const ease = (rate) => (reducedMotion ? 1 : 1 - Math.exp(-dt * rate));
 
-    const y = waveHeight(boatX, 0, t);
-    const slopeX = waveHeight(boatX + 0.5, 0, t) - waveHeight(boatX - 0.5, 0, t);
-    const slopeZ = waveHeight(boatX, 0.5, t) - waveHeight(boatX, -0.5, t);
-    boat.position.set(boatX, y, 0);
-    boat.rotation.z = slopeX * 0.6;
-    boat.rotation.x = -slopeZ * 0.6;
+    sea.material.uniforms.uTime.value = t;
 
-    // The camera follows the boat gently along the route.
-    camera.position.x += (boatX - camera.position.x) * (reducedMotion ? 1 : Math.min(1, dt * 3));
-    camera.lookAt(camera.position.x, 1, 0);
-    sea.position.x = Math.round(camera.position.x / 10) * 10; // keep the sea under the camera
+    // Sail along the route towards the selected milestone.
+    const forward = targetU >= boatU;
+    boatU += (targetU - boatU) * ease(1.6);
+    if (Math.abs(targetU - boatU) < 1e-4) boatU = targetU;
+    route.getPointAt(boatU, boatPos);
+    route.getTangentAt(boatU, tangent);
+    const targetHeading = Math.atan2(tangent.x, tangent.z) + (forward ? 0 : Math.PI);
+    const turn = Math.atan2(Math.sin(targetHeading - heading), Math.cos(targetHeading - heading));
+    heading += turn * ease(4);
+
+    const y = waveHeight(boatPos.x, boatPos.z, t);
+    boat.position.set(boatPos.x, y + 0.05, boatPos.z);
+    boat.rotation.set(
+      (waveHeight(boatPos.x, boatPos.z + 0.6, t) - waveHeight(boatPos.x, boatPos.z - 0.6, t)) * -0.8,
+      heading,
+      (waveHeight(boatPos.x + 0.6, boatPos.z, t) - waveHeight(boatPos.x - 0.6, boatPos.z, t)) * 0.8,
+      'YXZ'
+    );
+
+    // Beacon on the active island.
+    const stop = stops[activeIndex];
+    if (stop) {
+      const pulse = reducedMotion ? 1 : 1 + 0.08 * Math.sin(t * 3);
+      beacon.position.x = stop.x;
+      beacon.position.z = stop.z;
+      beacon.scale.setScalar(stop.radius * 1.45 * pulse);
+    }
+
+    // The camera follows the boat from above, gently.
+    lookTarget.lerp(boatPos, ease(3));
+    camera.position.copy(lookTarget).add(cameraOffset);
+    camera.lookAt(lookTarget);
+    viewOffset.lerp(viewOffsetTarget, ease(5));
+    camera.setViewOffset(width, height, viewOffset.x, viewOffset.y, width, height);
+
+    // Keep the sea under the camera, snapped to its grid so waves don't slide.
+    const step = sea.userData.step;
+    sea.position.x = Math.round(lookTarget.x / step) * step;
+    sea.position.z = Math.round(lookTarget.z / step) * step;
 
     renderer.render(scene, camera);
   }
 
-  // Only animate while the canvas is visible and the tab is open.
-  let running = false;
-  let visible = true;
-  let lastTime = performance.now();
+  // --- Loop: only while visible --------------------------------------------
+  // Adaptive quality: if the device can't keep up (under ~45 fps), lower the
+  // render resolution a step at a time. Fluidity wins over sharpness.
+  let frames = 0;
+  let frameTime = 0;
+  let warmup = 60; // skip the first frames (shader compilation)
+
+  function adaptQuality(dt) {
+    if (warmup > 0) return void warmup--;
+    frames++;
+    frameTime += dt;
+    if (frames < 60) return;
+    const average = frameTime / frames;
+    frames = 0;
+    frameTime = 0;
+    if (average > 1 / 45 && pixelRatio > MIN_PIXEL_RATIO) {
+      pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio - 0.25);
+      renderer.setPixelRatio(pixelRatio);
+      renderer.setSize(width, height, false);
+    }
+  }
 
   function loop(now) {
     if (!running) return;
+    const dt = (now - lastTime) / 1000;
     render(now);
+    adaptQuality(dt);
     requestAnimationFrame(loop);
   }
 
@@ -229,6 +602,7 @@ export function createScene(container, { reducedMotion = false } = {}) {
     if (running || reducedMotion || !visible || document.hidden) return;
     running = true;
     lastTime = performance.now();
+    warmup = 10; // the first frames after a pause are not representative
     requestAnimationFrame(loop);
   }
 
@@ -248,14 +622,50 @@ export function createScene(container, { reducedMotion = false } = {}) {
   const onVisibility = () => (document.hidden ? stop() : start());
   document.addEventListener('visibilitychange', onVisibility);
 
+  // --- Clicking an island selects its milestone ------------------------------
+  // Cheap: intersect the pointer ray with a flat plane at island height, then
+  // find the nearest milestone island. No mesh raycasting needed.
+  const raycaster = new Raycaster();
+  const islandPlane = new Plane(new Vector3(0, 1, 0), -0.5);
+  const pointer = new Vector2();
+  const hit = new Vector3();
+
+  function islandAt(event) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    if (!raycaster.ray.intersectPlane(islandPlane, hit)) return null;
+    return stops.findIndex((s) => Math.hypot(s.x - hit.x, s.z - hit.z) < s.radius * 1.3);
+  }
+
+  const onClick = (event) => {
+    const index = islandAt(event);
+    if (index >= 0) onSelect?.(index);
+  };
+  const onPointerMove = (event) => {
+    renderer.domElement.style.cursor = islandAt(event) >= 0 ? 'pointer' : '';
+  };
+  renderer.domElement.addEventListener('click', onClick);
+  renderer.domElement.addEventListener('pointermove', onPointerMove);
+
+  // --- Start ---------------------------------------------------------------
+  route.getPointAt(boatU, lookTarget);
+  route.getTangentAt(boatU, tangent);
+  heading = Math.atan2(tangent.x, tangent.z);
   resize();
-  camera.position.x = boatX;
   render(performance.now());
   start();
 
   return {
-    moveTo(progress) {
-      targetX = routeStartX + Math.max(0, Math.min(1, progress)) * ROUTE_LENGTH;
+    moveTo(index) {
+      if (!stops[index]) return;
+      activeIndex = index;
+      targetU = stops[index].u;
+      updateFocus();
+      if (!running) render(performance.now());
+    },
+    refreshFocus() {
+      updateFocus();
       if (!running) render(performance.now());
     },
     dispose() {
@@ -263,6 +673,8 @@ export function createScene(container, { reducedMotion = false } = {}) {
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      renderer.domElement.removeEventListener('click', onClick);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.dispose();
       renderer.domElement.remove();
     }

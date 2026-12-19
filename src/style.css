@@ -91,21 +91,121 @@ main {
   height: 100%;
 }
 
-/* With 3D on, the content sits low so the boat stays visible above it. */
-.has-3d main {
-  justify-content: flex-end;
+/* ------------------------------------------------------------------
+   With 3D on, the interface floats over the world:
+   desktop: card on the right, timeline and controls at the bottom;
+   mobile: everything stacked at the bottom, the world above it.
+   No backdrop-filter: blurring over an animated canvas is expensive.
+   ------------------------------------------------------------------ */
+.has-3d body {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .has-3d .site-header {
-  padding-top: 1.5rem;
+  position: fixed;
+  top: 0;
+  left: 0;
+  padding: 1.25rem 1.5rem;
+  text-align: left;
+  z-index: 1;
+  pointer-events: none;
 }
 
-.has-3d .site-footer {
-  padding: 1rem;
+.has-3d .site-header h1 {
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+}
+
+.has-3d main {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr min(400px, 40vw);
+  grid-template-rows: 1fr auto auto;
+  gap: 0.75rem 1.5rem;
+  pointer-events: none;
+}
+
+.has-3d main > * {
+  pointer-events: auto;
+}
+
+.has-3d #scene {
+  pointer-events: auto;
 }
 
 .has-3d .card {
-  background: rgb(255 255 255 / 0.94);
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-self: center;
+  max-height: 100%;
+  overflow-y: auto;
+  background: rgb(255 255 255 / 0.95);
+}
+
+.has-3d .timeline,
+.has-3d .controls {
+  grid-column: 1;
+  background: rgb(11 37 69 / 0.6);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.75rem;
+}
+
+.has-3d .timeline {
+  grid-row: 2;
+}
+
+.has-3d .controls {
+  grid-row: 3;
+}
+
+.has-3d .site-footer {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .has-3d .site-header {
+    right: 0;
+    text-align: center;
+    padding: 0.9rem 1rem;
+  }
+
+  .has-3d main {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto auto auto;
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .has-3d .timeline {
+    grid-row: 2;
+  }
+
+  .has-3d .card {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: end;
+    max-height: 42vh;
+    max-height: 42dvh;
+    padding: 1rem 1.1rem;
+  }
+
+  .has-3d .card h2 {
+    font-size: 1.25rem;
+  }
+
+  .has-3d .controls {
+    grid-row: 4;
+    padding: 0.4rem;
+  }
+
+  .has-3d .control-btn {
+    padding: 0.6rem 1rem;
+  }
 }
 
 /* Timeline */
