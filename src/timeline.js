@@ -111,8 +111,8 @@ export function createTimeline({ onChange } = {}) {
     select,
     next: () => select(current + 1),
     previous: () => select(current - 1),
-    disableArrowKeys() {
-      arrowKeys = false;
+    setArrowKeys(enabled) {
+      arrowKeys = enabled;
     },
     get current() {
       return milestones[current];

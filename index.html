@@ -39,14 +39,16 @@
 
     <a class="skip-link" href="#milestone-card">Saltar para o conteúdo</a>
 
+    <!-- Top-centre menu, shown only in the 3D world. -->
+    <nav class="mode-menu" aria-label="Modo de visualização">
+      <button type="button" class="mode-btn" data-mode="3d" aria-pressed="true">Mundo 3D</button>
+      <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false">Leitura 2D</button>
+    </nav>
+
     <header class="site-header">
       <h1>O meu percurso.</h1>
-      <p class="tagline">Cada ilha, um capítulo.</p>
-      <p class="hint-3d">
-        <span class="hint-keys">Navega com <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou com as setas.</span>
-        <span class="hint-touch">Toca no mar e mantém para navegar.</span>
-        Aproxima-te de uma ilha para a descobrir.
-      </p>
+      <p class="tagline">Cada capítulo, por ordem.</p>
+      <button type="button" class="mode-back" data-mode="3d">Explorar em 3D</button>
     </header>
 
     <main>

@@ -373,15 +373,6 @@ function createRoute(count) {
   return new CatmullRomCurve3(points, false, 'catmullrom', 0.5);
 }
 
-export function supportsWebGL() {
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Mounts the 3D world inside `container`.
  *
