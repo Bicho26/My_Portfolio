@@ -45,7 +45,9 @@ export function createBuoys(route, port) {
   mesh.castShadow = true;
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.frustumCulled = false;
-  mesh.userData.update = (t, boat, heading) => {
+  // `shift` is where the world is drawn (see the endless sea in scene.js):
+  // the buoys bob on the waves at the place they are drawn.
+  mesh.userData.update = (t, boat, heading, shift = { x: 0, z: 0 }) => {
     const dx = Math.sin(heading),
       dz = Math.cos(heading);
     for (let i = 0; i < anchors.length; i++) {
@@ -61,7 +63,7 @@ export function createBuoys(route, port) {
       const drift = side * Math.max(0, clearance - across * side) * Math.min(1, clearance * 2);
       x += dz * drift;
       z -= dx * drift;
-      matrix.makeRotationZ(0.117 * Math.cos(1.7 * t + i) - drift * 0.25).setPosition(x, waveHeight(x, z, t), z);
+      matrix.makeRotationZ(0.117 * Math.cos(1.7 * t + i) - drift * 0.25).setPosition(x, waveHeight(x + shift.x, z + shift.z, t), z);
       mesh.setMatrixAt(i, matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -91,7 +93,7 @@ export function createWake(noise) {
     side: DoubleSide,
     depthWrite: false,
     forceSinglePass: true,
-    uniforms: { uNoise: { value: noise }, uTime: { value: 0 } },
+    uniforms: { uNoise: { value: noise }, uTime: { value: 0 }, uNight: { value: 0 } },
     vertexShader: /*glsl*/ `
       attribute vec3 trail;
       varying vec3 vTrail;
@@ -104,7 +106,7 @@ export function createWake(noise) {
     `,
     fragmentShader: /*glsl*/ `
       uniform sampler2D uNoise;
-      uniform float uTime;
+      uniform float uTime, uNight;
       varying vec3 vTrail;
       varying vec2 vPosition;
       void main(){
@@ -116,7 +118,8 @@ export function createWake(noise) {
         float rim=1.-smoothstep(.028,.19,abs(edge));
         float froth=(1.-smoothstep(.05,.81,x))*smoothstep(.28,.78,n.y+.29*foam);
         float alpha=(rim*(.45+.53*foam)+froth*.77)*pow(1.-age,1.51)*vTrail.z;
-        gl_FragColor=vec4(mix(vec3(.24,.91,.92),vec3(.99),rim+.25*foam),alpha);
+        vec3 color=mix(vec3(.24,.91,.92),vec3(.99),rim+.25*foam);
+        gl_FragColor=vec4(color*mix(vec3(1.),vec3(.3,.38,.6),uNight),alpha);
         #include <colorspace_fragment>
       }
     `
@@ -125,6 +128,7 @@ export function createWake(noise) {
   mesh.layers.set(1);
   mesh.frustumCulled = false;
   mesh.visible = false;
+  mesh.userData.setNight = (k) => (m.uniforms.uNight.value = k);
   let previous = -1,
     cursor = 0;
   mesh.userData.update = (t, pos, heading, speed) => {

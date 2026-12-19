@@ -101,7 +101,7 @@ export function renderCard(card, milestone, index) {
 // The harbour's card in the 3D world: a short "about me".
 export function renderAboutCard(card) {
   card.className = 'card card--about';
-  card.style.setProperty('--cat-color', '#0b2545');
+  card.style.setProperty('--cat-color', 'var(--port-color)');
   card.replaceChildren();
 
   const meta = document.createElement('p');

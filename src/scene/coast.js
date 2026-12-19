@@ -636,6 +636,7 @@ export function createCoast(islands, reefs) {
     if (site.id === 'junctionx') {
       const rotor = sails().finish(material, site.x, site.z + 0.682);
       rotor.position.y = 2.51;
+      rotor.userData.spins = true; // copies of the world turn with it
       rotors.push(rotor);
       group.add(rotor);
     }
@@ -645,11 +646,15 @@ export function createCoast(islands, reefs) {
     rand = random(78);
   for (const reefSite of reefs) reef(rocks, rand, reefSite, shores);
   group.add(rocks.finish(material, 0, 0));
+  let glow = 1; // the lighthouse shines brighter at night
   return {
     group,
     shores,
+    setNight(k) {
+      glow = 1 + 1.4 * k;
+    },
     update(time) {
-      lamp.material.uniforms.intensity.value = 0.33 + 0.73 * ((1 + Math.cos(time * 1.028)) * 0.5) ** 8;
+      lamp.material.uniforms.intensity.value = glow * (0.33 + 0.73 * ((1 + Math.cos(time * 1.028)) * 0.5) ** 8);
       for (const r of rotors) r.rotation.z = 0.611 + time * 0.31;
     }
   };

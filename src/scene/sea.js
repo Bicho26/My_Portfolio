@@ -163,7 +163,7 @@ const fragmentShader = /*glsl*/ `
   uniform vec4 uBounds, uHull, uAim;
   uniform vec3 uSky;
   uniform vec2 uFog;
-  uniform float uTime, uSpeed, uReflect;
+  uniform float uTime, uSpeed, uReflect, uNight;
   varying vec2 vWorld;
   varying float vHeight;
   varying float vDepth;
@@ -187,7 +187,8 @@ const fragmentShader = /*glsl*/ `
     vec2 chop=noise(p*vec2(2.42,6.31)+mid*.93+vec2(.28,-.43)*t);
     vec2 fine=noise(p*vec2(6.7,17.4)+mid+vec2(-.62,.83)*t);
     vec2 ripples=(mid-.5)*.51+(chop-.5)*.72+(fine-.5)*.36;
-    vec2 d=texture2D(uCoast,clamp((p-uBounds.xy)/uBounds.zw,0.,1.)).rg;
+    // fract: the map repeats with the endless world (see scene.js).
+    vec2 d=texture2D(uCoast,fract((p-uBounds.xy)/uBounds.zw)).rg;
     float beach=d.r*${REACH.toFixed(1)};
     float reef=d.g*1.55;
     float depth=min(beach,reef*3.86+1.23);
@@ -246,6 +247,8 @@ const fragmentShader = /*glsl*/ `
       col=mix(col,vec3(1.),uAim.w*(line(aim-uAim.z,.027)*.92+.19*(1.-smoothstep(.12,.48,aim))));
     }
     float fog=smoothstep(uFog.x,uFog.y,vDepth);
+    // Moonlight: the same sea, darker and bluer.
+    col*=mix(vec3(1.),vec3(.15,.22,.42),uNight);
     gl_FragColor=vec4(mix(col,uSky,fog),1.);
     #include <colorspace_fragment>
   }
@@ -272,7 +275,8 @@ export function createSea(shores, bounds, sky) {
     uBounds: { value: new Vector4(bounds.minX, bounds.minZ, bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) },
     uReflection: { value: reflection.texture },
     uMirror: { value: new Matrix4() },
-    uReflect: { value: 0 }
+    uReflect: { value: 0 },
+    uNight: { value: 0 }
   };
   // Keep the detail where the yacht is. Stretch the outer grid towards
   // the fog to cover ultra-wide displays and flyovers without a mesh swap.
@@ -333,6 +337,10 @@ export function createSea(shores, bounds, sky) {
     resize(w, h) {
       const ratio = Math.min(0.46, 720 / w, 490 / h);
       reflection.setSize(Math.max(1, Math.ceil(w * ratio)), Math.max(1, Math.ceil(h * ratio)));
+    },
+    setNight(k, sky) {
+      uniforms.uNight.value = k;
+      uniforms.uSky.value.copy(sky);
     },
     dispose() {
       reflection.dispose();

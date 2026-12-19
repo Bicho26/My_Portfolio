@@ -40,7 +40,7 @@ const labels = milestones.map((milestone, index) => {
 // The harbour ("Porto de partida") has a label too; it is the last one.
 const portLabel = document.createElement('span');
 portLabel.className = 'island-label island-label--port is-hidden';
-portLabel.style.setProperty('--cat-color', '#0b2545');
+portLabel.style.setProperty('--cat-color', 'var(--port-color)');
 portLabel.innerHTML = '<b>⚓&#xFE0E;</b><span></span>';
 labels.push(portLabel);
 document.querySelector('.island-labels').append(...labels);
@@ -228,6 +228,7 @@ async function enter3D({ animate = true, after = null } = {}) {
       onDock,
       onAutopilot,
       reducedMotion,
+      night: root.classList.contains('night'),
       startAltitude: animate || after ? CAMERA_HIGH : 1.35
     });
     saveMode('3d');
@@ -300,6 +301,8 @@ updateLabels();
 let langBusy = false;
 
 function langTargets() {
+  const intro = document.querySelector('.intro-open #intro');
+  if (intro) return [...intro.querySelectorAll('.intro-title, .intro-subtitle, .intro-start, .intro-keys, .intro-skip')];
   if (root.classList.contains('has-3d')) return [...card.children, voyageText];
   return [...document.querySelectorAll(root.classList.contains('view-contacts') ? '.contacts' : '.site-header, .logbook')];
 }
@@ -328,7 +331,40 @@ async function switchLang(next) {
   langBusy = false;
 }
 
+// Night mode: remembered on this device. In 3D the sky darkens over about a
+// second; elsewhere the page cross-fades (one snapshot, cheap) where the
+// browser supports it, and switches at once where it doesn't.
+const themeButton = document.querySelector('[data-theme-toggle]');
+const themeColor = document.querySelector('meta[name="theme-color"]');
+
+function showTheme() {
+  const night = root.classList.contains('night');
+  themeButton.setAttribute('aria-pressed', String(night));
+  themeColor?.setAttribute('content', night ? '#0b1220' : '#ffffff');
+}
+showTheme();
+
+function toggleNight() {
+  const night = !root.classList.contains('night');
+  try {
+    localStorage.setItem('theme', night ? 'night' : 'day');
+  } catch {}
+  const apply = () => {
+    root.classList.toggle('night', night);
+    showTheme();
+  };
+  if (scene) {
+    apply();
+    scene.setNight(night);
+  } else if (document.startViewTransition && !reducedMotion) {
+    document.startViewTransition(apply);
+  } else {
+    apply();
+  }
+}
+
 document.addEventListener('click', (event) => {
+  if (event.target.closest('[data-theme-toggle]')) return toggleNight();
   const lang = event.target.closest('[data-lang]');
   if (lang) {
     if (lang.getAttribute('aria-pressed') !== 'true') switchLang(lang.dataset.lang);

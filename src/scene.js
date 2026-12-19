@@ -1,9 +1,13 @@
 import {
+  Box3,
   CatmullRomCurve3,
   Color,
   DirectionalLight,
   Fog,
+  Frustum,
+  Group,
   HemisphereLight,
+  Matrix4,
   PCFShadowMap,
   PerspectiveCamera,
   Plane,
@@ -19,7 +23,14 @@ import { createCoast, random } from './scene/coast.js';
 import { createSea, waveHeight } from './scene/sea.js';
 import { createBuoys, createWake, createGulls } from './scene/life.js';
 
-const SKY = new Color('#9cdeeb');
+// Day and night: the same world under the sun or under the moon. Night is
+// only a change of colours and light (no extra lights, textures or passes),
+// so it costs nothing to draw.
+const LOOKS = {
+  day: { sky: '#9cdeeb', hemiSky: '#eef7ff', hemiGround: '#adc3f3', hemi: 1.81, sun: '#fff0d4', sunPower: 2.4 },
+  night: { sky: '#0a1630', hemiSky: '#7088cc', hemiGround: '#161e38', hemi: 0.8, sun: '#b9c8ff', sunPower: 0.75 }
+};
+const NIGHT_MS = 1200; // how long the sky takes to change
 const MAX_PIXEL_RATIO = 1.65;
 const MIN_PIXEL_RATIO = 0.85;
 const MAX_ISLANDS = 17;
@@ -60,8 +71,18 @@ function createRoute(count) {
  */
 export function createScene(
   container,
-  { milestones, onDock, onAutopilot, labels = [], focusArea, reducedMotion = false, startAltitude = 1 }
+  {
+    milestones,
+    onDock,
+    onAutopilot,
+    labels = [],
+    focusArea,
+    reducedMotion = false,
+    startAltitude = 1,
+    night: startNight = false
+  }
 ) {
+  const SKY = new Color(LOOKS.day.sky); // changed in place by applyNight
   const renderer = new WebGLRenderer({
     // Antialiasing only on standard screens; on sharp screens it costs more
     // than it shows.
@@ -77,7 +98,8 @@ export function createScene(
   const camera = new PerspectiveCamera(35, 1, 0.35, 150);
   camera.layers.enable(1); // Water and foam are excluded from the mirror pass.
   scene.fog = new Fog(SKY, 24, 50);
-  scene.add(new HemisphereLight('#eef7ff', '#adc3f3', 1.81));
+  const hemi = new HemisphereLight('#eef7ff', '#adc3f3', 1.81);
+  scene.add(hemi);
   const sun = new DirectionalLight('#fff0d4', 2.4);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(container.clientWidth < 750 ? 1024 : 1536);
@@ -164,7 +186,121 @@ export function createScene(
   const wake = createWake(sea.noise);
   const gulls = createGulls(stops);
   const colliders = islands.concat(obstacles);
-  scene.add(coast.group, sea.mesh, boat, buoys, wake, gulls);
+
+  // --- An endless sea ---------------------------------------------------------
+  // The world repeats like a map on a globe: sail off one edge and you come
+  // back in on the other. The game logic (boat, islands, autopilot) stays
+  // in one tile, from bounds.min to bounds.max; `shift` is how many whole
+  // tiles the boat has crossed, and everything is drawn at logic + shift,
+  // so the water, the wake and the camera never jump. Near an edge, copies
+  // of the world (sharing geometry and materials, so no extra memory) are
+  // shown on the other side; elsewhere they are hidden and cost nothing.
+  const tileW = bounds.maxX - bounds.minX,
+    tileH = bounds.maxZ - bounds.minZ;
+  const shift = new Vector3();
+  const content = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+  for (const o of islands.concat(reefs)) {
+    content.minX = Math.min(content.minX, o.x - o.radius - 2);
+    content.maxX = Math.max(content.maxX, o.x + o.radius + 2);
+    content.minZ = Math.min(content.minZ, o.z - o.radius - 2);
+    content.maxZ = Math.max(content.maxZ, o.z + o.radius + 2);
+  }
+  const world = new Group();
+  world.add(coast.group, buoys, gulls);
+  const moving = coast.group.children.filter((child) => child.userData.spins);
+  const ghosts = [0, 1, 2].map(() => {
+    const ghost = new Group();
+    const ghostCoast = coast.group.clone();
+    const ghostBuoys = buoys.clone();
+    ghostBuoys.instanceMatrix = buoys.instanceMatrix; // share the bobbing
+    ghost.add(ghostCoast, ghostBuoys, gulls.clone());
+    ghost.userData.spins = moving.map((m) => [m, ghostCoast.children[coast.group.children.indexOf(m)]]);
+    ghost.visible = false;
+    return ghost;
+  });
+  scene.add(world, ...ghosts, sea.mesh, boat, wake);
+  const boatView = new Vector3(); // the boat where it is drawn (logic + shift)
+
+  // --- Day and night ------------------------------------------------------------
+  const looks = {};
+  for (const [name, look] of Object.entries(LOOKS)) {
+    looks[name] = {};
+    for (const [key, value] of Object.entries(look)) looks[name][key] = typeof value === 'string' ? new Color(value) : value;
+  }
+  let nightLevel = startNight ? 1 : 0; // 0 = day, 1 = night, in between while it changes
+  let nightTarget = nightLevel;
+  const mixColor = (target, key, k) => target.lerpColors(looks.day[key], looks.night[key], k);
+  function applyNight(k) {
+    mixColor(SKY, 'sky', k);
+    renderer.setClearColor(SKY);
+    scene.fog.color.copy(SKY);
+    mixColor(hemi.color, 'hemiSky', k);
+    mixColor(hemi.groundColor, 'hemiGround', k);
+    hemi.intensity = looks.day.hemi + (looks.night.hemi - looks.day.hemi) * k;
+    mixColor(sun.color, 'sun', k);
+    sun.intensity = looks.day.sunPower + (looks.night.sunPower - looks.day.sunPower) * k;
+    sea.setNight(k, SKY);
+    wake.userData.setNight(k);
+    coast.setNight(k);
+  }
+  applyNight(nightLevel);
+
+  function stepNight(dt) {
+    if (nightLevel === nightTarget) return;
+    const step = reducedMotion ? 1 : (dt * 1000) / NIGHT_MS;
+    nightLevel =
+      nightTarget > nightLevel ? Math.min(nightTarget, nightLevel + step) : Math.max(nightTarget, nightLevel - step);
+    // Ease in and out, so the dusk starts and ends softly.
+    applyNight(nightLevel * nightLevel * (3 - 2 * nightLevel));
+  }
+
+  // Is the world's content, offset by whole tiles, in front of the camera
+  // and closer than the fog? (A few units of margin cover the shadows.)
+  const frustum = new Frustum(),
+    viewProjection = new Matrix4(),
+    contentBox = new Box3();
+  function inView(fx, fz, ox, oz, viewRange) {
+    const x = Math.max(content.minX + ox - fx, 0, fx - content.maxX - ox);
+    const z = Math.max(content.minZ + oz - fz, 0, fz - content.maxZ - oz);
+    if (Math.hypot(x, z) > viewRange) return false;
+    contentBox.min.set(content.minX + ox + shift.x - 4, -1, content.minZ + oz + shift.z - 4);
+    contentBox.max.set(content.maxX + ox + shift.x + 4, 7, content.maxZ + oz + shift.z + 4);
+    return frustum.intersectsBox(contentBox);
+  }
+
+  function wrapWorld(viewRange) {
+    // The boat crossed an edge: move it to the other side of its tile.
+    if (boatPos.x >= bounds.maxX || boatPos.x < bounds.minX) {
+      const k = Math.floor((boatPos.x - bounds.minX) / tileW);
+      boatPos.x -= k * tileW;
+      shift.x += k * tileW;
+    }
+    if (boatPos.z >= bounds.maxZ || boatPos.z < bounds.minZ) {
+      const k = Math.floor((boatPos.z - bounds.minZ) / tileH);
+      boatPos.z -= k * tileH;
+      shift.z += k * tileH;
+    }
+    world.position.copy(shift);
+    // The copy that is needed, if any, on each side of the camera's focus.
+    const fx = lookTarget.x - shift.x,
+      fz = lookTarget.z - shift.z;
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const sx = fx < (bounds.minX + bounds.maxX) / 2 ? -1 : 1;
+    const sz = fz < (bounds.minZ + bounds.maxZ) / 2 ? -1 : 1;
+    const offsets = [
+      [sx * tileW, 0],
+      [0, sz * tileH],
+      [sx * tileW, sz * tileH]
+    ];
+    offsets.forEach(([ox, oz], i) => {
+      const ghost = ghosts[i];
+      ghost.visible = inView(fx, fz, ox, oz, viewRange);
+      if (!ghost.visible) return;
+      ghost.position.set(shift.x + ox, 0, shift.z + oz);
+      for (const [from, to] of ghost.userData.spins) to.rotation.copy(from.rotation);
+    });
+  }
 
   // --- Boat physics (arcade, not realistic) --------------------------------
   const MAX_SPEED = 9;
@@ -268,8 +404,9 @@ export function createScene(
     if (keys.has('KeyD') || keys.has('ArrowRight')) steer -= 1;
 
     if (pointerSteering) {
-      const dx = pointerTarget.x - boatPos.x;
-      const dz = pointerTarget.z - boatPos.z;
+      // The target is where it is drawn; the boat is in its tile.
+      const dx = pointerTarget.x - shift.x - boatPos.x;
+      const dz = pointerTarget.z - shift.z - boatPos.z;
       const distance = Math.hypot(dx, dz);
       const angle = Math.atan2(Math.sin(Math.atan2(dx, dz) - heading), Math.cos(Math.atan2(dx, dz) - heading));
       steer = Math.max(-1, Math.min(1, angle * 2));
@@ -305,10 +442,8 @@ export function createScene(
       }
     }
     if (bump) speed *= 0.5;
-    // Soft edges: past the edge of the world, the boat is pushed back.
-    const margin = 8;
-    boatPos.x = Math.max(bounds.minX + margin, Math.min(bounds.maxX - margin, boatPos.x));
-    boatPos.z = Math.max(bounds.minZ + margin, Math.min(bounds.maxZ - margin, boatPos.z));
+    // No edges: past one side of the world, the boat sails in on the other
+    // (see wrapWorld).
   }
 
   function distanceToStop(stop) {
@@ -520,6 +655,7 @@ export function createScene(
     lastTime = now;
     const ease = (rate) => (snapCamera || reducedMotion ? 1 : 1 - Math.exp(-dt * rate));
     update(dt);
+    stepNight(dt);
     if (settleAt && now >= settleAt) {
       updateFocus();
       settleAt = 0;
@@ -527,14 +663,18 @@ export function createScene(
 
     // Probe fore/aft and port/starboard in *boat* coordinates as the bow
     // turns. The visual waterline and the physics share the same swell.
+    // Waves are sampled where things are drawn (logic + shift).
     const { x, z } = boatPos;
+    const vx = x + shift.x,
+      vz = z + shift.z;
     const dx = Math.sin(heading),
       dz = Math.cos(heading);
-    const fore = waveHeight(x + dx, z + dz, t),
-      aft = waveHeight(x - dx, z - dz, t);
-    const right = waveHeight(x + dz * 0.55, z - dx * 0.55, t),
-      left = waveHeight(x - dz * 0.55, z + dx * 0.55, t);
-    boat.position.set(x, waveHeight(x, z, t) + 0.024, z);
+    const fore = waveHeight(vx + dx, vz + dz, t),
+      aft = waveHeight(vx - dx, vz - dz, t);
+    const right = waveHeight(vx + dz * 0.55, vz - dx * 0.55, t),
+      left = waveHeight(vx - dz * 0.55, vz + dx * 0.55, t);
+    boatView.set(vx, 0, vz);
+    boat.position.set(vx, waveHeight(vx, vz, t) + 0.024, vz);
     boat.rotation.set(
       (aft - fore) * 0.51 - speed * 0.006,
       heading,
@@ -542,10 +682,10 @@ export function createScene(
       'YXZ'
     );
     boat.userData.update(t, speed, turnVelocity);
-    buoys.userData.update(t, boatPos, heading);
+    buoys.userData.update(t, boatPos, heading, shift);
     coast.update(t);
     gulls.userData.update(t);
-    if (!reducedMotion) wake.userData.update(t, boatPos, heading, speed);
+    if (!reducedMotion) wake.userData.update(t, boatView, heading, speed);
 
     // Camera altitude, animated during the 3D/2D transition.
     if (altitudeTween) {
@@ -576,6 +716,8 @@ export function createScene(
     lead.x += dx * speed * 0.27;
     lead.z += dz * speed * 0.27;
     lead.y = stop ? (harbor ? 2.39 : 1.157 - 0.431 * facing) : 0.59;
+    lead.x += shift.x;
+    lead.z += shift.z;
     lookTarget.lerp(lead, ease(3.35));
     const zoomFactor = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     const spanX = harbor ? 14.14 : stop ? 11.42 : 10.05;
@@ -603,7 +745,8 @@ export function createScene(
     // Snap the light rig to small increments to limit shadow shimmer.
     sun.target.position.set(Math.round(lookTarget.x * 16) / 16, 0, Math.round(lookTarget.z * 16) / 16);
     sun.position.copy(sun.target.position).add(sunOffset);
-    sea.update(t, boatPos, heading, speed, lookTarget, scene.fog, pointerSteering ? pointerTarget : null);
+    wrapWorld(scene.fog.far + 4);
+    sea.update(t, boatView, heading, speed, lookTarget, scene.fog, pointerSteering ? pointerTarget : null);
     sea.reflect(
       renderer,
       scene,
@@ -631,7 +774,7 @@ export function createScene(
     labels.forEach((label, i) => {
       const s = stops[i];
       if (!label || !s) return;
-      labelPoint.set(s.x, s.port ? 6.42 : s.id === 'stt-glacierctf' ? 4.49 : 3.98, s.z).project(camera);
+      labelPoint.set(s.x + shift.x, s.port ? 6.42 : s.id === 'stt-glacierctf' ? 4.49 : 3.98, s.z + shift.z).project(camera);
       const anchorX = (labelPoint.x * 0.5 + 0.5) * width;
       const y = (-labelPoint.y * 0.5 + 0.5) * height;
       const edge = width > 800 ? 126 : 92;
@@ -688,6 +831,7 @@ export function createScene(
   function isIdle() {
     return (
       !altitudeTween &&
+      nightLevel === nightTarget &&
       !(pilot.active && !(pilot.arrived && pilot.paused)) &&
       keys.size === 0 &&
       !pointerSteering &&
@@ -852,6 +996,12 @@ export function createScene(
       }
     },
     refreshFocus,
+    // Day (false) or night (true); the sky changes over about a second.
+    setNight(on) {
+      nightTarget = on ? 1 : 0;
+      if (compiled && !running && reducedMotion) render(performance.now());
+      else startLoop();
+    },
     dispose() {
       disposed = true;
       altitudeTween?.resolve();
