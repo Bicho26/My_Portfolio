@@ -1,8 +1,9 @@
-import { categoryLabels } from './data/milestones.js';
+import { categoryOf } from './data/milestones.js';
 
 // Fills the 3D mode's information card with one milestone.
 export function renderCard(card, milestone, index) {
-  card.className = `card card--${milestone.category}`;
+  card.className = 'card';
+  card.style.setProperty('--cat-color', categoryOf(milestone).color);
   card.replaceChildren();
 
   const meta = document.createElement('p');
@@ -10,7 +11,7 @@ export function renderCard(card, milestone, index) {
   meta.innerHTML = '<span class="card-number"></span><time></time><span class="badge"></span>';
   meta.querySelector('.card-number').textContent = String(index + 1).padStart(2, '0');
   meta.querySelector('time').textContent = milestone.date;
-  meta.querySelector('.badge').textContent = categoryLabels[milestone.category] ?? milestone.category;
+  meta.querySelector('.badge').textContent = categoryOf(milestone).label;
 
   const title = document.createElement('h2');
   title.textContent = milestone.title;
@@ -20,14 +21,15 @@ export function renderCard(card, milestone, index) {
   organisation.textContent = milestone.organisation;
 
   const description = document.createElement('p');
-  description.textContent = milestone.description;
+  description.textContent = milestone.summary ?? milestone.description;
 
   card.append(meta, title, organisation, description);
 
-  if (milestone.highlights?.length) {
+  const tagList = milestone.tags3d ?? milestone.tags;
+  if (tagList?.length) {
     const tags = document.createElement('ul');
     tags.className = 'tags';
-    for (const highlight of milestone.highlights) {
+    for (const highlight of tagList) {
       const tag = document.createElement('li');
       tag.textContent = highlight;
       tags.append(tag);

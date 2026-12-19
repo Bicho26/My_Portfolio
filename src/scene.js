@@ -35,6 +35,7 @@ import {
   WebGLRenderer
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { categoryOf } from './data/milestones.js';
 
 // A small top-down 3D world: a sea, a curved route, one island per milestone
 // and a boat that sails between them.
@@ -52,13 +53,6 @@ const MIN_PIXEL_RATIO = 0.75;
 const MAX_ISLANDS = 16;
 const SHORE_RANGE = 6; // world units of shallow water stored in the shore map
 
-const CATEGORY_COLORS = {
-  education: '#2a9d8f',
-  'academic-achievement': '#e9c46a',
-  experience: '#e76f51',
-  project: '#4361ee',
-  other: '#9b5de5'
-};
 
 // Gentle waves: the same formula runs in the sea shader (GPU) and in
 // `waveHeight` (CPU), so the boat floats on the visible surface.
@@ -436,7 +430,7 @@ export function createScene(
     const x = point.x - tangent.z * side * 5;
     const z = point.z + tangent.x * side * 5;
     const radius = 2.4;
-    addIsland(worldParts, rand, x, z, radius, { flagColor: CATEGORY_COLORS[milestone.category] ?? '#ffffff' });
+    addIsland(worldParts, rand, x, z, radius, { flagColor: categoryOf(milestone).color });
     islands.push({ x, z, radius, index });
     return { x, z, radius };
   });

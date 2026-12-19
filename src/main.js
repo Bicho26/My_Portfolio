@@ -1,5 +1,5 @@
 import './style.css';
-import { milestones } from './data/milestones.js';
+import { milestones, categoryOf } from './data/milestones.js';
 import { renderCard } from './card.js';
 import { renderLogbook } from './logbook.js';
 import { renderContacts } from './contacts.js';
@@ -27,7 +27,8 @@ const visited = new Set();
 // --- 3D interface: island labels and the voyage indicator -------------------
 const labels = milestones.map((milestone, index) => {
   const label = document.createElement('span');
-  label.className = `island-label island-label--${milestone.category} is-hidden`;
+  label.className = 'island-label is-hidden';
+  label.style.setProperty('--cat-color', categoryOf(milestone).color);
   label.innerHTML = '<b></b><span></span>';
   label.querySelector('b').textContent = String(index + 1).padStart(2, '0');
   label.querySelector('span').textContent = milestone.title;
@@ -37,7 +38,8 @@ document.querySelector('.island-labels').append(...labels);
 
 const dots = milestones.map((milestone) => {
   const dot = document.createElement('li');
-  dot.className = `voyage-dot voyage-dot--${milestone.category}`;
+  dot.className = 'voyage-dot';
+  dot.style.setProperty('--cat-color', categoryOf(milestone).color);
   return dot;
 });
 document.querySelector('.voyage-dots').append(...dots);
@@ -49,7 +51,10 @@ function updateVoyage(dockedIndex) {
     dot.classList.toggle('is-visited', visited.has(i));
     dot.classList.toggle('is-here', i === dockedIndex);
   });
-  const found = `${visited.size} de ${milestones.length} capítulos descobertos`;
+  const narrow = window.innerWidth < 480;
+  const found = narrow
+    ? `${visited.size}/${milestones.length} descobertos`
+    : `${visited.size} de ${milestones.length} capítulos descobertos`;
   voyageText.textContent =
     !hasMoved && reducedMotion === false && window.matchMedia('(hover: hover)').matches
       ? `${found} · Navega com WASD ou as setas`

@@ -172,11 +172,6 @@ h2 {
   box-shadow: 0 0 0 4px #fff;
 }
 
-.entry--education { --cat-color: var(--cat-education); }
-.entry--academic-achievement { --cat-color: var(--cat-academic-achievement); }
-.entry--experience { --cat-color: var(--cat-experience); }
-.entry--project { --cat-color: var(--cat-project); }
-.entry--other { --cat-color: var(--cat-other); }
 
 .entry-meta {
   display: flex;
@@ -219,6 +214,36 @@ h2 {
 
 .entry .tags li {
   background: var(--surface-muted);
+}
+
+/* Closing block of the logbook: languages, how I work, beyond code. */
+.about {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 1.75rem 2rem;
+  margin: 3rem 0 0;
+  padding: 2rem;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.about dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cat-education);
+}
+
+.about dd {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.is-2d .about {
+  animation: rise-in 0.7s var(--ease) both;
+  animation-delay: calc(0.22s + var(--i) * 0.08s);
 }
 
 /* Which page shows what. ------------------------------------------- */
@@ -539,16 +564,6 @@ h2 {
   opacity: 0;
 }
 
-.island-label--education,
-.voyage-dot--education { --cat-color: var(--cat-education); }
-.island-label--academic-achievement,
-.voyage-dot--academic-achievement { --cat-color: var(--cat-academic-achievement); }
-.island-label--experience,
-.voyage-dot--experience { --cat-color: var(--cat-experience); }
-.island-label--project,
-.voyage-dot--project { --cat-color: var(--cat-project); }
-.island-label--other,
-.voyage-dot--other { --cat-color: var(--cat-other); }
 
 /* The card: on the right on desktop, a bottom sheet on mobile. It slides
    in when the boat arrives and out when it leaves. */
@@ -651,7 +666,22 @@ h2 {
   }
 
   .world .card h2 {
-    font-size: 1.4rem;
+    font-size: 1.3rem;
+  }
+
+  /* Longer texts on small screens: slightly smaller type, more room, and a
+     soft fade at the bottom that hints the card scrolls. */
+  .world .card {
+    max-height: 50vh;
+    max-height: 50dvh;
+    padding-bottom: 1.75rem;
+    font-size: 0.93rem;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
+  }
+
+  .world .card-org {
+    font-size: 0.85rem;
   }
 
   .island-label {
@@ -682,11 +712,6 @@ h2 {
   color: var(--text);
 }
 
-.card--education { --cat-color: var(--cat-education); }
-.card--academic-achievement { --cat-color: var(--cat-academic-achievement); }
-.card--experience { --cat-color: var(--cat-experience); }
-.card--project { --cat-color: var(--cat-project); }
-.card--other { --cat-color: var(--cat-other); }
 
 /* The category reads as a coloured eyebrow, not a pill. */
 .badge {
