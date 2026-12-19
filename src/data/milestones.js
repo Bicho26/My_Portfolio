@@ -115,7 +115,31 @@ export const categories = {
 export const categoryOf = (milestone) =>
   categories[milestone.category] ?? { label: milestone.category, color: '#0071e3' };
 
-// Extra block at the end of the 2D logbook.
+// About me: shown at the top of the 2D logbook and in the harbour
+// ("Porto de partida") in the 3D world.
+//
+// Age is calculated from `birthDate` (YYYY-MM-DD), so it stays correct every
+// year. Leave it empty to hide the age.
+export const profile = {
+  birthDate: '' // CONFIRMAR, e.g. '2008-03-15'
+};
+
+export function ageFrom(birthDate, today = new Date()) {
+  if (!birthDate) return null;
+  const birth = new Date(`${birthDate}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) return null;
+  let age = today.getFullYear() - birth.getFullYear();
+  const beforeBirthday =
+    today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate());
+  return beforeBirthday ? age - 1 : age;
+}
+
+// The about items, with the age first when it is known.
+export function aboutItems() {
+  const age = ageFrom(profile.birthDate);
+  return age === null ? about : [{ title: 'Idade', text: `${age} anos` }, ...about];
+}
+
 export const about = [
   {
     title: 'Idiomas',

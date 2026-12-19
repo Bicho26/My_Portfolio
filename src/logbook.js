@@ -1,4 +1,4 @@
-import { milestones, categoryOf, about } from './data/milestones.js';
+import { milestones, categoryOf, aboutItems } from './data/milestones.js';
 
 // 2D reading mode: every milestone on one page, in order, like entries in a
 // ship's logbook. Rendered once, the first time it is needed.
@@ -67,13 +67,10 @@ export function renderLogbook() {
     list.append(entry);
   });
 
-  logbook.append(list);
-
-  // A short closing block for those reading with time.
+  // About me first, then the chapters.
   const extra = document.createElement('dl');
   extra.className = 'about';
-  extra.style.setProperty('--i', milestones.length);
-  for (const { title, text } of about) {
+  for (const { title, text } of aboutItems()) {
     const item = document.createElement('div');
     const term = document.createElement('dt');
     term.textContent = title;
@@ -82,5 +79,5 @@ export function renderLogbook() {
     item.append(term, detail);
     extra.append(item);
   }
-  logbook.append(extra);
+  logbook.append(extra, list);
 }

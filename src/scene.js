@@ -235,6 +235,62 @@ function addIsland(parts, rand, x, z, radius, { flagColor = null } = {}) {
   }
 }
 
+// The departure harbour ("Porto de partida"): a stone quay with a
+// lighthouse, two houses, crates and a wooden pier pointing along the route.
+// Same low-poly, vertex-coloured style as the islands, a little bigger.
+function addPort(parts, x, z, radius) {
+  const sides = 10;
+  parts.push(
+    // Base and paved quay.
+    part(new CylinderGeometry(radius, radius * 1.22, 0.8, sides), '#e9d3a0', { position: [x, -0.2, z] }),
+    part(new CylinderGeometry(radius * 0.88, radius * 0.92, 0.38, sides), '#c7b9a3', { position: [x, 0.35, z] }),
+    // A patch of grass behind the houses.
+    part(new CylinderGeometry(radius * 0.45, radius * 0.5, 0.2, 8), '#7cb860', {
+      position: [x - radius * 0.35, 0.58, z - radius * 0.3]
+    }),
+
+    // Lighthouse: white tower with red bands, dark lamp room, red roof.
+    part(new CylinderGeometry(0.34, 0.46, 2.6, 8), '#f7f4ec', { position: [x - radius * 0.45, 1.85, z - radius * 0.3] }),
+    part(new CylinderGeometry(0.4, 0.43, 0.32, 8), '#d64545', { position: [x - radius * 0.45, 1.25, z - radius * 0.3] }),
+    part(new CylinderGeometry(0.36, 0.38, 0.32, 8), '#d64545', { position: [x - radius * 0.45, 2.25, z - radius * 0.3] }),
+    part(new CylinderGeometry(0.3, 0.3, 0.38, 8), '#2b3a4a', { position: [x - radius * 0.45, 3.34, z - radius * 0.3] }),
+    part(new CylinderGeometry(0.42, 0.42, 0.06, 8), '#f7f4ec', { position: [x - radius * 0.45, 3.14, z - radius * 0.3] }),
+    part(new ConeGeometry(0.42, 0.5, 8), '#d64545', { position: [x - radius * 0.45, 3.78, z - radius * 0.3] }),
+
+    // Two small houses with terracotta roofs.
+    part(new BoxGeometry(1.0, 0.75, 0.9), '#f4ead5', { position: [x + radius * 0.05, 0.92, z - radius * 0.5] }),
+    part(new ConeGeometry(0.78, 0.5, 4), '#c8553d', {
+      position: [x + radius * 0.05, 1.54, z - radius * 0.5],
+      rotation: [0, Math.PI / 4, 0],
+      scale: [1, 1, 0.9]
+    }),
+    part(new BoxGeometry(0.85, 0.65, 0.8), '#f2d7a6', { position: [x + radius * 0.45, 0.87, z - radius * 0.1] }),
+    part(new ConeGeometry(0.68, 0.45, 4), '#b8472f', {
+      position: [x + radius * 0.45, 1.42, z - radius * 0.1],
+      rotation: [0, Math.PI / 4, 0]
+    }),
+
+    // Crates and bollards by the water.
+    part(new BoxGeometry(0.4, 0.4, 0.4), '#a0703c', { position: [x + radius * 0.55, 0.74, z + radius * 0.45] }),
+    part(new BoxGeometry(0.32, 0.32, 0.32), '#8a5f33', {
+      position: [x + radius * 0.4, 0.7, z + radius * 0.58],
+      rotation: [0, 0.5, 0]
+    }),
+    part(new CylinderGeometry(0.08, 0.1, 0.25, 6), '#2b3a4a', { position: [x + radius * 0.82, 0.66, z + 0.55] }),
+    part(new CylinderGeometry(0.08, 0.1, 0.25, 6), '#2b3a4a', { position: [x + radius * 0.82, 0.66, z - 0.55] }),
+
+    // Wooden pier towards the route (+x), on posts.
+    part(new BoxGeometry(3.4, 0.16, 1.1), '#a0703c', { position: [x + radius + 1.4, 0.42, z] })
+  );
+  for (const px of [0.4, 1.6, 2.8]) {
+    for (const pz of [-0.5, 0.5]) {
+      parts.push(
+        part(new CylinderGeometry(0.07, 0.07, 0.9, 5), '#6e4a2a', { position: [x + radius + px, 0.05, z + pz] })
+      );
+    }
+  }
+}
+
 function addRock(parts, rand, x, z) {
   const size = 0.3 + rand() * 0.5;
   parts.push(
@@ -435,12 +491,24 @@ export function createScene(
     return { x, z, radius };
   });
 
+  // The departure harbour, before the first chapter. Docking here opens the
+  // "Sobre mim" card. It is the last entry of `stops`.
+  const PORT_RADIUS = 3.3;
+  const routeStart = route.getPointAt(0);
+  const port = { x: routeStart.x - 12, z: routeStart.z + 1, radius: PORT_RADIUS, port: true };
+  addPort(worldParts, port.x, port.z, port.radius);
+  islands.push({ x: port.x, z: port.z, radius: port.radius });
+  // The pier blocks the boat too.
+  for (const px of [0.6, 1.8, 3.0]) obstacles.push({ x: port.x + port.radius + px, z: port.z, radius: 0.45, rock: true });
+  stops.push(port);
+
   // Decorative islands and rocks along the way, kept clear of the route.
   const length = route.getLength();
   const routeSamples = route.getSpacedPoints(60);
   const isClear = (x, z, gap) =>
     islands.every((i) => Math.hypot(i.x - x, i.z - z) > i.radius + gap) &&
-    routeSamples.every((p) => Math.hypot(p.x - x, p.z - z) > gap + 1.5);
+    routeSamples.every((p) => Math.hypot(p.x - x, p.z - z) > gap + 1.5) &&
+    Math.hypot(port.x + port.radius + 2 - x, port.z + 0.8 - z) > gap + 3.5; // keep the pier and mooring clear
 
   for (let tries = 0; tries < 80 && islands.length < MAX_ISLANDS; tries++) {
     const x = -14 + rand() * (length + 28);
@@ -490,10 +558,9 @@ export function createScene(
   const BOAT_RADIUS = 0.9;
   const ARRIVAL_DISTANCE = 4.2; // how close to an island to open its milestone
 
-  const start = route.getPointAt(0);
-  const startTangent = route.getTangentAt(0);
-  const boatPos = new Vector3(start.x - startTangent.x * 4, 0, start.z - startTangent.z * 4);
-  let heading = Math.atan2(startTangent.x, startTangent.z);
+  // The boat starts moored alongside the harbour's pier, facing the route.
+  const boatPos = new Vector3(port.x + port.radius + 2.2, 0, port.z + 1.7);
+  let heading = Math.PI / 2;
   let speed = 0;
   let turnVelocity = 0;
   let dockedIndex = -1;
@@ -686,11 +753,13 @@ export function createScene(
       const s = stops[i];
       if (!label || !s) return;
       labelPoint.set(s.x, 3.2, s.z).project(camera);
-      const onScreen = labelPoint.z < 1 && Math.abs(labelPoint.x) < 1.2 && Math.abs(labelPoint.y) < 1.2;
-      label.classList.toggle('is-hidden', !onScreen || i === dockedIndex);
-      if (!onScreen) return;
       const x = (labelPoint.x * 0.5 + 0.5) * width;
       const y = (-labelPoint.y * 0.5 + 0.5) * height;
+      // Hidden off-screen, and near the top and bottom bars so labels never
+      // slide under the menu or the voyage bar.
+      const onScreen = labelPoint.z < 1 && x > -100 && x < width + 100 && y > 96 && y < height - 72;
+      label.classList.toggle('is-hidden', !onScreen || i === dockedIndex);
+      if (!onScreen) return;
       label.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     });
   }

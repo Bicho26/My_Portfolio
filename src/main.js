@@ -1,6 +1,6 @@
 import './style.css';
 import { milestones, categoryOf } from './data/milestones.js';
-import { renderCard } from './card.js';
+import { renderCard, renderAboutCard } from './card.js';
 import { renderLogbook } from './logbook.js';
 import { renderContacts } from './contacts.js';
 import { setupIntro } from './intro.js';
@@ -34,7 +34,14 @@ const labels = milestones.map((milestone, index) => {
   label.querySelector('span').textContent = milestone.title;
   return label;
 });
+// The harbour ("Porto de partida") has a label too; it is the last one.
+const portLabel = document.createElement('span');
+portLabel.className = 'island-label island-label--port is-hidden';
+portLabel.style.setProperty('--cat-color', '#0b2545');
+portLabel.innerHTML = '<b>⚓&#xFE0E;</b><span>Porto de partida · Sobre mim</span>';
+labels.push(portLabel);
 document.querySelector('.island-labels').append(...labels);
+const PORT = milestones.length; // dock index of the harbour
 
 const dots = milestones.map((milestone) => {
   const dot = document.createElement('li');
@@ -66,7 +73,9 @@ function updateVoyage(dockedIndex) {
 }
 
 function onDock(index) {
-  if (index >= 0) {
+  if (index === PORT) {
+    renderAboutCard(card);
+  } else if (index >= 0) {
     visited.add(index);
     renderCard(card, milestones[index], index);
   }

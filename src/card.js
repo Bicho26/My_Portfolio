@@ -1,4 +1,4 @@
-import { categoryOf } from './data/milestones.js';
+import { categoryOf, aboutItems } from './data/milestones.js';
 
 // Fills the 3D mode's information card with one milestone.
 export function renderCard(card, milestone, index) {
@@ -52,4 +52,30 @@ export function renderCard(card, milestone, index) {
     }
     card.append(links);
   }
+}
+
+// The harbour's card in the 3D world: a short "about me".
+export function renderAboutCard(card) {
+  card.className = 'card card--about';
+  card.style.setProperty('--cat-color', '#0b2545');
+  card.replaceChildren();
+
+  const meta = document.createElement('p');
+  meta.className = 'card-meta';
+  meta.innerHTML = '<span class="badge">Porto de partida</span>';
+
+  const title = document.createElement('h2');
+  title.textContent = 'Sobre mim.';
+
+  const list = document.createElement('dl');
+  list.className = 'card-about';
+  for (const { title: term, text } of aboutItems()) {
+    const dt = document.createElement('dt');
+    dt.textContent = term;
+    const dd = document.createElement('dd');
+    dd.textContent = text;
+    list.append(dt, dd);
+  }
+
+  card.append(meta, title, list);
 }
