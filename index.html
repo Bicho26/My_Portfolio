@@ -22,23 +22,30 @@
     <!-- Welcome screen. Click anywhere, press Enter/Escape, or use a button to continue. -->
     <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
       <button type="button" class="intro-skip" data-intro-close>Saltar</button>
-      <svg class="intro-word" viewBox="0 0 420 220" aria-hidden="true">
-        <defs>
-          <linearGradient id="intro-gradient" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#1f9d8b" />
-            <stop offset="0.45" stop-color="#0071e3" />
-            <stop offset="1" stop-color="#8e4ec6" />
-          </linearGradient>
-        </defs>
-        <path
-          pathLength="1"
-          d="M20 168 C45 170 62 140 78 122 C95 104 125 100 138 122 C150 144 132 176 104 175 C78 174 72 146 86 128 C100 110 128 112 142 126 C155 139 168 144 182 132 C205 112 232 62 226 38 C221 20 198 30 192 66 C186 102 190 150 204 166 C214 177 232 172 246 156 C258 140 270 124 290 122 C312 120 322 142 310 160 C298 178 270 180 266 160 C262 140 284 120 306 124 C322 127 318 150 322 166 C326 180 346 178 362 162 C374 150 384 140 396 138"
-        />
-        <path class="intro-accent" pathLength="1" d="M290 100 L312 76" />
+      <!-- A line drawing of a small boat on the sea, drawn stroke by stroke. -->
+      <svg class="intro-drawing" viewBox="0 0 400 220" aria-hidden="true">
+        <g class="intro-boat">
+          <path class="d d-hull" pathLength="1" d="M148 150 H252 L238 170 H162 Z" />
+          <path class="d d-mast" pathLength="1" d="M200 150 V58" />
+          <path class="d d-sail d-sail-main" pathLength="1" d="M205 66 V143 H262 Z" />
+          <path class="d d-sail d-sail-jib" pathLength="1" d="M195 76 V143 H152 Z" />
+          <path class="d d-flag" pathLength="1" d="M200 58 L218 63 L200 68" />
+        </g>
+        <path class="d d-sea" pathLength="1" d="M24 172 q 22 -12 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0" />
+        <path class="d d-sea d-sea-2" pathLength="1" d="M90 192 q 22 -9 44 0 t 44 0 t 44 0 t 44 0 t 44 0" />
       </svg>
-      <h2 class="intro-title" id="intro-title"><span class="visually-hidden">Olá. </span>Bem-vindo a bordo.</h2>
+      <h2 class="intro-title" id="intro-title">
+        <span class="intro-word">Olá,</span>
+        <span class="intro-word">bem-vindo</span>
+        <span class="intro-word">a</span>
+        <span class="intro-word">bordo.</span>
+      </h2>
       <p class="intro-subtitle">O meu percurso, contado como uma viagem.</p>
-      <button type="button" class="intro-start" data-intro-close>Começar a explorar</button>
+      <button type="button" class="intro-start" data-intro-close>
+        <span>Zarpar</span>
+        <svg class="intro-start-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+      </button>
+      <p class="intro-keys" aria-hidden="true">ou prime Enter</p>
     </div>
 
 
