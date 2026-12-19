@@ -21,7 +21,7 @@
   <body>
     <!-- Welcome screen. Click anywhere, press Enter/Escape, or use a button to continue. -->
     <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
-      <button type="button" class="intro-skip" data-intro-close>Saltar</button>
+      <button type="button" class="intro-skip" data-intro-close data-i18n="intro.skip">Saltar</button>
       <!-- A line drawing of a small boat on the sea, drawn stroke by stroke. -->
       <svg class="intro-drawing" viewBox="0 0 400 220" aria-hidden="true">
         <g class="intro-boat">
@@ -40,37 +40,47 @@
         <span class="intro-word">a</span>
         <span class="intro-word">bordo.</span>
       </h2>
-      <p class="intro-subtitle">O meu percurso, contado como uma viagem.</p>
+      <p class="intro-subtitle" data-i18n="intro.subtitle">O meu percurso, contado como uma viagem.</p>
       <button type="button" class="intro-start" data-intro-close>
-        <span>Zarpar</span>
+        <span data-i18n="intro.start">Zarpar</span>
         <svg class="intro-start-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
       </button>
-      <p class="intro-keys" aria-hidden="true">ou prime Enter</p>
+      <p class="intro-keys" aria-hidden="true" data-i18n="intro.keys">ou prime Enter</p>
     </div>
 
 
     <!-- Top-centre menu, the same on every page. -->
-    <nav class="mode-menu" aria-label="Páginas">
-      <button type="button" class="mode-btn" data-mode="3d" aria-pressed="false">Mundo 3D</button>
-      <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false">Leitura 2D</button>
-      <button type="button" class="mode-btn" data-mode="contacts" aria-pressed="false">Contactos</button>
+    <nav class="mode-menu" aria-label="Páginas" data-i18n-aria="menu.pages">
+      <button type="button" class="mode-btn" data-mode="3d" aria-pressed="false">
+        <span class="label-long" data-i18n="menu.3d">Mundo 3D</span><span class="label-short" data-i18n="menu.3dShort">3D</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false">
+        <span class="label-long" data-i18n="menu.2d">Leitura 2D</span><span class="label-short" data-i18n="menu.2dShort">2D</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="contacts" aria-pressed="false" data-i18n="menu.contacts">Contactos</button>
+    </nav>
+
+    <!-- Top-left language menu, on every page. -->
+    <nav class="lang-menu" aria-label="Idioma" data-i18n-aria="menu.language">
+      <button type="button" class="mode-btn" data-lang="pt" aria-pressed="true" lang="pt">PT</button>
+      <button type="button" class="mode-btn" data-lang="en" aria-pressed="false" lang="en">EN</button>
     </nav>
 
     <!-- 2D reading mode: every chapter on one page, like a ship's logbook. -->
     <header class="site-header">
-      <p class="eyebrow">Diário de bordo</p>
-      <h1 tabindex="-1">O meu percurso.</h1>
-      <p class="lead">Todos os capítulos, do primeiro ao mais recente. Para ler com calma.</p>
+      <p class="eyebrow" data-i18n="logbook.eyebrow">Diário de bordo</p>
+      <h1 tabindex="-1" data-i18n="logbook.title">O meu percurso.</h1>
+      <p class="lead" data-i18n="logbook.lead">Todos os capítulos, do primeiro ao mais recente. Para ler com calma.</p>
     </header>
 
-    <section class="logbook" id="logbook" aria-label="Capítulos"></section>
+    <section class="logbook" id="logbook" aria-label="Capítulos" data-i18n-aria="logbook.label"></section>
 
     <!-- Contacts page: professional networks and how to get in touch. -->
     <section class="contacts" id="contacts" aria-labelledby="contacts-title">
       <header class="contacts-header">
-        <p class="eyebrow">Contactos</p>
-        <h1 id="contacts-title" tabindex="-1">Vamos falar.</h1>
-        <p class="lead">Estágios, projetos ou uma boa conversa sobre tecnologia. Escolhe o caminho mais curto.</p>
+        <p class="eyebrow" data-i18n="contacts.eyebrow">Contactos</p>
+        <h1 id="contacts-title" tabindex="-1" data-i18n="contacts.title">Vamos falar.</h1>
+        <p class="lead" data-i18n="contacts.lead">Estágios, projetos ou uma boa conversa sobre tecnologia. Escolhe o caminho mais curto.</p>
       </header>
       <ul class="contact-list" id="contacts-list"></ul>
     </section>

@@ -1,73 +1,15 @@
-import { milestones, categoryOf, aboutItems } from './data/milestones.js';
+import { milestones, categoryOf } from './data/milestones.js';
+import { aboutItems, logoTiles, linkList, tagList } from './card.js';
+import { L } from './i18n.js';
 
-// 2D reading mode: every milestone on one page, in order, like entries in a
-// ship's logbook. Rendered once, the first time it is needed.
-let rendered = false;
-
+// 2D reading mode: about me, then every milestone on one page, in order,
+// like entries in a ship's logbook. Rendered when first needed, and again
+// when the language changes.
 export function renderLogbook() {
-  if (rendered) return;
-  rendered = true;
   const logbook = document.querySelector('#logbook');
-  const list = document.createElement('ol');
-  list.className = 'entries';
+  logbook.replaceChildren();
 
-  milestones.forEach((milestone, index) => {
-    const entry = document.createElement('li');
-    entry.className = 'entry';
-    entry.style.setProperty('--i', index);
-    entry.style.setProperty('--cat-color', categoryOf(milestone).color);
-
-    const meta = document.createElement('p');
-    meta.className = 'entry-meta';
-    meta.innerHTML = '<span class="entry-number"></span><time></time><span class="entry-category"></span>';
-    meta.querySelector('.entry-number').textContent = String(index + 1).padStart(2, '0');
-    meta.querySelector('time').textContent = milestone.date;
-    meta.querySelector('.entry-category').textContent = categoryOf(milestone).label;
-
-    const title = document.createElement('h2');
-    title.textContent = milestone.title;
-
-    const organisation = document.createElement('p');
-    organisation.className = 'entry-org';
-    organisation.textContent = milestone.organisation;
-
-    const description = document.createElement('p');
-    description.className = 'entry-text';
-    description.textContent = milestone.description;
-
-    entry.append(meta, title, organisation, description);
-
-    if (milestone.tags?.length) {
-      const tags = document.createElement('ul');
-      tags.className = 'tags';
-      for (const highlight of milestone.tags) {
-        const tag = document.createElement('li');
-        tag.textContent = highlight;
-        tags.append(tag);
-      }
-      entry.append(tags);
-    }
-
-    if (milestone.links?.length) {
-      const links = document.createElement('ul');
-      links.className = 'links';
-      for (const { label, url } of milestone.links) {
-        const li = document.createElement('li');
-        const a = document.createElement('a');
-        a.href = url;
-        a.textContent = label;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        li.append(a);
-        links.append(li);
-      }
-      entry.append(links);
-    }
-
-    list.append(entry);
-  });
-
-  // About me first, then the chapters.
+  // About me first.
   const extra = document.createElement('dl');
   extra.className = 'about';
   for (const { title, text } of aboutItems()) {
@@ -79,5 +21,46 @@ export function renderLogbook() {
     item.append(term, detail);
     extra.append(item);
   }
+
+  const list = document.createElement('ol');
+  list.className = 'entries';
+
+  milestones.forEach((milestone, index) => {
+    const entry = document.createElement('li');
+    entry.className = 'entry';
+    entry.style.setProperty('--i', index);
+    entry.style.setProperty('--cat-color', categoryOf(milestone).color);
+
+    const head = document.createElement('div');
+    head.className = 'entry-head';
+    const meta = document.createElement('p');
+    meta.className = 'entry-meta';
+    meta.innerHTML = '<span class="entry-number"></span><time></time><span class="entry-category"></span>';
+    meta.querySelector('.entry-number').textContent = String(index + 1).padStart(2, '0');
+    meta.querySelector('time').textContent = L(milestone.date);
+    meta.querySelector('.entry-category').textContent = L(categoryOf(milestone).label);
+    head.append(meta);
+    const logos = logoTiles(milestone.logos);
+    if (logos) head.append(logos);
+
+    const title = document.createElement('h2');
+    title.textContent = L(milestone.title);
+
+    const organisation = document.createElement('p');
+    organisation.className = 'entry-org';
+    organisation.textContent = L(milestone.organisation);
+
+    const description = document.createElement('p');
+    description.className = 'entry-text';
+    description.textContent = L(milestone.description);
+
+    entry.append(head, title, organisation, description);
+    const tags = tagList(L(milestone.tags));
+    if (tags) entry.append(tags);
+    const links = linkList(milestone.links);
+    if (links) entry.append(links);
+    list.append(entry);
+  });
+
   logbook.append(extra, list);
 }

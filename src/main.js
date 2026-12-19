@@ -4,6 +4,9 @@ import { renderCard, renderAboutCard } from './card.js';
 import { renderLogbook } from './logbook.js';
 import { renderContacts } from './contacts.js';
 import { setupIntro } from './intro.js';
+import { t, L, applyStatic, setLang, onLangChange } from './i18n.js';
+
+applyStatic(); // texts in the chosen language before anything shows
 
 // Three pages, chosen from the top menu. Two ways to read the portfolio,
 // plus a contacts page:
@@ -25,23 +28,28 @@ let busy = false;
 const visited = new Set();
 
 // --- 3D interface: island labels and the voyage indicator -------------------
+const PORT = milestones.length; // dock index of the harbour
 const labels = milestones.map((milestone, index) => {
   const label = document.createElement('span');
   label.className = 'island-label is-hidden';
   label.style.setProperty('--cat-color', categoryOf(milestone).color);
   label.innerHTML = '<b></b><span></span>';
   label.querySelector('b').textContent = String(index + 1).padStart(2, '0');
-  label.querySelector('span').textContent = milestone.title;
   return label;
 });
 // The harbour ("Porto de partida") has a label too; it is the last one.
 const portLabel = document.createElement('span');
 portLabel.className = 'island-label island-label--port is-hidden';
 portLabel.style.setProperty('--cat-color', '#0b2545');
-portLabel.innerHTML = '<b>⚓&#xFE0E;</b><span>Porto de partida · Sobre mim</span>';
+portLabel.innerHTML = '<b>⚓&#xFE0E;</b><span></span>';
 labels.push(portLabel);
 document.querySelector('.island-labels').append(...labels);
-const PORT = milestones.length; // dock index of the harbour
+
+function updateLabels() {
+  labels.forEach((label, i) => {
+    label.querySelector('span').textContent = i === PORT ? t('port.label') : L(milestones[i].title);
+  });
+}
 
 const dots = milestones.map((milestone) => {
   const dot = document.createElement('li');
@@ -53,26 +61,27 @@ document.querySelector('.voyage-dots').append(...dots);
 const voyageText = document.querySelector('.voyage-text');
 let hasMoved = false;
 
-function updateVoyage(dockedIndex) {
+let docked = -1;
+
+function updateVoyage(dockedIndex = docked) {
   dots.forEach((dot, i) => {
     dot.classList.toggle('is-visited', visited.has(i));
     dot.classList.toggle('is-here', i === dockedIndex);
   });
   const narrow = window.innerWidth < 480;
-  const found = narrow
-    ? `${visited.size}/${milestones.length} descobertos`
-    : `${visited.size} de ${milestones.length} capítulos descobertos`;
+  const found = t(narrow ? 'voyage.foundShort' : 'voyage.found', visited.size, milestones.length);
   voyageText.textContent =
     !hasMoved && reducedMotion === false && window.matchMedia('(hover: hover)').matches
-      ? `${found} · Navega com WASD ou as setas`
+      ? `${found} · ${t('voyage.keys')}`
       : !hasMoved
-        ? `${found} · Toca no mar para navegar`
+        ? `${found} · ${t('voyage.touch')}`
         : visited.size === milestones.length
-          ? 'Todos os capítulos descobertos. Boa viagem!'
+          ? t('voyage.done')
           : found;
 }
 
 function onDock(index) {
+  docked = index;
   if (index === PORT) {
     renderAboutCard(card);
   } else if (index >= 0) {
@@ -89,7 +98,7 @@ window.addEventListener(
   (event) => {
     if (/^(Key[WASD]|Arrow)/.test(event.code) && !hasMoved) {
       hasMoved = true;
-      updateVoyage(-1);
+      updateVoyage();
     }
   },
   { passive: true }
@@ -97,7 +106,7 @@ window.addEventListener(
 container.addEventListener('pointerdown', () => {
   if (!hasMoved) {
     hasMoved = true;
-    updateVoyage(-1);
+    updateVoyage();
   }
 });
 
@@ -164,6 +173,7 @@ async function enter3D({ animate = true } = {}) {
     root.classList.remove('want-3d', 'is-2d', 'view-contacts', 'card-open');
     updateMenu('3d');
     window.scrollTo(0, 0);
+    docked = -1; // the scene reports the harbour right away
     scene = createScene(container, {
       milestones,
       labels,
@@ -173,7 +183,7 @@ async function enter3D({ animate = true } = {}) {
       startAltitude: CAMERA_HIGH
     });
     saveMode('3d');
-    updateVoyage(-1);
+    updateVoyage();
 
     // Let the first frames render, then reveal and descend together.
     await wait(60);
@@ -217,7 +227,25 @@ function showPage(view, { focus = false } = {}) {
   if (focus) document.querySelector(view === 'contacts' ? '#contacts-title' : '.site-header h1').focus({ preventScroll: true });
 }
 
+// Language: everything visible is rewritten in place; the 3D world keeps
+// sailing and the reader keeps their scroll position.
+onLangChange(() => {
+  updateLabels();
+  if (root.classList.contains('has-3d')) {
+    if (docked === PORT) renderAboutCard(card);
+    else if (docked >= 0) renderCard(card, milestones[docked], docked);
+    updateVoyage();
+  } else if (root.classList.contains('view-contacts')) renderContacts();
+  else if (root.classList.contains('is-2d')) renderLogbook();
+});
+updateLabels();
+
 document.addEventListener('click', (event) => {
+  const lang = event.target.closest('[data-lang]');
+  if (lang) {
+    if (lang.getAttribute('aria-pressed') !== 'true') setLang(lang.dataset.lang);
+    return;
+  }
   const button = event.target.closest('[data-mode]');
   if (!button || button.getAttribute('aria-pressed') === 'true') return;
   if (button.dataset.mode === '3d') enter3D();
