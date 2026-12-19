@@ -12,7 +12,7 @@
       // the 3D world unless the visitor chose 2D during this visit.
       try {
         if (sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro-seen');
-        if (sessionStorage.getItem('view-mode') !== '2d') document.documentElement.classList.add('want-3d');
+        if (!['2d', 'contacts'].includes(sessionStorage.getItem('view-mode'))) document.documentElement.classList.add('want-3d');
       } catch {
         document.documentElement.classList.add('want-3d');
       }
@@ -49,10 +49,11 @@
     </div>
 
 
-    <!-- Top-centre menu, the same in 3D and 2D. -->
-    <nav class="mode-menu" aria-label="Modo de visualização">
+    <!-- Top-centre menu, the same on every page. -->
+    <nav class="mode-menu" aria-label="Páginas">
       <button type="button" class="mode-btn" data-mode="3d" aria-pressed="false">Mundo 3D</button>
       <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false">Leitura 2D</button>
+      <button type="button" class="mode-btn" data-mode="contacts" aria-pressed="false">Contactos</button>
     </nav>
 
     <!-- 2D reading mode: every chapter on one page, like a ship's logbook. -->
@@ -63,6 +64,16 @@
     </header>
 
     <section class="logbook" id="logbook" aria-label="Capítulos"></section>
+
+    <!-- Contacts page: professional networks and how to get in touch. -->
+    <section class="contacts" id="contacts" aria-labelledby="contacts-title">
+      <header class="contacts-header">
+        <p class="eyebrow">Contactos</p>
+        <h1 id="contacts-title" tabindex="-1">Vamos falar.</h1>
+        <p class="lead">Estágios, projetos ou uma boa conversa sobre tecnologia. Escolhe o caminho mais curto.</p>
+      </header>
+      <ul class="contact-list" id="contacts-list"></ul>
+    </section>
 
     <!-- 3D mode: the world, floating island labels, a card that opens when the
          boat reaches an island, and a small voyage indicator. -->

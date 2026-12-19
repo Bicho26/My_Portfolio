@@ -2,12 +2,15 @@ import './style.css';
 import { milestones } from './data/milestones.js';
 import { renderCard } from './card.js';
 import { renderLogbook } from './logbook.js';
+import { renderContacts } from './contacts.js';
 import { setupIntro } from './intro.js';
 
-// Two ways to read the portfolio:
+// Three pages, chosen from the top menu. Two ways to read the portfolio,
+// plus a contacts page:
 // - 3D (default): sail a boat between islands. Each island has a floating
 //   label; reaching it opens its card, sailing away closes it.
 // - 2D: a plain logbook with every chapter on one page.
+// - Contactos: professional networks and contacts.
 // The 3D world (Three.js) is a separate file. In 2D it is shut down
 // completely, and if the visit starts in 2D it is never downloaded.
 const root = document.documentElement;
@@ -101,7 +104,7 @@ function focusArea() {
 }
 
 // --- Modes -------------------------------------------------------------------
-// The mode is remembered for this visit only: every new visit starts with
+// The page is remembered for this visit only: every new visit starts with
 // the welcome screen and then the 3D world.
 function saveMode(mode) {
   try {
@@ -144,7 +147,7 @@ async function enter3D({ animate = true } = {}) {
     }
     const { createScene } = await import('./scene.js');
     root.classList.add('has-3d');
-    root.classList.remove('want-3d', 'is-2d', 'card-open');
+    root.classList.remove('want-3d', 'is-2d', 'view-contacts', 'card-open');
     updateMenu('3d');
     window.scrollTo(0, 0);
     scene = createScene(container, {
@@ -164,43 +167,47 @@ async function enter3D({ animate = true } = {}) {
     await scene.fly(1, 1400);
   } catch (error) {
     console.error(error);
-    show2D();
+    showPage('2d');
   } finally {
     busy = false;
   }
 }
 
-// 3D → 2D: the camera rises into the haze, the white closes in, and the
-// logbook entries rise in one by one.
-async function enter2D() {
+// 3D → 2D page: the camera rises into the haze, the white closes in, and
+// the page's content rises in. Between the 2D pages, a quick white fade.
+async function enterPage(view) {
   if (busy) return;
   busy = true;
+  setVeil(true);
   if (scene) {
-    setVeil(true);
     await scene.fly(CAMERA_HIGH, 900);
     scene.dispose(); // no loop, no GPU memory, no listeners
     scene = null;
+  } else {
+    await wait(300);
   }
-  saveMode('2d');
-  show2D({ focus: true });
+  saveMode(view);
+  showPage(view, { focus: true });
   window.scrollTo(0, 0);
   setVeil(false);
   busy = false;
 }
 
-function show2D({ focus = false } = {}) {
-  renderLogbook();
+function showPage(view, { focus = false } = {}) {
+  if (view === 'contacts') renderContacts();
+  else renderLogbook();
   root.classList.remove('has-3d', 'want-3d', 'card-open');
   root.classList.add('is-2d');
-  updateMenu('2d');
-  if (focus) document.querySelector('.site-header h1').focus({ preventScroll: true });
+  root.classList.toggle('view-contacts', view === 'contacts');
+  updateMenu(view);
+  if (focus) document.querySelector(view === 'contacts' ? '#contacts-title' : '.site-header h1').focus({ preventScroll: true });
 }
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-mode]');
   if (!button || button.getAttribute('aria-pressed') === 'true') return;
-  if (button.dataset.mode === '2d') enter2D();
-  else enter3D();
+  if (button.dataset.mode === '3d') enter3D();
+  else enterPage(button.dataset.mode);
 });
 
 setupIntro();
@@ -214,5 +221,9 @@ if (canUse3D && root.classList.contains('want-3d')) {
   setVeil(true);
   enter3D({ animate: false });
 } else {
-  show2D();
+  let saved = '2d';
+  try {
+    saved = sessionStorage.getItem(MODE_KEY) === 'contacts' ? 'contacts' : '2d';
+  } catch {}
+  showPage(saved);
 }

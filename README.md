@@ -19,6 +19,8 @@ npm run preview   # preview the production build
 
 The 2D timeline loads first; the 3D world (`src/scene.js`, Three.js: a top-down sea, one island per milestone and a boat that sails between them) loads afterwards as a separate file, so it never delays the content. After the welcome screen, every visit opens in 3D. A menu at the top switches to a 2D reading mode, a logbook with every chapter on one page, which shuts the 3D world down completely (the choice lasts for the visit). Without WebGL, or with data saver on, the page stays 2D. With `prefers-reduced-motion`, the scene is drawn once, without animation.
 
+Edit your networks and contacts (the "Contactos" page) in [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry.
+
 Edit the timeline content in [`src/data/milestones.js`](src/data/milestones.js). The current entries are examples to replace with real milestones.
 
 Every push to `main` builds the site and deploys it to GitHub Pages (`.github/workflows/deploy.yml`). The site will be served at <https://bicho26.github.io/My_Portfolio/> once Pages is enabled with **Settings → Pages → Source: GitHub Actions**.
