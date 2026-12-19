@@ -110,6 +110,49 @@ container.addEventListener('pointerdown', () => {
   }
 });
 
+// --- Autopilot -----------------------------------------------------------------
+const pilotEl = document.querySelector('.pilot');
+const pilotToggle = pilotEl.querySelector('.pilot-toggle');
+const pilotControls = pilotEl.querySelector('.pilot-controls');
+const pilotPlay = pilotEl.querySelector('.pilot-play');
+const pilotRing = pilotEl.querySelector('.pilot-ring');
+let pilotState = { active: false, paused: false, holding: false, holdMs: 0 };
+
+function onAutopilot(state) {
+  pilotState = state;
+  root.classList.toggle('pilot-on', state.active);
+  root.classList.toggle('pilot-paused', state.paused);
+  pilotToggle.setAttribute('aria-pressed', String(state.active));
+  pilotControls.inert = !state.active;
+  pilotPlay.setAttribute('aria-label', t(state.paused ? 'pilot.play' : 'pilot.pause'));
+  // The ring around pause fills while the boat waits at an island.
+  pilotRing.classList.remove('is-holding');
+  if (state.holding) {
+    pilotRing.style.setProperty('--hold', `${state.holdMs}ms`);
+    void pilotRing.getBoundingClientRect(); // restart the animation
+    pilotRing.classList.add('is-holding');
+  }
+  if (state.active && !hasMoved) {
+    hasMoved = true;
+    updateVoyage();
+  }
+}
+
+pilotEl.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-pilot]');
+  if (!button || !scene) return;
+  const action = button.dataset.pilot;
+  if (action === 'toggle') scene.autopilot.toggle();
+  else if (action === 'pause') scene.autopilot.pause();
+  else scene.autopilot[action]();
+});
+
+// On narrower screens the voyage bar sits beside the autopilot, so it needs
+// to know how wide the autopilot is (it changes as the controls slide out).
+new ResizeObserver(([entry]) => {
+  root.style.setProperty('--pilot-w', `${Math.ceil(entry.borderBoxSize?.[0]?.inlineSize ?? pilotEl.offsetWidth)}px`);
+}).observe(pilotEl);
+
 // The part of the screen not covered by the interface; the boat is kept
 // in the middle of it.
 function focusArea() {
@@ -179,6 +222,7 @@ async function enter3D({ animate = true } = {}) {
       labels,
       focusArea,
       onDock,
+      onAutopilot,
       reducedMotion,
       startAltitude: CAMERA_HIGH
     });
@@ -207,6 +251,7 @@ async function enterPage(view) {
     await scene.fly(CAMERA_HIGH, 900);
     scene.dispose(); // no loop, no GPU memory, no listeners
     scene = null;
+    onAutopilot({ active: false, paused: false, holding: false, holdMs: 0 });
   } else {
     await wait(300);
   }
@@ -232,6 +277,7 @@ function showPage(view, { focus = false } = {}) {
 // sailing and the reader keeps their scroll position.
 onLangChange(() => {
   updateLabels();
+  pilotPlay.setAttribute('aria-label', t(pilotState.paused ? 'pilot.play' : 'pilot.pause'));
   if (root.classList.contains('has-3d')) {
     if (docked === PORT) renderAboutCard(card);
     else if (docked >= 0) renderCard(card, milestones[docked], docked);

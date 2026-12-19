@@ -440,13 +440,15 @@ function createRoute(count) {
  *
  * - `startAltitude`: camera height multiplier to start from (used by the
  *   3D/2D transition; `fly(1)` then brings the camera down).
+ * - `onAutopilot(state)`: called when the autopilot changes, with
+ *   `{ active, paused, holding, holdMs }`.
  *
  * Controls: WASD or the arrow keys; on touch screens (or with the mouse),
  * press and hold to sail towards that point.
  */
 export function createScene(
   container,
-  { milestones, onDock, labels = [], focusArea, reducedMotion = false, startAltitude = 1 }
+  { milestones, onDock, onAutopilot, labels = [], focusArea, reducedMotion = false, startAltitude = 1 }
 ) {
   const renderer = new WebGLRenderer({
     // Antialiasing only on standard screens; on sharp screens it costs more
@@ -605,6 +607,7 @@ export function createScene(
   }
 
   function input() {
+    if (pilot.active) return pilotInput();
     let throttle = 0;
     let steer = 0;
     if (keys.has('KeyW') || keys.has('ArrowUp')) throttle += 1;
@@ -664,6 +667,156 @@ export function createScene(
       dockedIndex = docked;
       onDock?.(docked);
     }
+  }
+
+  // --- Autopilot ---------------------------------------------------------------
+  // Sails from stop to stop along the buoy route (kept clear of islands and
+  // rocks), waits a few seconds at each one, then carries on. The tour is a
+  // loop: harbour, chapter 1 … chapter N, and back to the harbour.
+  const HOLD_MS = 6000; // pause at each stop
+  const PORT_STOP = stops.length - 1;
+  const tour = [PORT_STOP, ...milestones.map((_, i) => i)];
+  const routeU = milestones.map((m, i) =>
+    Math.max(0, Math.min(1, m.progress ?? i / Math.max(1, milestones.length - 1)))
+  );
+  const mooring = new Vector3(port.x + port.radius + 2.2, 0, port.z + 1.7);
+  const pilot = {
+    active: false,
+    paused: false,
+    step: 0, // position in `tour` of the current (or last) destination
+    path: [], // waypoints still to sail through
+    arrived: false,
+    holdUntil: 0
+  };
+
+  function notifyPilot() {
+    onAutopilot?.({
+      active: pilot.active,
+      paused: pilot.paused,
+      holding: pilot.active && pilot.arrived && !pilot.paused,
+      holdMs: Math.max(0, pilot.holdUntil - performance.now())
+    });
+  }
+
+  function nearestRouteU(x, z) {
+    let best = 0;
+    let bestDistance = Infinity;
+    for (let i = 0; i <= 200; i++) {
+      const p = route.getPointAt(i / 200);
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = i / 200;
+      }
+    }
+    return best;
+  }
+
+  // Waypoints from the boat to a stop: join the route, follow it, then
+  // the last stretch (the harbour's mooring, or the route point beside a
+  // chapter's island).
+  function planPath(stopIndex) {
+    const atPort = Math.hypot(boatPos.x - mooring.x, boatPos.z - mooring.z) < 4;
+    const from = atPort ? 0 : nearestRouteU(boatPos.x, boatPos.z);
+    const to = stopIndex === PORT_STOP ? 0 : routeU[stopIndex];
+    const path = [];
+    if (atPort) path.push(new Vector3(mooring.x + 2.5, 0, mooring.z));
+    const stepU = 1.6 / route.getLength();
+    const direction = Math.sign(to - from);
+    for (let u = from; direction !== 0 && (to - u) * direction > stepU / 2; u += stepU * direction) {
+      const p = route.getPointAt(u);
+      if (Math.hypot(p.x - boatPos.x, p.z - boatPos.z) > 2) path.push(p);
+    }
+    if (stopIndex === PORT_STOP) {
+      path.push(route.getPointAt(0), new Vector3(mooring.x + 3, 0, mooring.z), mooring.clone());
+    } else {
+      path.push(route.getPointAt(to));
+    }
+    return path;
+  }
+
+  function sailTo(step) {
+    pilot.step = (step + tour.length) % tour.length;
+    pilot.path = planPath(tour[pilot.step]);
+    pilot.arrived = false;
+    notifyPilot();
+    startLoop();
+  }
+
+  function pilotInput() {
+    const now = performance.now();
+    if (pilot.arrived) {
+      if (!pilot.paused && now >= pilot.holdUntil) sailTo(pilot.step + 1);
+      return { throttle: speed > 0.05 ? -0.6 : 0, steer: 0 };
+    }
+    const target = pilot.path[0];
+    if (!target) return { throttle: 0, steer: 0 };
+    const last = pilot.path.length === 1;
+    let dx = target.x - boatPos.x;
+    let dz = target.z - boatPos.z;
+    const distance = Math.hypot(dx, dz);
+    if (!last && distance < 2) {
+      pilot.path.shift();
+      return pilotInput();
+    }
+    if (last && distance < 0.6) {
+      pilot.path.length = 0;
+      pilot.arrived = true;
+      pilot.holdUntil = now + HOLD_MS;
+      notifyPilot();
+      return { throttle: -1, steer: 0 };
+    }
+    // Keep a little distance from islands and rocks on the way (not on the
+    // last few metres, so the boat can come alongside).
+    dx /= distance;
+    dz /= distance;
+    for (const o of last && distance < 3 ? [] : islands.concat(obstacles)) {
+      const ox = boatPos.x - o.x;
+      const oz = boatPos.z - o.z;
+      const d = Math.hypot(ox, oz);
+      const range = (o.rock ? o.radius : o.radius * 1.15) + BOAT_RADIUS + 1;
+      if (d < range && d > 1e-4) {
+        const push = ((range - d) / range) * 1.5;
+        dx += (ox / d) * push;
+        dz += (oz / d) * push;
+      }
+    }
+    const angle = Math.atan2(Math.sin(Math.atan2(dx, dz) - heading), Math.cos(Math.atan2(dx, dz) - heading));
+    const steer = Math.max(-1, Math.min(1, angle * 2));
+    // Cruise at a calm speed, slowing for sharp turns and the arrival.
+    const remaining = last ? distance : distance + 8;
+    const wanted = Math.min(MAX_SPEED * 0.7, remaining * 1.1) * Math.max(0.3, Math.cos(angle));
+    const throttle = Math.max(-1, Math.min(1, (wanted - speed) * 0.6));
+    return { throttle, steer };
+  }
+
+  function stopPilot() {
+    if (!pilot.active) return;
+    pilot.active = false;
+    pilot.paused = false;
+    pilot.path.length = 0;
+    pilot.arrived = false;
+    notifyPilot();
+  }
+
+  function startPilot() {
+    if (pilot.active) return;
+    pilot.active = true;
+    pilot.paused = false;
+    // Docked somewhere: go on to the next stop. At sea: the nearest one.
+    let from = tour.indexOf(dockedIndex);
+    if (from < 0) {
+      let best = Infinity;
+      tour.forEach((stopIndex, step) => {
+        const s = stops[stopIndex];
+        const d = Math.hypot(s.x - boatPos.x, s.z - boatPos.z);
+        if (d < best) {
+          best = d;
+          from = step - 1;
+        }
+      });
+    }
+    sailTo(from + 1);
   }
 
   function update(dt) {
@@ -791,6 +944,7 @@ export function createScene(
   function isIdle() {
     return (
       !altitudeTween &&
+      !(pilot.active && !(pilot.arrived && pilot.paused)) &&
       keys.size === 0 &&
       !pointerSteering &&
       speed === 0 &&
@@ -842,6 +996,7 @@ export function createScene(
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     event.preventDefault();
     keys.add(event.code);
+    stopPilot(); // the visitor takes the helm
     startLoop();
   };
   const onKeyUp = (event) => keys.delete(event.code);
@@ -867,6 +1022,7 @@ export function createScene(
     if (activePointer !== null) return;
     activePointer = event.pointerId;
     renderer.domElement.setPointerCapture(event.pointerId);
+    stopPilot();
     aimAt(event);
     startLoop();
   };
@@ -907,6 +1063,21 @@ export function createScene(
         altitudeTween = { from: altitude, to, start: performance.now(), duration, resolve };
         startLoop();
       });
+    },
+    autopilot: {
+      start: startPilot,
+      stop: stopPilot,
+      toggle: () => (pilot.active ? stopPilot() : startPilot()),
+      next: () => pilot.active && sailTo(pilot.step + 1),
+      prev: () => pilot.active && sailTo(pilot.step - 1),
+      pause(paused = !pilot.paused) {
+        if (!pilot.active) return;
+        pilot.paused = paused;
+        // Resuming at an island waits a moment before leaving.
+        if (!paused && pilot.arrived) pilot.holdUntil = performance.now() + 1500;
+        notifyPilot();
+        startLoop();
+      }
     },
     refreshFocus() {
       updateFocus();

@@ -38,6 +38,11 @@ export const strings = {
     'port.label': 'Porto de partida · Sobre mim',
     'port.badge': 'Porto de partida',
     'port.title': 'Sobre mim.',
+    'pilot.label': 'Piloto automático',
+    'pilot.prev': 'Ilha anterior',
+    'pilot.next': 'Ilha seguinte',
+    'pilot.pause': 'Pausar nesta ilha',
+    'pilot.play': 'Continuar viagem',
     'about.age': 'Idade',
     'about.ageValue': (n) => `${n} anos`,
     'logo.alt': (name) => `Logótipo: ${name}`
@@ -75,6 +80,11 @@ export const strings = {
     'port.label': 'Home port · About me',
     'port.badge': 'Home port',
     'port.title': 'About me.',
+    'pilot.label': 'Autopilot',
+    'pilot.prev': 'Previous island',
+    'pilot.next': 'Next island',
+    'pilot.pause': 'Stay on this island',
+    'pilot.play': 'Resume voyage',
     'about.age': 'Age',
     'about.ageValue': (n) => `${n} years old`,
     'logo.alt': (name) => `Logo: ${name}`
