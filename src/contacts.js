@@ -25,7 +25,20 @@ export function renderContacts() {
         '<span class="contact-icon" aria-hidden="true"></span>' +
         '<span class="contact-text"><span class="contact-label"></span><span class="contact-value"></span></span>' +
         '<svg class="contact-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>';
-      link.querySelector('.contact-icon').textContent = contact.icon;
+      const icon = link.querySelector('.contact-icon');
+      if (contact.image) {
+        // The service's own logo on a white tile.
+        const img = document.createElement('img');
+        img.src = import.meta.env.BASE_URL + contact.image;
+        img.alt = '';
+        img.width = 36;
+        img.height = 36;
+        img.decoding = 'async';
+        icon.classList.add('contact-icon--image');
+        icon.append(img);
+      } else {
+        icon.textContent = contact.icon;
+      }
       link.querySelector('.contact-label').textContent = L(contact.label);
       link.querySelector('.contact-value').textContent = L(contact.value);
       item.append(link);

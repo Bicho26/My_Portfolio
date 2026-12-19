@@ -6,6 +6,7 @@ export const contacts = [
   {
     id: 'email',
     icon: '@',
+    image: 'icons/outlook.webp',
     label: 'Email',
     value: 'g_bicho@outlook.com',
     url: 'mailto:g_bicho@outlook.com',
@@ -14,6 +15,7 @@ export const contacts = [
   {
     id: 'linkedin',
     icon: 'in',
+    image: 'icons/linkedin.webp',
     label: 'LinkedIn',
     value: 'linkedin.com/in/gonçalo-bicho',
     url: 'https://www.linkedin.com/in/gon%C3%A7alo-bicho/'
@@ -21,6 +23,7 @@ export const contacts = [
   {
     id: 'github',
     icon: 'GH',
+    image: 'icons/github.webp',
     label: 'GitHub',
     value: 'github.com/Bicho26',
     url: 'https://github.com/Bicho26'
