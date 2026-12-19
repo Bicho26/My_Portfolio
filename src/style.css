@@ -1,23 +1,39 @@
+/* ------------------------------------------------------------------
+   Visual language: clean and quiet. System fonts only (no downloads),
+   tight headlines, generous spacing, one accent colour, soft shadows.
+   ------------------------------------------------------------------ */
 :root {
-  --sea-deep: #0b2545;
-  --sea: #13315c;
-  --foam: #eef4ed;
-  --sand: #f4d58d;
-  --text: #0b1d33;
-  --muted: #4a5a70;
-  --card-bg: #ffffff;
-  --radius: 14px;
+  --text: #1d1d1f;
+  --text-secondary: #6e6e73;
+  --surface: #ffffff;
+  --surface-muted: #f5f5f7;
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --glass: rgb(29 29 31 / 0.72);
+  --on-glass: #f5f5f7;
+  --radius: 22px;
+  --radius-small: 12px;
+  --shadow: 0 12px 40px rgb(0 0 0 / 0.16);
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
 
-  --cat-education: #2a9d8f;
-  --cat-academic-achievement: #e9c46a;
-  --cat-experience: #e76f51;
-  --cat-project: #4361ee;
-  --cat-other: #9b5de5;
+  --cat-education: #1f9d8b;
+  --cat-academic-achievement: #b8860b;
+  --cat-experience: #e3572b;
+  --cat-project: #3a5ccc;
+  --cat-other: #8e4ec6;
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.022em;
   color: var(--text);
-  background: linear-gradient(180deg, #8ecae6 0%, #219ebc 45%, var(--sea) 100%) fixed;
+  /* 2D reading mode uses the welcome screen's palette: white, dark text,
+     and the teal → blue → purple gradient of the handwritten "olá". */
+  --gradient: linear-gradient(90deg, #1f9d8b 0%, #0071e3 45%, #8e4ec6 100%);
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   min-height: 100%;
 }
 
@@ -34,250 +50,988 @@ body {
   flex-direction: column;
 }
 
+h1,
+h2 {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .skip-link {
   position: absolute;
   left: -999px;
   top: 0.5rem;
-  background: var(--card-bg);
+  background: var(--surface);
   padding: 0.5rem 1rem;
-  border-radius: var(--radius);
-  z-index: 10;
+  border-radius: 999px;
+  z-index: 30;
 }
 
 .skip-link:focus {
   left: 0.5rem;
 }
 
+/* 2D reading mode: a logbook ------------------------------------------
+   One column, every chapter visible, numbered like log entries. Solid
+   colours only; the category colours mark each entry. */
+.site-header,
+.logbook {
+  width: min(720px, 100% - 2.5rem);
+  margin: 0 auto;
+}
+
 .site-header {
-  text-align: center;
-  padding: 2.5rem 1rem 1rem;
-  color: var(--foam);
-  text-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  padding: 5.5rem 0 2.5rem;
+  border-bottom: 1px solid #e5e5ea;
+}
+
+.eyebrow {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cat-education);
 }
 
 .site-header h1 {
   margin: 0;
-  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-size: clamp(2.5rem, 7vw, 4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: var(--text);
 }
 
-.tagline {
-  margin: 0.25rem 0 0;
-  opacity: 0.9;
+.site-header h1:focus {
+  outline: none;
 }
 
-main {
-  flex: 1;
-  width: min(900px, 100% - 2rem);
-  margin: 0 auto;
+.lead {
+  margin: 1rem 0 0;
+  max-width: 32rem;
+  font-size: clamp(1.1rem, 2.4vw, 1.3rem);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.logbook {
+  padding: 1rem 0 5rem;
+}
+
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entry {
+  --cat-color: var(--accent);
+  position: relative;
+  padding: 2.25rem 0 2.25rem 2.25rem;
+  border-bottom: 1px solid #f0f0f2;
+}
+
+/* The route: a thin line joining every entry, with a dot per chapter. */
+.entry::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #e5e5ea;
+}
+
+.entry:first-child::before {
+  top: 2.6rem;
+}
+
+.entry:last-child::before {
+  bottom: auto;
+  height: 2.6rem;
+}
+
+.entry::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 2.6rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cat-color);
+  box-shadow: 0 0 0 4px #fff;
+}
+
+
+.entry-meta {
   display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
 }
 
-#scene:empty {
+.entry-number {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.entry-category {
+  font-weight: 600;
+  color: var(--cat-color);
+}
+
+.entry h2 {
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.5rem, 4vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.entry-org {
+  margin: 0.25rem 0 0;
+  color: var(--text-secondary);
+}
+
+.entry-text {
+  margin: 0.9rem 0 0;
+  max-width: 36rem;
+}
+
+.entry .tags li {
+  background: var(--surface-muted);
+}
+
+/* Closing block of the logbook: languages, how I work, beyond code. */
+.about {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 1.75rem 2rem;
+  margin: 2.25rem 0 0.5rem;
+  padding: 2rem;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.about dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cat-education);
+}
+
+.about dd {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.is-2d .about {
+  animation: rise-in 0.7s var(--ease) both;
+  animation-delay: 0.2s;
+}
+
+/* Which page shows what. ------------------------------------------- */
+.has-3d .site-header,
+.has-3d .logbook,
+.has-3d .contacts,
+:root:not(.has-3d) .world,
+:root:not(.view-contacts) .contacts,
+.view-contacts .site-header,
+.view-contacts .logbook {
   display: none;
 }
 
-/* Timeline */
-.timeline {
-  overflow-x: auto;
-  padding: 0.5rem 0;
+/* Contacts page ------------------------------------------------------ */
+.contacts {
+  width: min(720px, 100% - 2.5rem);
+  margin: 0 auto;
+  padding-bottom: 5rem;
 }
 
-.timeline-list {
+.contacts-header {
+  padding: 5.5rem 0 2.5rem;
+}
+
+.contacts-header h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.contacts-header h1:focus {
+  outline: none;
+}
+
+.contact-list {
   list-style: none;
   margin: 0;
-  padding: 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 0.9rem;
+}
+
+.contact {
+  position: relative;
+}
+
+.contact-link {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 1rem;
-  position: relative;
-  min-width: max-content;
+  height: 100%;
+  padding: 1.2rem 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 0.25s var(--ease), transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
 }
 
-.timeline-list::before {
-  content: '';
-  position: absolute;
-  left: 2rem;
-  right: 2rem;
-  top: 1.1rem;
-  border-top: 3px dashed rgb(255 255 255 / 0.7);
+.contact-link:hover {
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(11 37 69 / 0.12);
+  transform: translateY(-2px);
 }
 
-.stop {
-  position: relative;
+.contact-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 14px;
+  background: #0b2545;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.contact--email .contact-icon { background: var(--cat-education); }
+.contact--linkedin .contact-icon { background: var(--cat-project); }
+.contact--cv .contact-icon { background: var(--cat-experience); }
+
+.contact .contact-icon--image {
+  padding: 0.45rem;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.contact-icon--image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.contact-text {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  background: none;
-  border: 0;
-  padding: 0.25rem 0.5rem;
-  color: var(--foam);
-  font: inherit;
-  cursor: pointer;
-  border-radius: var(--radius);
+  min-width: 0;
 }
 
-.stop-dot {
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--foam);
-  border: 4px solid var(--cat-color, var(--sea));
-  transition: transform 0.2s ease;
+.contact-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
-.stop-date {
-  font-size: 0.9rem;
+.contact-value {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.stop:hover .stop-dot,
-.stop.is-active .stop-dot {
-  transform: scale(1.3);
+.contact-arrow {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-left: auto;
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.25s var(--ease), stroke 0.25s var(--ease);
 }
 
-.stop.is-active .stop-dot {
-  background: var(--cat-color, var(--sea));
+.contact-link:hover .contact-arrow {
+  stroke: var(--text);
+  transform: translate(2px, -2px);
 }
 
-.stop.is-active .stop-date {
-  font-weight: 700;
+/* "Copiar" sits over the card, next to the arrow. */
+.contact-copy {
+  position: absolute;
+  top: 50%;
+  right: 3.25rem;
+  transform: translateY(-50%);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid #e5e5ea;
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 
-.stop--education,
-.card--education { --cat-color: var(--cat-education); }
-.stop--academic-achievement,
-.card--academic-achievement { --cat-color: var(--cat-academic-achievement); }
-.stop--experience,
-.card--experience { --cat-color: var(--cat-experience); }
-.stop--project,
-.card--project { --cat-color: var(--cat-project); }
-.stop--other,
-.card--other { --cat-color: var(--cat-other); }
+.contact-copy:hover {
+  border-color: var(--text);
+}
 
-/* Card */
+.contact-copy.is-done {
+  background: var(--cat-education);
+  border-color: var(--cat-education);
+  color: #fff;
+}
+
+.contact--email .contact-value {
+  padding-right: 4.5rem;
+}
+
+/* Content rises in, as on the logbook. */
+.view-contacts .contacts-header > *,
+.view-contacts .contact {
+  animation: rise-in 0.7s var(--ease) both;
+}
+
+.view-contacts .contacts-header > :nth-child(2) { animation-delay: 0.06s; }
+.view-contacts .contacts-header > :nth-child(3) { animation-delay: 0.12s; }
+.view-contacts .contact { animation-delay: calc(0.2s + var(--i) * 0.07s); }
+
+/* Entries rise in one after another when the logbook appears. */
+.is-2d .site-header > *,
+.is-2d .entry {
+  animation: rise-in 0.7s var(--ease) both;
+}
+
+.is-2d .site-header > :nth-child(2) { animation-delay: 0.06s; }
+.is-2d .site-header > :nth-child(3) { animation-delay: 0.12s; }
+.is-2d .site-header > :nth-child(4) { animation-delay: 0.18s; }
+.is-2d .entry { animation-delay: calc(0.3s + var(--i) * 0.08s); }
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* White veil that covers the switch between 3D and 2D. */
+.mode-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease);
+}
+
+.veil-on .mode-veil,
+.want-3d:not(.has-3d) .mode-veil {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.has-3d .mode-veil {
+  transition-duration: 0.9s;
+}
+
+/* Opening straight into the world: the veil is sky, not white. */
+.want-3d .mode-veil,
+.veil-sky .mode-veil {
+  background: #a8dcef;
+}
+
+/* Top-centre menu: the same in 3D and 2D (when 3D is available). ---- */
+:root:not(.can-3d) [data-mode='3d'] {
+  display: none;
+}
+
+.mode-menu {
+  position: fixed;
+  top: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.15);
+}
+
+.mode-btn {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--on-glass);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  min-height: 36px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.mode-btn:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.mode-btn[aria-pressed='true'] {
+  background: #fff;
+  color: var(--text);
+  cursor: default;
+}
+
+/* 3D mode ------------------------------------------------------------
+   The world fills the screen. Labels float above the islands, the card
+   opens only when the boat reaches an island, and a small indicator at
+   the bottom shows the voyage. No backdrop-filter: blurring over an
+   animated canvas is expensive. */
+.has-3d body {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+}
+
+#scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.island-labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.island-label {
+  --cat-color: var(--accent);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 15rem;
+  padding: 0.35rem 0.8rem 0.35rem 0.4rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  will-change: transform;
+  transition: opacity 0.3s var(--ease);
+}
+
+.island-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.island-label b {
+  display: grid;
+  place-items: center;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: var(--cat-color);
+  color: #fff;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.island-label.is-hidden {
+  opacity: 0;
+}
+
+
+/* The card: on the right on desktop, a bottom sheet on mobile. It slides
+   in when the boat arrives and out when it leaves. */
+.world .card {
+  position: fixed;
+  top: 50%;
+  right: 1.75rem;
+  width: min(390px, 40vw);
+  max-height: calc(100% - 10rem);
+  overflow-y: auto;
+  background: rgb(255 255 255 / 0.97);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(24px, -50%);
+  transition: opacity 0.35s var(--ease), transform 0.45s var(--ease), visibility 0.45s;
+}
+
+.card-open .world .card {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+
+.voyage {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.55rem 1.1rem 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--on-glass);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.15);
+}
+
+.voyage-dots {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.voyage-dot {
+  --cat-color: var(--accent);
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55);
+  transition: background-color 0.3s var(--ease), transform 0.3s var(--ease);
+}
+
+.voyage-dot.is-visited {
+  background: var(--cat-color);
+  box-shadow: none;
+}
+
+.voyage-dot.is-here {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.voyage-text {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 800px) {
+  .mode-menu {
+    top: 0.75rem;
+  }
+
+  .mode-btn {
+    padding: 0.45rem 0.8rem;
+  }
+
+  .world .card {
+    top: auto;
+    right: 0.75rem;
+    left: 0.75rem;
+    bottom: 4.25rem;
+    width: auto;
+    max-height: 42vh;
+    max-height: 42dvh;
+    padding: 1.2rem 1.3rem;
+    transform: translateY(24px);
+  }
+
+  .card-open .world .card {
+    transform: none;
+  }
+
+  .world .card h2 {
+    font-size: 1.3rem;
+  }
+
+  /* Longer texts on small screens: slightly smaller type, more room, and a
+     soft fade at the bottom that hints the card scrolls. */
+  .world .card {
+    max-height: 50vh;
+    max-height: 50dvh;
+    padding-bottom: 1.75rem;
+    font-size: 0.93rem;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
+  }
+
+  .world .card-org {
+    font-size: 0.85rem;
+  }
+
+  .island-label {
+    font-size: 0.72rem;
+    max-width: 11rem;
+  }
+}
+
+/* Card -------------------------------------------------------------- */
 .card {
-  background: var(--card-bg);
   border-radius: var(--radius);
-  border-top: 6px solid var(--cat-color, var(--sea));
-  padding: 1.5rem;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
-  animation: card-in 0.3s ease;
-}
-
-.card h2 {
-  margin: 0.25rem 0 0;
-  font-size: 1.5rem;
+  padding: 1.75rem 1.75rem 1.6rem;
 }
 
 .card-meta {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  align-items: baseline;
+  gap: 0.6rem;
   margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
 }
 
-.badge {
-  background: var(--cat-color, var(--sea));
-  color: #fff;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  font-weight: 600;
-}
-
-.card--academic-achievement .badge {
+.card-number {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
+
+/* The category reads as a coloured eyebrow, not a pill. */
+.badge {
+  color: var(--cat-color, var(--accent));
+  font-weight: 600;
+}
+
+.card h2 {
+  margin: 0.4rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
 .card-org {
-  margin: 0.25rem 0 0.75rem;
-  color: var(--muted);
+  margin: 0.3rem 0 0.9rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.card p {
+  margin-bottom: 0;
 }
 
 .tags,
 .links {
   list-style: none;
   padding: 0;
-  margin: 1rem 0 0;
+  margin: 1.1rem 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .tags li {
-  background: var(--foam);
+  background: var(--surface-muted);
   border-radius: 999px;
-  padding: 0.2rem 0.75rem;
-  font-size: 0.85rem;
+  padding: 0.25rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 .links a {
-  color: var(--sea);
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.links a::after {
+  content: ' ›';
+}
+
+.links a:hover {
+  text-decoration: underline;
+}
+
+/* "Sobre mim" in the harbour card. */
+.card-about {
+  margin: 1rem 0 0;
+}
+
+.card-about dt {
+  margin-top: 0.85rem;
+  font-size: 0.72rem;
   font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cat-education);
 }
 
-@keyframes card-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
+.card-about dt:first-child {
+  margin-top: 0;
 }
 
-/* Controls */
-.controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.control-btn {
-  font: inherit;
-  font-weight: 600;
-  padding: 0.75rem 1.25rem;
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--sand);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.control-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.position {
-  color: var(--foam);
-  font-weight: 600;
-}
-
-.site-footer {
-  text-align: center;
-  color: var(--foam);
-  opacity: 0.8;
-  font-size: 0.9rem;
-  padding: 2rem 1rem;
+.card-about dd {
+  margin: 0.25rem 0 0;
+  font-size: 0.93rem;
+  line-height: 1.45;
 }
 
 :focus-visible {
-  outline: 3px solid var(--sand);
+  outline: 3px solid rgb(0 113 227 / 0.6);
   outline-offset: 3px;
 }
 
-@media (max-width: 600px) {
-  .card {
-    padding: 1.1rem;
-  }
+/* ------------------------------------------------------------------
+   Welcome screen: a small boat on the sea, drawn line by line, then a
+   greeting that rises in word by word. Pure SVG + CSS: no images, no
+   fonts, no libraries.
+   ------------------------------------------------------------------ */
+.intro {
+  --ink: #0b2545;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: #fff;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 0.8s var(--ease), visibility 0.8s;
+}
 
-  .timeline-list {
-    justify-content: flex-start;
+.intro-seen .intro,
+.intro.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.intro-seen .intro {
+  transition: none;
+}
+
+.intro-drawing {
+  width: min(460px, 86vw);
+  height: auto;
+  overflow: visible;
+}
+
+/* Every line draws itself, one after another. */
+.intro-drawing .d {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: intro-draw 0.9s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+
+.intro-drawing .d-sea { animation-duration: 1.5s; animation-delay: 0.2s; stroke: #1f9d8b; }
+.intro-drawing .d-sea-2 { animation-delay: 0.55s; opacity: 0.5; }
+.intro-drawing .d-hull { animation-delay: 1s; }
+.intro-drawing .d-mast { animation-duration: 0.5s; animation-delay: 1.55s; }
+.intro-drawing .d-sail-main { animation-delay: 1.85s; }
+.intro-drawing .d-sail-jib { animation-delay: 2.1s; }
+.intro-drawing .d-flag { animation-duration: 0.4s; animation-delay: 2.55s; stroke: #e3572b; }
+
+/* The sails fill with a light tint once drawn. */
+.intro-drawing .d-sail {
+  fill: #1f9d8b;
+  fill-opacity: 0;
+  animation-name: intro-draw, intro-fill;
+  animation-duration: 0.9s, 0.8s;
+  animation-delay: 1.85s, 2.6s;
+}
+
+.intro-drawing .d-sail-jib {
+  animation-delay: 2.1s, 2.7s;
+}
+
+/* Then the boat starts to rock gently on the water. */
+.intro-boat {
+  transform-origin: 200px 165px;
+  transform-box: view-box;
+  animation: intro-rock 4s ease-in-out 3s infinite;
+}
+
+.intro-title {
+  margin: 1.5rem 0 0;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.intro-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.4em);
+  animation: intro-rise 0.8s var(--ease) forwards;
+}
+
+.intro-word:nth-child(1) { animation-delay: 2.7s; }
+.intro-word:nth-child(2) { animation-delay: 2.82s; }
+.intro-word:nth-child(3) { animation-delay: 2.94s; }
+.intro-word:nth-child(4) { animation-delay: 3.06s; }
+
+.intro-subtitle {
+  margin: 0.6rem 0 0;
+  font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+  color: var(--text-secondary);
+}
+
+.intro-subtitle,
+.intro-start,
+.intro-keys {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: intro-rise 0.9s var(--ease) forwards;
+}
+
+.intro-subtitle { animation-delay: 3.25s; }
+.intro-start { animation-delay: 3.5s; }
+.intro-keys { animation-delay: 3.7s; }
+
+/* "Zarpar": a solid navy button whose arrow sails forward on hover. */
+.intro-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 2rem;
+  padding: 0.85rem 1.2rem 0.85rem 1.5rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--ink);
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(11 37 69 / 0.25);
+  cursor: pointer;
+  transition: background-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+.intro-start:hover {
+  background: #13365f;
+  box-shadow: 0 10px 30px rgb(11 37 69 / 0.32);
+}
+
+.intro-start:focus-visible {
+  outline: 3px solid rgb(11 37 69 / 0.35);
+  outline-offset: 4px;
+}
+
+.intro-start-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s var(--ease);
+}
+
+.intro-start:hover .intro-start-icon,
+.intro-start:focus-visible .intro-start:focus-visible {
+  outline: 3px solid rgb(11 37 69 / 0.35);
+  outline-offset: 4px;
+}
+
+.intro-start-icon {
+  transform: translateX(4px);
+}
+
+.intro-keys {
+  margin: 0.9rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .intro-keys {
+    display: none;
+  }
+}
+
+.intro-skip {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  padding: 0.5rem;
+  cursor: pointer;
+}
+
+@keyframes intro-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes intro-fill {
+  to {
+    fill-opacity: 0.14;
+  }
+}
+
+@keyframes intro-rock {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50% { transform: rotate(1.5deg) translateY(2px); }
+}
+
+@keyframes intro-rise {
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -289,4 +1043,434 @@ main {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+
+  .intro-drawing .d {
+    stroke-dashoffset: 0;
+  }
+
+  .intro-drawing .d-sail {
+    fill-opacity: 0.14;
+  }
+
+  .intro-word,
+  .intro-subtitle,
+  .intro-start,
+  .intro-keys {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* On the white pages the menu is solid, not see-through. */
+.is-2d .mode-menu {
+  background: #1d1d1f;
+}
+
+/* Email gets a full row, so the address fits next to "Copiar". */
+.contact--email {
+  grid-column: 1 / -1;
+}
+
+/* Top-left language menu: the same pill as the page menu. ------------ */
+.lang-menu {
+  position: fixed;
+  top: 1.25rem;
+  left: 1.25rem;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.15);
+}
+
+.lang-menu .mode-btn {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  padding: 0.45rem 0;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* The white pill slides to the chosen language instead of jumping. */
+.lang-menu::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 48px;
+  bottom: 4px;
+  border-radius: 999px;
+  background: #fff;
+  transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+:root[lang='en'] .lang-menu::before {
+  transform: translateX(50px);
+}
+
+.lang-menu .mode-btn[aria-pressed='true'] {
+  background: transparent;
+  transition: color 0.3s var(--ease) 0.08s;
+}
+
+/* After a language switch the text is rewritten, not re-shown: no
+   staggered entrance again (the switch animates it instead). */
+.lang-swapped .site-header > *,
+.lang-swapped .about,
+.lang-swapped .entry,
+.lang-swapped .contacts-header > *,
+.lang-swapped .contact {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-menu::before {
+    transition: none;
+  }
+}
+
+.is-2d .lang-menu {
+  background: #1d1d1f;
+}
+
+.label-short {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .lang-menu {
+    top: 0.75rem;
+    left: 0.75rem;
+  }
+}
+
+/* Narrow screens: short labels, and the page menu moves to the right so
+   the two menus never touch. */
+@media (max-width: 720px) {
+  .label-long {
+    display: none;
+  }
+
+  .label-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 600px) {
+  .mode-menu {
+    left: auto;
+    right: 0.75rem;
+    transform: none;
+  }
+
+  .mode-btn {
+    padding: 0.45rem 0.7rem;
+  }
+}
+
+/* Logos: small white tiles beside the date line. ---------------------- */
+.card-head,
+.entry-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.logos {
+  order: 2;
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+}
+
+.logo-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  padding: 7px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.logo-tile {
+  overflow: hidden;
+}
+
+/* Sized by the tile, never by the picture (a tall logo must not spill). */
+.logo-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.entry .logo-tile {
+  width: 84px;
+  height: 84px;
+  padding: 9px;
+  border-radius: 20px;
+}
+
+@media (max-width: 600px) {
+  .entry .logo-tile {
+    width: 64px;
+    height: 64px;
+    padding: 7px;
+    border-radius: 16px;
+  }
+}
+
+@media (max-width: 800px) {
+  .world .logo-tile {
+    width: 52px;
+    height: 52px;
+    padding: 6px;
+    border-radius: 14px;
+  }
+}
+
+/* Phones: the text flows around the logos instead of being squeezed. */
+@media (max-width: 600px) {
+  .card-head,
+  .entry-head {
+    display: block;
+  }
+
+  .card-head .logos,
+  .entry-head .logos {
+    float: right;
+    margin: 0 0 0.4rem 0.75rem;
+  }
+
+  .entry-head::after,
+  .card-head::after {
+    content: '';
+    display: block;
+    clear: both;
+  }
+}
+
+/* Autopilot (3D): bottom left, the same glass pill as the voyage bar. --
+   When on, the controls slide out to its right. */
+.pilot {
+  position: fixed;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--on-glass);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.15);
+}
+
+.pilot-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease);
+}
+
+.pilot-btn:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.pilot-btn:active {
+  transform: scale(0.94);
+}
+
+.pilot-toggle {
+  padding: 0 0.85rem 0 0.6rem;
+}
+
+.pilot-toggle[aria-pressed='true'] {
+  background: #fff;
+  color: var(--text);
+}
+
+.pilot-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pilot-btn svg .fill {
+  fill: currentColor;
+  stroke-width: 1.2;
+}
+
+/* The helm turns while the autopilot is steering. */
+.pilot-helm {
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.pilot-on .pilot-helm {
+  transform: rotate(90deg);
+}
+
+/* Slide-out controls: the column grows from 0 to its natural width. */
+.pilot-controls {
+  display: grid;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns 0.4s var(--ease);
+}
+
+.pilot-controls-inner {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pilot-on .pilot-controls {
+  grid-template-columns: 1fr;
+}
+
+.pilot-controls .pilot-btn {
+  flex-shrink: 0;
+  width: 36px;
+  padding: 0;
+  opacity: 0;
+  transform: translateX(-8px) scale(0.85);
+  transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), background-color 0.2s var(--ease);
+}
+
+.pilot-controls .pilot-btn:first-child {
+  margin-left: 4px;
+}
+
+.pilot-on .pilot-controls .pilot-btn {
+  opacity: 1;
+  transform: none;
+}
+
+.pilot-on .pilot-controls .pilot-btn:nth-child(2) { transition-delay: 0.05s; }
+.pilot-on .pilot-controls .pilot-btn:nth-child(3) { transition-delay: 0.1s; }
+
+.pilot-on .pilot-controls .pilot-btn:active {
+  transform: scale(0.94);
+  transition-delay: 0s;
+}
+
+.icon-play,
+.pilot-paused .icon-pause {
+  display: none;
+}
+
+.pilot-paused .icon-play {
+  display: block;
+}
+
+/* Ring that fills while the boat waits at an island. */
+.pilot-btn .pilot-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.pilot-ring.is-holding {
+  opacity: 0.9;
+  animation: pilot-hold var(--hold, 6s) linear forwards;
+}
+
+@keyframes pilot-hold {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Below this width the voyage bar moves beside the autopilot instead of
+   sitting in the middle, so the two never overlap. */
+@media (max-width: 1100px) {
+  .voyage {
+    left: calc(1.25rem + var(--pilot-w, 44px) + 0.5rem);
+    transform: none;
+    max-width: calc(100% - var(--pilot-w, 44px) - 3rem);
+  }
+}
+
+@media (max-width: 800px) {
+  .pilot {
+    left: 0.75rem;
+    bottom: 1.25rem;
+  }
+
+  .voyage {
+    left: calc(0.75rem + var(--pilot-w, 44px) + 0.4rem);
+    max-width: calc(100% - var(--pilot-w, 44px) - 1.9rem);
+  }
+}
+
+@media (max-width: 720px) {
+  .pilot-toggle {
+    padding: 0;
+    width: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pilot-controls,
+  .pilot-controls .pilot-btn,
+  .pilot-helm {
+    transition: none;
+  }
+
+  .pilot-ring.is-holding {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Small phones with the autopilot open: the voyage bar keeps only its dots. */
+@media (max-width: 480px) {
+  .pilot-on .voyage-text {
+    display: none;
+  }
+}
+
+/* Leaving the welcome screen: it fades to white (the veil beneath), then
+   the world descends, as when coming from the 2D page. */
+.intro.is-leaving {
+  transition-duration: 0.45s;
 }
