@@ -582,6 +582,7 @@ export function createScene(
   let width = 1;
   let height = 1;
   let running = false;
+  let compiled = false; // the loop waits for the shaders (see "Start")
   let visible = true;
   let lastTime = performance.now();
 
@@ -884,6 +885,14 @@ export function createScene(
         altitudeTween = null;
       }
     }
+    // Fog and far plane grow with the altitude, so the islands stay visible
+    // during the 3D/2D flights instead of emerging from the haze.
+    const reach = Math.max(1, altitude);
+    scene.fog.near = 30 * reach;
+    scene.fog.far = 75 * reach;
+    sea.material.uniforms.uFogNear.value = 30 * reach;
+    sea.material.uniforms.uFogFar.value = 75 * reach;
+    camera.far = 120 * reach;
     cameraPosition.copy(cameraOffset).multiplyScalar(altitude);
     camera.position.copy(lookTarget).add(cameraPosition);
     camera.lookAt(lookTarget);
@@ -957,14 +966,16 @@ export function createScene(
   function loop(now) {
     if (!running) return;
     const dt = (now - lastTime) / 1000;
-    render(now);
+    // Resolution changes happen before drawing, never between a draw and
+    // the screen (a resized canvas is blank until drawn again).
     adaptQuality(dt);
+    render(now);
     if (reducedMotion && isIdle()) return void (running = false);
     requestAnimationFrame(loop);
   }
 
   function startLoop() {
-    if (running || !visible || document.hidden) return;
+    if (!compiled || running || !visible || document.hidden) return;
     if (reducedMotion && isIdle()) return;
     running = true;
     lastTime = performance.now();
@@ -1044,10 +1055,24 @@ export function createScene(
   // --- Start -------------------------------------------------------------------
   lookTarget.copy(boatPos);
   resize();
-  render(performance.now());
-  if (!reducedMotion) startLoop();
+  // Shaders are compiled up front (in parallel where the browser can), and
+  // the first frame is drawn before anyone sees the world: nothing pops in.
+  const ready = (async () => {
+    try {
+      await renderer.compileAsync(scene, camera);
+    } catch {
+      renderer.compile(scene, camera);
+    }
+    render(performance.now());
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    compiled = true;
+  })();
+  ready.then(() => {
+    if (!reducedMotion || altitudeTween) startLoop();
+  });
 
   return {
+    ready,
     // Highlights a milestone's island (e.g. chosen from the timeline). The
     // boat is never moved for the visitor: they sail there themselves.
     // Animates the camera height (1 = normal). Resolves when it arrives.

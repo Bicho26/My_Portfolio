@@ -210,6 +210,10 @@ async function enter3D({ animate = true } = {}) {
     if (animate) {
       setVeil(true);
       await wait(450);
+    } else {
+      // First visit to the world: a sky-blue veil (not white) that clears
+      // like haze once the world is drawn.
+      root.classList.add('veil-sky');
     }
     const { createScene } = await import('./scene.js');
     root.classList.add('has-3d');
@@ -224,15 +228,16 @@ async function enter3D({ animate = true } = {}) {
       onDock,
       onAutopilot,
       reducedMotion,
-      startAltitude: CAMERA_HIGH
+      startAltitude: animate ? CAMERA_HIGH : 1.35
     });
     saveMode('3d');
     updateVoyage();
 
-    // Let the first frames render, then reveal and descend together.
-    await wait(60);
+    // Reveal only once the first frame is drawn, then descend.
+    await scene.ready;
     setVeil(false);
-    await scene.fly(1, 1400);
+    await scene.fly(1, animate ? 1400 : 1100);
+    root.classList.remove('veil-sky');
   } catch (error) {
     console.error(error);
     showPage('2d');

@@ -461,6 +461,12 @@ h2 {
   transition-duration: 0.9s;
 }
 
+/* Opening straight into the world: the veil is sky, not white. */
+.want-3d .mode-veil,
+.veil-sky .mode-veil {
+  background: #a8dcef;
+}
+
 /* Top-centre menu: the same in 3D and 2D (when 3D is available). ---- */
 :root:not(.can-3d) [data-mode='3d'] {
   display: none;
