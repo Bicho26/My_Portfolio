@@ -1,6 +1,9 @@
 import './style.css';
 import { milestones } from './data/milestones.js';
 import { createTimeline } from './timeline.js';
+import { setupIntro } from './intro.js';
+
+setupIntro();
 
 // The 2D timeline loads first and always works on its own.
 // The 3D world (Three.js) is loaded afterwards, in a separate file, so it

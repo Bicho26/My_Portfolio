@@ -2,21 +2,50 @@
 <html lang="pt">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Portfolio interativo: o meu percurso académico e profissional ao longo de uma linha temporal." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="O meu percurso, contado como uma viagem. Um portfolio interativo para explorar ao leme de um barco." />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛵</text></svg>" />
-    <title>Sailing Through My Journey</title>
+    <title>O meu percurso · Portfolio</title>
+    <script>
+      // Show the welcome screen once per visit (browser session).
+      try {
+        if (sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro-seen');
+      } catch {}
+    </script>
   </head>
   <body>
+    <!-- Welcome screen. Click anywhere, press Enter/Escape, or use a button to continue. -->
+    <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+      <button type="button" class="intro-skip" data-intro-close>Saltar</button>
+      <svg class="intro-word" viewBox="0 0 420 220" aria-hidden="true">
+        <defs>
+          <linearGradient id="intro-gradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#1f9d8b" />
+            <stop offset="0.45" stop-color="#0071e3" />
+            <stop offset="1" stop-color="#8e4ec6" />
+          </linearGradient>
+        </defs>
+        <path
+          pathLength="1"
+          d="M20 168 C45 170 62 140 78 122 C95 104 125 100 138 122 C150 144 132 176 104 175 C78 174 72 146 86 128 C100 110 128 112 142 126 C155 139 168 144 182 132 C205 112 232 62 226 38 C221 20 198 30 192 66 C186 102 190 150 204 166 C214 177 232 172 246 156 C258 140 270 124 290 122 C312 120 322 142 310 160 C298 178 270 180 266 160 C262 140 284 120 306 124 C322 127 318 150 322 166 C326 180 346 178 362 162 C374 150 384 140 396 138"
+        />
+        <path class="intro-accent" pathLength="1" d="M290 100 L312 76" />
+      </svg>
+      <h2 class="intro-title" id="intro-title"><span class="visually-hidden">Olá. </span>Bem-vindo a bordo.</h2>
+      <p class="intro-subtitle">O meu percurso, contado como uma viagem.</p>
+      <button type="button" class="intro-start" data-intro-close>Começar a explorar</button>
+    </div>
+
     <a class="skip-link" href="#milestone-card">Saltar para o conteúdo</a>
 
     <header class="site-header">
-      <h1>Sailing Through My Journey</h1>
-      <p class="tagline">O meu percurso, marco a marco.</p>
+      <h1>O meu percurso.</h1>
+      <p class="tagline">Cada ilha, um capítulo.</p>
       <p class="hint-3d">
-        <span class="hint-keys">Navega com <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou as setas.</span>
-        <span class="hint-touch">Toca e mantém no mar para navegar.</span>
-        Aproxima-te de uma ilha para abrir o marco.
+        <span class="hint-keys">Navega com <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou com as setas.</span>
+        <span class="hint-touch">Toca no mar e mantém para navegar.</span>
+        Aproxima-te de uma ilha para a descobrir.
       </p>
     </header>
 
@@ -31,14 +60,14 @@
       <article id="milestone-card" class="card" aria-live="polite" tabindex="-1"></article>
 
       <div class="controls">
-        <button type="button" id="prev-btn" class="control-btn" aria-label="Marco anterior">← Anterior</button>
+        <button type="button" id="prev-btn" class="control-btn" aria-label="Capítulo anterior">Anterior</button>
         <span id="position" class="position" aria-hidden="true"></span>
-        <button type="button" id="next-btn" class="control-btn" aria-label="Marco seguinte">Seguinte →</button>
+        <button type="button" id="next-btn" class="control-btn" aria-label="Capítulo seguinte">Seguinte</button>
       </div>
     </main>
 
     <footer class="site-footer">
-      <p>Usa as setas ← → do teclado para mudar de marco.</p>
+      <p>Usa as setas ← → para mudar de capítulo.</p>
     </footer>
 
     <script type="module" src="/src/main.js"></script>

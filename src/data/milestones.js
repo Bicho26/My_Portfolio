@@ -1,15 +1,17 @@
 // Portfolio content, in chronological order.
 // These entries are EXAMPLES: replace them with real milestones.
+// Writing style: short, confident sentences. A title that states the moment,
+// a description that says why it mattered. Less is more.
 // Categories: education, academic-achievement, experience, project, other.
-// `progress` (0 to 1) will place each stop along the boat's route in Phase 3.
+// `progress` (0 to 1) places each milestone's island along the route.
 export const milestones = [
   {
     id: 'secondary-school',
     date: '2025',
     category: 'education',
-    title: 'Concluí o ensino secundário',
+    title: 'Ensino secundário. Concluído.',
     organisation: 'Escola (exemplo)',
-    description: 'Uma frase curta sobre este marco e porque foi importante.',
+    description: 'O primeiro grande capítulo. E o ponto de partida para tudo o que veio depois.',
     highlights: ['Exemplo de competência', 'Exemplo de resultado'],
     links: [],
     progress: 0
@@ -18,9 +20,9 @@ export const milestones = [
     id: 'computer-engineering',
     date: '2025 – presente',
     category: 'education',
-    title: 'Entrei em Engenharia Informática',
+    title: 'Engenharia Informática.',
     organisation: 'Universidade (exemplo)',
-    description: 'O que estou a estudar e o que mais me interessa no curso.',
+    description: 'Aprender a pensar como um engenheiro. Uma linha de código de cada vez.',
     highlights: ['Programação', 'Matemática'],
     links: [],
     progress: 0.35
@@ -29,22 +31,22 @@ export const milestones = [
     id: 'first-project',
     date: '2026',
     category: 'project',
-    title: 'O meu primeiro projeto',
+    title: 'O primeiro projeto.',
     organisation: 'Projeto pessoal',
-    description: 'O que o projeto faz e o que aprendi ao construí-lo.',
+    description: 'Da ideia ao código. O que faz, e tudo o que aprendi pelo caminho.',
     highlights: ['JavaScript', 'Resolução de problemas'],
-    links: [{ label: 'Código fonte', url: 'https://github.com/Bicho26' }],
+    links: [{ label: 'Ver o código', url: 'https://github.com/Bicho26' }],
     progress: 0.7
   },
   {
     id: 'this-portfolio',
     date: '2026',
     category: 'project',
-    title: 'Sailing Through My Journey',
+    title: 'Este portfolio.',
     organisation: 'Projeto pessoal',
-    description: 'Este portfolio: uma linha temporal que, em breve, vai ser percorrida por um barco num mar 3D.',
+    description: 'Um mundo 3D, um barco e um percurso. Feito à mão, pensado para ser rápido.',
     highlights: ['HTML', 'CSS', 'JavaScript', 'Vite', 'Three.js'],
-    links: [{ label: 'Código fonte', url: 'https://github.com/Bicho26/My_Portfolio' }],
+    links: [{ label: 'Ver o código', url: 'https://github.com/Bicho26/My_Portfolio' }],
     progress: 1
   }
 ];
@@ -52,7 +54,7 @@ export const milestones = [
 export const categoryLabels = {
   education: 'Formação',
   'academic-achievement': 'Conquista académica',
-  experience: 'Experiência profissional',
+  experience: 'Experiência',
   project: 'Projeto',
-  other: 'Outra conquista'
+  other: 'Conquista'
 };

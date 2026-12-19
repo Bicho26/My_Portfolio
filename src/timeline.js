@@ -91,7 +91,7 @@ export function createTimeline({ onChange } = {}) {
     renderCard(milestone);
     prevBtn.disabled = current === 0;
     nextBtn.disabled = current === milestones.length - 1;
-    position.textContent = `${current + 1} / ${milestones.length}`;
+    position.textContent = `${current + 1} de ${milestones.length}`;
 
     onChange?.(milestone, current);
   }
