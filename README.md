@@ -6,6 +6,21 @@ The interaction is inspired by the playful, immersive approach of [Bruno Simon's
 
 > **Main principle:** build a small, working portfolio first. Add 3D effects gradually, without making the content difficult to read or the project unnecessarily complex.
 
+## Quick start
+
+Requires [Node.js](https://nodejs.org/) 20 or newer.
+
+```bash
+npm install
+npm run dev       # local development server
+npm run build     # production build in dist/
+npm run preview   # preview the production build
+```
+
+Edit the timeline content in [`src/data/milestones.js`](src/data/milestones.js). The current entries are examples to replace with real milestones.
+
+Every push to `main` builds the site and deploys it to GitHub Pages (`.github/workflows/deploy.yml`). The site will be served at <https://bicho26.github.io/My_Portfolio/> once Pages is enabled with **Settings → Pages → Source: GitHub Actions**.
+
 ## 1. The experience
 
 - A full-screen ocean scene with a boat moving along a route.
@@ -46,7 +61,9 @@ Useful documentation:
 Start with this small structure. Split files further only when they become difficult to manage.
 
 ```text
-sailing-portfolio/
+My_Portfolio/
+├── .github/workflows/
+│   └── deploy.yml        # Builds and deploys to GitHub Pages
 ├── public/
 │   └── models/
 │       └── .gitkeep          # Add a boat model here later, if needed
@@ -58,6 +75,7 @@ sailing-portfolio/
 │   ├── timeline.js           # Active milestone, controls, and content cards
 │   └── style.css             # Layout, visual design, and responsive styles
 ├── index.html
+├── vite.config.js        # base path for GitHub Pages
 ├── package.json
 ├── package-lock.json
 ├── .gitignore
@@ -236,10 +254,10 @@ At the end of every phase, check the relevant **Done when** criteria before movi
 
 ## 7. Initial checklist
 
-- [ ] Create the Vite vanilla JavaScript project.
+- [x] Create the Vite vanilla JavaScript project.
 - [ ] Add Three.js and confirm the starter page runs.
 - [ ] Create a first list of real milestones.
-- [ ] Build a readable 2D timeline and milestone card.
+- [x] Build a readable 2D timeline and milestone card.
 - [ ] Commit and push the starter project to GitHub.
 - [ ] Add the sea and placeholder boat.
 - [ ] Connect timeline navigation to boat movement.

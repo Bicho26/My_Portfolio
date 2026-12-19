@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Portfolio interativo: o meu percurso académico e profissional ao longo de uma linha temporal." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛵</text></svg>" />
+    <title>Sailing Through My Journey</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#milestone-card">Saltar para o conteúdo</a>
+
+    <header class="site-header">
+      <h1>Sailing Through My Journey</h1>
+      <p class="tagline">O meu percurso, marco a marco.</p>
+    </header>
+
+    <main>
+      <!-- The Three.js canvas will be added here in Phase 2. -->
+      <div id="scene" aria-hidden="true"></div>
+
+      <nav class="timeline" aria-label="Linha temporal">
+        <ol id="timeline-list" class="timeline-list"></ol>
+      </nav>
+
+      <article id="milestone-card" class="card" aria-live="polite" tabindex="-1"></article>
+
+      <div class="controls">
+        <button type="button" id="prev-btn" class="control-btn" aria-label="Marco anterior">← Anterior</button>
+        <span id="position" class="position" aria-hidden="true"></span>
+        <button type="button" id="next-btn" class="control-btn" aria-label="Marco seguinte">Seguinte →</button>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>Usa as setas ← → do teclado para navegar.</p>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
