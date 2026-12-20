@@ -209,15 +209,12 @@ export function createScene(
   }
   const world = new Group();
   world.add(coast.group, buoys, gulls);
-  const buoyLights = [buoys.userData.lights];
   const moving = coast.group.children.filter((child) => child.userData.spins);
   const ghosts = [0, 1, 2].map(() => {
     const ghost = new Group();
     const ghostCoast = coast.group.clone();
     const ghostBuoys = buoys.clone();
     ghostBuoys.instanceMatrix = buoys.instanceMatrix; // share the bobbing
-    ghostBuoys.children[0].instanceMatrix = buoys.instanceMatrix; // and the night lights
-    buoyLights.push(ghostBuoys.children[0]);
     ghost.add(ghostCoast, ghostBuoys, gulls.clone());
     ghost.userData.spins = moving.map((m) => [m, ghostCoast.children[coast.group.children.indexOf(m)]]);
     ghost.visible = false;
@@ -248,7 +245,6 @@ export function createScene(
     wake.userData.setNight(k);
     coast.setNight(k);
     buoys.userData.setNight(k);
-    for (const light of buoyLights) light.visible = k > 0.01; // no draw call by day
   }
   applyNight(nightLevel);
 
