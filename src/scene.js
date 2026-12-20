@@ -28,10 +28,12 @@ import { createBuoys, createWake, createGulls } from './scene/life.js';
 // so it costs nothing to draw.
 const LOOKS = {
   day: { sky: '#9cdeeb', hemiSky: '#eef7ff', hemiGround: '#adc3f3', hemi: 1.81, sun: '#fff0d4', sunPower: 2.4 },
-  night: { sky: '#0a1630', hemiSky: '#7088cc', hemiGround: '#161e38', hemi: 0.8, sun: '#b9c8ff', sunPower: 0.75 }
+  night: { sky: '#0f2142', hemiSky: '#8ea4e2', hemiGround: '#212c4f', hemi: 1.2, sun: '#c6d3ff', sunPower: 1.05 }
 };
 const NIGHT_MS = 1200; // how long the sky takes to change
-const MAX_PIXEL_RATIO = 1.65;
+// Phones and tablets have very sharp screens but small GPUs: 1.5 is still
+// crisp there and draws about a fifth fewer pixels than 1.65.
+const MAX_PIXEL_RATIO = window.matchMedia?.('(pointer: coarse)').matches ? 1.5 : 1.65;
 const MIN_PIXEL_RATIO = 0.85;
 const MAX_ISLANDS = 17;
 
@@ -242,6 +244,7 @@ export function createScene(
     sea.setNight(k, SKY);
     wake.userData.setNight(k);
     coast.setNight(k);
+    buoys.userData.setNight(k);
   }
   applyNight(nightLevel);
 

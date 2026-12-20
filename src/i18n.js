@@ -9,7 +9,7 @@ export const strings = {
     'meta.title': 'O meu percurso · Portfolio',
     'meta.description': 'O meu percurso, contado como uma viagem. Um portfolio interativo para explorar ao leme de um barco.',
     'intro.skip': 'Saltar',
-    'intro.title': 'Olá, bem-vindo a bordo.',
+    'intro.title': 'Olá, sou o Gonçalo, bem-vindo a bordo.',
     'intro.subtitle': 'O meu percurso, contado como uma viagem.',
     'intro.start': 'Zarpar',
     'intro.keys': 'ou prime Enter',
@@ -45,6 +45,7 @@ export const strings = {
     'pilot.next': 'Ilha seguinte',
     'pilot.pause': 'Pausar nesta ilha',
     'pilot.play': 'Continuar viagem',
+    'pilot.hint': 'Carrega aqui para navegar com o piloto automático.',
     'about.age': 'Idade',
     'about.ageValue': (n) => `${n} anos`,
     'logo.alt': (name) => `Logótipo: ${name}`
@@ -53,7 +54,7 @@ export const strings = {
     'meta.title': 'My journey · Portfolio',
     'meta.description': 'My journey, told as a voyage. An interactive portfolio to explore at the helm of a boat.',
     'intro.skip': 'Skip',
-    'intro.title': 'Hello, welcome aboard.',
+    'intro.title': "Hello, I'm Gonçalo, welcome aboard.",
     'intro.subtitle': 'My journey, told as a voyage.',
     'intro.start': 'Set sail',
     'intro.keys': 'or press Enter',
@@ -89,6 +90,7 @@ export const strings = {
     'pilot.next': 'Next island',
     'pilot.pause': 'Stay on this island',
     'pilot.play': 'Resume voyage',
+    'pilot.hint': 'Press here to sail on autopilot.',
     'about.age': 'Age',
     'about.ageValue': (n) => `${n} years old`,
     'logo.alt': (name) => `Logo: ${name}`

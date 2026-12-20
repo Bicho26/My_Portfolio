@@ -180,12 +180,23 @@ const fragmentShader = /*glsl*/ `
   }
 
   void main(){
+    // Lost in the haze: the sky colour, without any of the work below.
+    float fog=smoothstep(uFog.x,uFog.y,vDepth);
+    if(fog>.995){
+      gl_FragColor=vec4(uSky,1.);
+      #include <colorspace_fragment>
+      return;
+    }
     vec2 p=vWorld;
     float t=uTime;
     vec2 big=noise(p*.154+vec2(.02*t,0.));
     vec2 mid=noise(p*vec2(.74,1.51)+big*.69+vec2(-.21,.29)*t);
     vec2 chop=noise(p*vec2(2.42,6.31)+mid*.93+vec2(.28,-.43)*t);
-    vec2 fine=noise(p*vec2(6.7,17.4)+mid+vec2(-.62,.83)*t);
+    // The finest ripples are too small to see far away (and would only
+    // shimmer there): read them only near the camera.
+    vec2 fine=vec2(.5);
+    float near=1.-smoothstep(uFog.x,uFog.x+8.,vDepth);
+    if(near>0.) fine=mix(fine,noise(p*vec2(6.7,17.4)+mid+vec2(-.62,.83)*t),near);
     vec2 ripples=(mid-.5)*.51+(chop-.5)*.72+(fine-.5)*.36;
     // fract: the map repeats with the endless world (see scene.js).
     vec2 d=texture2D(uCoast,fract((p-uBounds.xy)/uBounds.zw)).rg;
@@ -200,12 +211,20 @@ const fragmentShader = /*glsl*/ `
     col=mix(col,vec3(.014,.704,.638),shallow*.94);
     col=mix(col,vec3(.367,.92,.674),1.-smoothstep(.0,1.76,beach+.14*ripples.x));
     col+=vec3(.021,.048,.077)*(chop.y+mid.x-1.);
-    vec2 uv=p/8.+.016*ripples+.012*big;
-    float caustic=texture2D(uLight,uv+vec2(.016,.006)*t).r;
-    caustic+=texture2D(uLight,uv*1.39-vec2(.008,.015)*t).r;
-    col+=vec3(.097,.132,.107)*caustic*shallow;
+    // Light patterns on the sand: only where the water is shallow enough
+    // to show them (most of the sea skips the two texture reads).
+    if(shallow>.003){
+      vec2 uv=p/8.+.016*ripples+.012*big;
+      float caustic=texture2D(uLight,uv+vec2(.016,.006)*t).r;
+      caustic+=texture2D(uLight,uv*1.39-vec2(.008,.015)*t).r;
+      col+=vec3(.097,.132,.107)*caustic*shallow;
+    }
 
-    float shadow=getShadowMask();
+    // Shadows fall on the water only near islands, rocks and the yacht
+    // (gulls circle the islands). Open water skips the shadow-map taps.
+    vec2 rel=p-uHull.xy;
+    float shadow=1.;
+    if(d.r<1.||d.g<1.||dot(rel,rel)<36.) shadow=getShadowMask();
     col*=mix(vec3(.31,.52,.71),vec3(1.),shadow);
     // Ripple the image of the shoreline and sails independently of the
     // waves' vertical displacement. Target RGB is premultiplied by coverage.
@@ -225,7 +244,6 @@ const fragmentShader = /*glsl*/ `
     foam+=line(shore-swash-.489-.147*mid.y,.015)*smoothstep(.58,.84,mid.x)*.58;
 
     // Contact darkening, bow curl and a windward foam seam along the hull.
-    vec2 rel=p-uHull.xy;
     vec2 local=vec2(dot(rel,vec2(uHull.w,-uHull.z)),dot(rel,uHull.zw));
     float body=length((local-vec2(0.,-.068))*vec2(1.76,.676));
     col*=1.-.52*(1.-smoothstep(.78,1.43,body));
@@ -246,9 +264,8 @@ const fragmentShader = /*glsl*/ `
       float aim=length(p-uAim.xy);
       col=mix(col,vec3(1.),uAim.w*(line(aim-uAim.z,.027)*.92+.19*(1.-smoothstep(.12,.48,aim))));
     }
-    float fog=smoothstep(uFog.x,uFog.y,vDepth);
     // Moonlight: the same sea, darker and bluer.
-    col*=mix(vec3(1.),vec3(.15,.22,.42),uNight);
+    col*=mix(vec3(1.),vec3(.21,.3,.54),uNight);
     gl_FragColor=vec4(mix(col,uSky,fog),1.);
     #include <colorspace_fragment>
   }

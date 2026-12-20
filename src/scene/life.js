@@ -21,19 +21,22 @@ import { waveHeight } from './sea.js';
 export function createBuoys(route, port) {
   const anchors = route.getSpacedPoints(Math.round(route.getLength() / 2.28));
   anchors.unshift({ x: port.x + 9.421, z: port.z + 1.48 }, { x: port.x + 10.846, z: port.z + 0.43 });
-  const band = (top, base, y, h, color) => {
+  // `lamp` says how much each part lights up when the buoy blinks at night.
+  const band = (top, base, y, h, color, lamp = 0) => {
     const g = new CylinderGeometry(top, base, h, 10).translate(0, y, 0);
     const c = new Color(color),
-      colors = new Float32Array(g.attributes.position.count * 3);
+      count = g.attributes.position.count,
+      colors = new Float32Array(count * 3);
     for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i);
     g.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    g.setAttribute('lamp', new Float32BufferAttribute(new Float32Array(count).fill(lamp), 1));
     return g;
   };
   const geometry = mergeGeometries([
     band(0.141, 0.113, 0.018, 0.173, '#faf9e6'),
-    band(0.111, 0.145, 0.143, 0.082, '#ff5532'),
+    band(0.111, 0.145, 0.143, 0.082, '#ff5532', 0.45),
     band(0.069, 0.111, 0.204, 0.062, '#fffbd9'),
-    band(0.033, 0.033, 0.259, 0.062, '#234765')
+    band(0.033, 0.033, 0.259, 0.062, '#234765', 1)
   ]);
   const mesh = new InstancedMesh(
     geometry,
@@ -45,9 +48,44 @@ export function createBuoys(route, port) {
   mesh.castShadow = true;
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.frustumCulled = false;
+
+  // At night the buoys themselves blink: the lantern on top lights up
+  // and the red band glows with it. The flashes run along the channel in
+  // order, like a guide to follow. No extra mesh or draw call: a few lines
+  // added to the buoys' own material, and nothing at all by day.
+  const night = { uTime: { value: 0 }, uNight: { value: 0 } };
+  mesh.material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, night);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        attribute float lamp;
+        uniform float uTime, uNight;
+        varying float vLamp;`
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float phase=fract(uTime*.45-float(gl_InstanceID)*.055);
+        float flash=smoothstep(0.,.04,phase)*(1.-smoothstep(.12,.34,phase));
+        vLamp=lamp*uNight*(.12+.88*flash);`
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vLamp;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.42,.16)*vLamp*2.2;'
+      );
+  };
+  mesh.userData.setNight = (k) => {
+    night.uNight.value = k;
+  };
+
   // `shift` is where the world is drawn (see the endless sea in scene.js):
   // the buoys bob on the waves at the place they are drawn.
   mesh.userData.update = (t, boat, heading, shift = { x: 0, z: 0 }) => {
+    night.uTime.value = t;
     const dx = Math.sin(heading),
       dz = Math.cos(heading);
     for (let i = 0; i < anchors.length; i++) {
@@ -119,7 +157,7 @@ export function createWake(noise) {
         float froth=(1.-smoothstep(.05,.81,x))*smoothstep(.28,.78,n.y+.29*foam);
         float alpha=(rim*(.45+.53*foam)+froth*.77)*pow(1.-age,1.51)*vTrail.z;
         vec3 color=mix(vec3(.24,.91,.92),vec3(.99),rim+.25*foam);
-        gl_FragColor=vec4(color*mix(vec3(1.),vec3(.3,.38,.6),uNight),alpha);
+        gl_FragColor=vec4(color*mix(vec3(1.),vec3(.36,.45,.68),uNight),alpha);
         #include <colorspace_fragment>
       }
     `

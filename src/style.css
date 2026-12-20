@@ -917,6 +917,10 @@ h2 {
 .intro-word:nth-child(2) { animation-delay: 2.82s; }
 .intro-word:nth-child(3) { animation-delay: 2.94s; }
 .intro-word:nth-child(4) { animation-delay: 3.06s; }
+.intro-word:nth-child(5) { animation-delay: 3.18s; }
+.intro-word:nth-child(6) { animation-delay: 3.3s; }
+.intro-word:nth-child(7) { animation-delay: 3.42s; }
+.intro-word:nth-child(8) { animation-delay: 3.54s; }
 
 .intro-subtitle {
   margin: 0.6rem 0 0;
@@ -932,9 +936,9 @@ h2 {
   animation: intro-rise 0.9s var(--ease) forwards;
 }
 
-.intro-subtitle { animation-delay: 3.25s; }
-.intro-start { animation-delay: 3.5s; }
-.intro-keys { animation-delay: 3.7s; }
+.intro-subtitle { animation-delay: 3.6s; }
+.intro-start { animation-delay: 3.85s; }
+.intro-keys { animation-delay: 4.05s; }
 
 /* "Zarpar": a solid navy button whose arrow sails forward on hover. */
 .intro-start {
@@ -1750,4 +1754,62 @@ h2 {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.4s;
+}
+
+/* Autopilot tip: a small speech bubble above the button, shown once per
+   visit until the visitor starts sailing. Opacity and transform only. --- */
+.pilot-hint {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 12px);
+  width: max-content;
+  max-width: min(16.5rem, calc(100vw - 2.5rem));
+  padding: 0.6rem 0.85rem;
+  border-radius: 14px;
+  background: #fff;
+  color: #1d1d1f;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), visibility 0.35s;
+}
+
+.pilot-hint::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 100%;
+  border: 7px solid transparent;
+  border-top-color: #fff;
+}
+
+.show-pilot-hint .pilot-hint {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  animation: pilot-hint-bob 2.6s ease-in-out 0.6s infinite;
+}
+
+@keyframes pilot-hint-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 800px) {
+  .pilot-hint {
+    font-size: 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .show-pilot-hint .pilot-hint {
+    animation: none;
+  }
 }
