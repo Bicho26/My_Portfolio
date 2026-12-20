@@ -220,10 +220,10 @@ export const about = [
     }
   },
   {
-    title: { pt: 'Além do código', en: 'Beyond code' },
+    title: { pt: 'Interesses', en: 'Interests' },
     text: {
-      pt: 'Forte interesse em economia, análise de mercados financeiros e investimentos (ações, ETFs e criptomoedas).',
-      en: 'A strong interest in economics, financial market analysis and investing (stocks, ETFs and crypto).'
+      pt: 'Forte interesse por novas tecnologias, cibersegurança, inteligência artificial e criptografia. Acompanho também o mundo das criptomoedas e a economia.',
+      en: 'A strong interest in new technologies, cybersecurity, artificial intelligence and cryptography. I also follow the world of cryptocurrencies and economics.'
     }
   }
 ];

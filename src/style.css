@@ -917,6 +917,10 @@ h2 {
 .intro-word:nth-child(2) { animation-delay: 2.82s; }
 .intro-word:nth-child(3) { animation-delay: 2.94s; }
 .intro-word:nth-child(4) { animation-delay: 3.06s; }
+.intro-word:nth-child(5) { animation-delay: 3.18s; }
+.intro-word:nth-child(6) { animation-delay: 3.3s; }
+.intro-word:nth-child(7) { animation-delay: 3.42s; }
+.intro-word:nth-child(8) { animation-delay: 3.54s; }
 
 .intro-subtitle {
   margin: 0.6rem 0 0;
@@ -932,9 +936,9 @@ h2 {
   animation: intro-rise 0.9s var(--ease) forwards;
 }
 
-.intro-subtitle { animation-delay: 3.25s; }
-.intro-start { animation-delay: 3.5s; }
-.intro-keys { animation-delay: 3.7s; }
+.intro-subtitle { animation-delay: 3.6s; }
+.intro-start { animation-delay: 3.85s; }
+.intro-keys { animation-delay: 4.05s; }
 
 /* "Zarpar": a solid navy button whose arrow sails forward on hover. */
 .intro-start {
