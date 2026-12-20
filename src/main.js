@@ -61,6 +61,30 @@ document.querySelector('.voyage-dots').append(...dots);
 const voyageText = document.querySelector('.voyage-text');
 let hasMoved = false;
 
+// A tip beside the autopilot button, shown once per visit until the
+// visitor starts sailing (by hand or with the autopilot).
+const HINT_KEY = 'pilot-hint-seen';
+let hintTimer = 0;
+
+function showPilotHint() {
+  clearTimeout(hintTimer);
+  try {
+    if (sessionStorage.getItem(HINT_KEY)) return;
+  } catch {}
+  hintTimer = setTimeout(() => {
+    if (!hasMoved && scene && !pilotState.active) root.classList.add('show-pilot-hint');
+  }, 900);
+}
+
+function hidePilotHint() {
+  clearTimeout(hintTimer);
+  if (!root.classList.contains('show-pilot-hint')) return;
+  root.classList.remove('show-pilot-hint');
+  try {
+    sessionStorage.setItem(HINT_KEY, '1');
+  } catch {}
+}
+
 let docked = -1;
 
 function updateVoyage(dockedIndex = docked) {
@@ -98,6 +122,7 @@ window.addEventListener(
   (event) => {
     if (/^(Key[WASD]|Arrow)/.test(event.code) && !hasMoved) {
       hasMoved = true;
+      hidePilotHint();
       updateVoyage();
     }
   },
@@ -106,6 +131,7 @@ window.addEventListener(
 container.addEventListener('pointerdown', () => {
   if (!hasMoved) {
     hasMoved = true;
+    hidePilotHint();
     updateVoyage();
   }
 });
@@ -132,8 +158,10 @@ function onAutopilot(state) {
     void pilotRing.getBoundingClientRect(); // restart the animation
     pilotRing.classList.add('is-holding');
   }
+  if (state.active) hidePilotHint();
   if (state.active && !hasMoved) {
     hasMoved = true;
+    hidePilotHint();
     updateVoyage();
   }
 }
@@ -241,6 +269,7 @@ async function enter3D({ animate = true, after = null } = {}) {
     setVeil(false);
     await scene.fly(1, animate || after ? 1400 : 1100);
     root.classList.remove('veil-sky');
+    showPilotHint();
   } catch (error) {
     console.error(error);
     showPage('2d');
@@ -255,6 +284,8 @@ async function enterPage(view) {
   if (busy) return;
   busy = true;
   setVeil(true);
+  clearTimeout(hintTimer);
+  root.classList.remove('show-pilot-hint');
   if (scene) {
     await scene.fly(CAMERA_HIGH, 900);
     scene.dispose(); // no loop, no GPU memory, no listeners

@@ -45,6 +45,7 @@ export const strings = {
     'pilot.next': 'Ilha seguinte',
     'pilot.pause': 'Pausar nesta ilha',
     'pilot.play': 'Continuar viagem',
+    'pilot.hint': 'Carrega aqui para navegar com o piloto automático.',
     'about.age': 'Idade',
     'about.ageValue': (n) => `${n} anos`,
     'logo.alt': (name) => `Logótipo: ${name}`
@@ -89,6 +90,7 @@ export const strings = {
     'pilot.next': 'Next island',
     'pilot.pause': 'Stay on this island',
     'pilot.play': 'Resume voyage',
+    'pilot.hint': 'Press here to sail on autopilot.',
     'about.age': 'Age',
     'about.ageValue': (n) => `${n} years old`,
     'logo.alt': (name) => `Logo: ${name}`

@@ -594,13 +594,14 @@ function lantern(site) {
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
-    uniforms: { intensity: { value: 0 } },
+    uniforms: { intensity: { value: 0 }, size: { value: 1 } },
     vertexShader: /*glsl*/ `
+      uniform float size;
       varying vec2 vUV;
       void main(){
         vUV=uv*2.-1.;
         vec4 eye=modelViewMatrix*vec4(0.,0.,0.,1.);
-        eye.xy+=position.xy;
+        eye.xy+=position.xy*size;
         eye.z+=.39;
         gl_Position=projectionMatrix*eye;
       }
@@ -651,7 +652,9 @@ export function createCoast(islands, reefs) {
     group,
     shores,
     setNight(k) {
-      glow = 1 + 1.4 * k;
+      // Brighter and wider after dark, so the lighthouse reads from afar.
+      glow = 1 + 3.2 * k;
+      lamp.material.uniforms.size.value = 1 + 0.9 * k;
     },
     update(time) {
       lamp.material.uniforms.intensity.value = glow * (0.33 + 0.73 * ((1 + Math.cos(time * 1.028)) * 0.5) ** 8);

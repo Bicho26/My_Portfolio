@@ -122,6 +122,8 @@
       <!-- Autopilot: sails from island to island on its own. When on, three
            more buttons slide out: previous island, pause/resume, next. -->
       <div class="pilot" role="group" aria-label="Piloto automático" data-i18n-aria="pilot.label">
+        <!-- A first-visit tip above the button; clicking it starts the autopilot too. -->
+        <div class="pilot-hint" data-pilot="toggle" aria-hidden="true" data-i18n="pilot.hint">Carrega aqui para navegar com o piloto automático.</div>
         <button type="button" class="pilot-btn pilot-toggle" data-pilot="toggle" aria-pressed="false" aria-label="Piloto automático" data-i18n-aria="pilot.label">
           <svg class="pilot-helm" viewBox="0 0 20 20" aria-hidden="true">
             <circle cx="10" cy="10" r="5.6" />
