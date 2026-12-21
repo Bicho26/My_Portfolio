@@ -35,7 +35,8 @@ const NIGHT_MS = 1200; // how long the sky takes to change
 // crisp there and draws about a fifth fewer pixels than 1.65.
 const MAX_PIXEL_RATIO = window.matchMedia?.('(pointer: coarse)').matches ? 1.5 : 1.65;
 const MIN_PIXEL_RATIO = 0.85;
-const MAX_ISLANDS = 17;
+const MAX_ISLANDS = 18;
+const YARD_U = 0.45; // where the shipyard's channel leaves the route
 
 function createRoute(count) {
   const length = Math.max(1, count - 1) * 16;
@@ -146,8 +147,26 @@ export function createScene(
   const mooring = new Vector3(port.x + 6.99, 0, port.z + 2.52);
   for (const px of [3.71, 4.76, 5.71]) obstacles.push({ x: port.x + px, z: port.z, radius: 0.52, rock: true });
 
+  // The shipyard (projects): a big island in the south, reached by a short
+  // buoyed channel that leaves the route at its southernmost bend and rounds
+  // the island's west side to the landing on its south shore, so the boat
+  // is moored between the island and the camera.
+  const junction = route.getPointAt(YARD_U);
+  const yard = { x: junction.x, z: junction.z + 15, radius: 6, yard: true, id: 'shipyard', color: '#3a5ccc' };
+  stops.push(yard);
+  const yardLanding = new Vector3(yard.x + 2.2, 0, yard.z + 8.1);
+  const yardApproach = [
+    [-7.5, -8],
+    [-9.5, 0],
+    [-7, 7.5],
+    [-4, 9.5]
+  ].map(([dx, dz]) => new Vector3(yard.x + dx, 0, yard.z + dz));
+  const yardChannel = new CatmullRomCurve3([junction.clone(), ...yardApproach, yardLanding.clone()]);
+
   const islands = stops.slice();
-  const routeSamples = route.getSpacedPoints(Math.ceil(length / 1.35));
+  const routeSamples = route
+    .getSpacedPoints(Math.ceil(length / 1.35))
+    .concat(yardChannel.getSpacedPoints(Math.ceil(yardChannel.getLength() / 1.35)));
   const isClear = (x, z, gap) =>
     islands.every((i) => Math.hypot(i.x - x, i.z - z) > i.radius + gap) &&
     routeSamples.every((p) => Math.hypot(p.x - x, p.z - z) > gap + 2.1) &&
@@ -184,7 +203,7 @@ export function createScene(
   const coast = createCoast(islands, reefs);
   const sea = createSea(coast.shores, bounds, SKY);
   const boat = createBoat();
-  const buoys = createBuoys(route, port);
+  const buoys = createBuoys(route, port, yardChannel);
   const wake = createWake(sea.noise);
   const gulls = createGulls(stops);
   const colliders = islands.concat(obstacles);
@@ -488,8 +507,9 @@ export function createScene(
   // rocks), waits a few seconds at each one, then carries on. The tour is a
   // loop: harbour, chapter 1 … chapter N, and back to the harbour.
   const HOLD_MS = 6000; // pause at each stop
-  const PORT_STOP = stops.length - 1;
-  const tour = [PORT_STOP, ...milestones.map((_, i) => i)];
+  const PORT_STOP = stops.indexOf(port);
+  const YARD_STOP = stops.indexOf(yard);
+  const tour = [PORT_STOP, ...milestones.map((_, i) => i), YARD_STOP];
   const pilot = {
     active: false,
     paused: false,
@@ -527,10 +547,13 @@ export function createScene(
   // chapter's island).
   function planPath(stopIndex) {
     const atPort = Math.hypot(boatPos.x - mooring.x, boatPos.z - mooring.z) < 4;
-    const from = atPort ? 0 : nearestRouteU(boatPos.x, boatPos.z);
-    const to = stopIndex === PORT_STOP ? 0 : routeU[stopIndex];
+    // Near the shipyard, the way back to the route is its channel.
+    const atYard = Math.hypot(boatPos.x - yard.x, boatPos.z - yard.z) < yard.radius + 6;
+    const from = atPort ? 0 : atYard ? YARD_U : nearestRouteU(boatPos.x, boatPos.z);
+    const to = stopIndex === PORT_STOP ? 0 : stopIndex === YARD_STOP ? YARD_U : routeU[stopIndex];
     const path = [];
     if (atPort) path.push(new Vector3(mooring.x + 2.5, 0, mooring.z));
+    if (atYard && stopIndex !== YARD_STOP) path.push(...yardApproach.slice().reverse());
     const stepU = 1.6 / route.getLength();
     const direction = Math.sign(to - from);
     for (let u = from; direction !== 0 && (to - u) * direction > stepU / 2; u += stepU * direction) {
@@ -539,6 +562,9 @@ export function createScene(
     }
     if (stopIndex === PORT_STOP) {
       path.push(route.getPointAt(0), new Vector3(mooring.x + 3, 0, mooring.z), mooring.clone());
+    } else if (stopIndex === YARD_STOP) {
+      if (!atYard) path.push(junction.clone(), ...yardApproach);
+      path.push(yardLanding.clone());
     } else {
       path.push(route.getPointAt(to));
     }
@@ -705,12 +731,13 @@ export function createScene(
     // the landmark. Under sail, open up the view and look ahead gently.
     const stop = stops[dockedIndex];
     const harbor = stop?.port;
+    const big = stop?.yard;
     const cruise = Math.min(1, Math.abs(speed) / 7);
     // Tilt up over a nearby headland when sailing behind it. This keeps
     // the hull visible even if the visitor circles around the lighthouse.
     const facing = stop ? Math.min(1, Math.max(0, 0.5 + (stop.z - z) * 0.22)) : 0;
     const obscured = stop ? facing * Math.max(0, 1 - Math.abs(stop.x - x) / 3.7) : 0;
-    const berthWeight = stop ? (harbor ? 0.512 : 0.492) * (1 - 0.57 * cruise) : 0;
+    const berthWeight = stop ? (harbor ? 0.512 : big ? 0.42 : 0.492) * (1 - 0.57 * cruise) : 0;
     lead.set(x, 0, z);
     if (stop) {
       lead.x += (stop.x - x) * berthWeight;
@@ -718,16 +745,16 @@ export function createScene(
     }
     lead.x += dx * speed * 0.27;
     lead.z += dz * speed * 0.27;
-    lead.y = stop ? (harbor ? 2.39 : 1.157 - 0.431 * facing) : 0.59;
+    lead.y = stop ? (harbor ? 2.39 : big ? 1.05 : 1.157 - 0.431 * facing) : 0.59;
     lead.x += shift.x;
     lead.z += shift.z;
     lookTarget.lerp(lead, ease(3.35));
     const zoomFactor = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
-    const spanX = harbor ? 14.14 : stop ? 11.42 : 10.05;
-    const spanY = harbor ? 10.84 : stop ? 9.96 : 10.6;
+    const spanX = harbor ? 14.14 : big ? 17.5 : stop ? 11.42 : 10.05;
+    const spanY = harbor ? 10.84 : big ? 13.4 : stop ? 9.96 : 10.6;
     const fit = Math.max(spanX / frameWidth, spanY / Math.max(frameHeight, height * 0.29));
     const desiredRange =
-      Math.max(harbor ? 20.81 : 18.9, Math.min(64, zoomFactor * fit)) + (stop ? 1.45 : 5.7) * cruise;
+      Math.max(harbor ? 20.81 : big ? 23.5 : 18.9, Math.min(64, zoomFactor * fit)) + (stop ? 1.45 : 5.7) * cruise;
     range += (desiredRange - range) * ease(3.15);
     yaw += ((harbor ? 0.207 : 0.144 - 0.333 * facing) - yaw) * ease(2.4);
     const travelPitch = (harbor ? 0.619 : stop ? 0.644 : 0.798) + 0.41 * obscured;
@@ -777,7 +804,7 @@ export function createScene(
     labels.forEach((label, i) => {
       const s = stops[i];
       if (!label || !s) return;
-      labelPoint.set(s.x + shift.x, s.port ? 6.42 : s.id === 'stt-glacierctf' ? 4.49 : 3.98, s.z + shift.z).project(camera);
+      labelPoint.set(s.x + shift.x, s.port ? 6.42 : s.yard ? 5.1 : s.id === 'stt-glacierctf' ? 4.49 : 3.98, s.z + shift.z).project(camera);
       const anchorX = (labelPoint.x * 0.5 + 0.5) * width;
       const y = (-labelPoint.y * 0.5 + 0.5) * height;
       const edge = width > 800 ? 126 : 92;

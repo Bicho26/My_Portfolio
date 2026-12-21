@@ -21,7 +21,7 @@
       try {
         if (sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro-seen');
         else document.documentElement.classList.add('intro-open');
-        if (!['2d', 'contacts'].includes(sessionStorage.getItem('view-mode'))) document.documentElement.classList.add('want-3d');
+        if (!['2d', 'projects', 'contacts'].includes(sessionStorage.getItem('view-mode'))) document.documentElement.classList.add('want-3d');
       } catch {
         document.documentElement.classList.add('want-3d', 'intro-open');
       }
@@ -72,6 +72,13 @@
       <button type="button" class="mode-btn" data-mode="contacts" aria-pressed="false" data-i18n="menu.contacts">Contactos</button>
     </nav>
 
+    <!-- 2D reading: a second row under the menu, between the journey and
+         the projects. -->
+    <nav class="sub-menu" aria-label="Leitura 2D" data-i18n-aria="menu.reading">
+      <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false" data-i18n="menu.journey">Percurso</button>
+      <button type="button" class="mode-btn" data-mode="projects" aria-pressed="false" data-i18n="menu.projects">Projetos</button>
+    </nav>
+
     <!-- Top-left language menu, on every page. -->
     <nav class="lang-menu" aria-label="Idioma" data-i18n-aria="menu.language">
       <button type="button" class="mode-btn" data-lang="pt" aria-pressed="true" lang="pt">PT</button>
@@ -97,6 +104,16 @@
     </header>
 
     <section class="logbook" id="logbook" aria-label="Capítulos" data-i18n-aria="logbook.label"></section>
+
+    <!-- Projects page: what I have built (the shipyard island in 3D). -->
+    <section class="projects" id="projects" aria-labelledby="projects-title">
+      <header class="projects-header">
+        <p class="eyebrow" data-i18n="projects.eyebrow">Estaleiro</p>
+        <h1 id="projects-title" tabindex="-1" data-i18n="projects.title">Projetos.</h1>
+        <p class="lead" data-i18n="projects.lead">O que construí, do primeiro esboço até à água. Cada um ensinou-me alguma coisa.</p>
+      </header>
+      <ul class="project-list" id="projects-list"></ul>
+    </section>
 
     <!-- Contacts page: professional networks and how to get in touch. -->
     <section class="contacts" id="contacts" aria-labelledby="contacts-title">

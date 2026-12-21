@@ -3,16 +3,19 @@ import { milestones, categoryOf } from './data/milestones.js';
 import { renderCard, renderAboutCard } from './card.js';
 import { renderLogbook } from './logbook.js';
 import { renderContacts } from './contacts.js';
+import { renderProjects, renderProjectsCard } from './projects.js';
 import { setupIntro } from './intro.js';
 import { t, L, applyStatic, setLang, onLangChange } from './i18n.js';
 
 applyStatic(); // texts in the chosen language before anything shows
 
-// Three pages, chosen from the top menu. Two ways to read the portfolio,
-// plus a contacts page:
+// Pages, chosen from the top menu. Two ways to read the portfolio, plus a
+// contacts page:
 // - 3D (default): sail a boat between islands. Each island has a floating
-//   label; reaching it opens its card, sailing away closes it.
-// - 2D: a plain logbook with every chapter on one page.
+//   label; reaching it opens its card, sailing away closes it. The big
+//   island in the south is the shipyard, with the projects.
+// - 2D: a plain logbook with every chapter on one page. A second row under
+//   the menu switches between the journey and the projects.
 // - Contactos: professional networks and contacts.
 // The 3D world (Three.js) is a separate file. In 2D it is shut down
 // completely, and if the visit starts in 2D it is never downloaded.
@@ -43,11 +46,19 @@ portLabel.className = 'island-label island-label--port is-hidden';
 portLabel.style.setProperty('--cat-color', 'var(--port-color)');
 portLabel.innerHTML = '<b>⚓&#xFE0E;</b><span></span>';
 labels.push(portLabel);
+// The shipyard (projects) comes after the harbour.
+const PROJECTS = PORT + 1;
+const yardLabel = document.createElement('span');
+yardLabel.className = 'island-label island-label--yard is-hidden';
+yardLabel.style.setProperty('--cat-color', 'var(--cat-project)');
+yardLabel.innerHTML = '<b>✦&#xFE0E;</b><span></span>';
+labels.push(yardLabel);
 document.querySelector('.island-labels').append(...labels);
 
 function updateLabels() {
   labels.forEach((label, i) => {
-    label.querySelector('span').textContent = i === PORT ? t('port.label') : L(milestones[i].title);
+    label.querySelector('span').textContent =
+      i === PORT ? t('port.label') : i === PROJECTS ? t('projects.label') : L(milestones[i].title);
   });
 }
 
@@ -108,6 +119,8 @@ function onDock(index) {
   docked = index;
   if (index === PORT) {
     renderAboutCard(card);
+  } else if (index === PROJECTS) {
+    renderProjectsCard(card);
   } else if (index >= 0) {
     visited.add(index);
     renderCard(card, milestones[index], index);
@@ -223,8 +236,17 @@ function setVeil(visible) {
   root.classList.toggle('veil-on', visible);
 }
 
+// The projects page is part of the 2D reading: in the top menu it keeps
+// "2D" pressed, and the row under it says which of the two is open.
+let currentView = null;
+
 function updateMenu(mode) {
-  for (const button of document.querySelectorAll('[data-mode]')) {
+  currentView = mode;
+  for (const button of document.querySelectorAll('.mode-menu [data-mode]')) {
+    const page = mode === 'projects' ? '2d' : mode;
+    button.setAttribute('aria-pressed', String(button.dataset.mode === page));
+  }
+  for (const button of document.querySelectorAll('.sub-menu [data-mode]')) {
     button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
   }
 }
@@ -245,7 +267,7 @@ async function enter3D({ animate = true, after = null } = {}) {
     }
     const { createScene } = await import('./scene.js');
     root.classList.add('has-3d');
-    root.classList.remove('want-3d', 'is-2d', 'view-contacts', 'card-open');
+    root.classList.remove('want-3d', 'is-2d', 'view-contacts', 'view-projects', 'card-open');
     updateMenu('3d');
     window.scrollTo(0, 0);
     docked = -1; // the scene reports the harbour right away
@@ -304,12 +326,15 @@ async function enterPage(view) {
 function showPage(view, { focus = false } = {}) {
   root.classList.remove('lang-swapped');
   if (view === 'contacts') renderContacts();
+  else if (view === 'projects') renderProjects();
   else renderLogbook();
   root.classList.remove('has-3d', 'want-3d', 'card-open');
   root.classList.add('is-2d');
   root.classList.toggle('view-contacts', view === 'contacts');
+  root.classList.toggle('view-projects', view === 'projects');
   updateMenu(view);
-  if (focus) document.querySelector(view === 'contacts' ? '#contacts-title' : '.site-header h1').focus({ preventScroll: true });
+  const heading = { contacts: '#contacts-title', projects: '#projects-title' }[view] ?? '.site-header h1';
+  if (focus) document.querySelector(heading).focus({ preventScroll: true });
 }
 
 // Language: everything visible is rewritten in place; the 3D world keeps
@@ -319,9 +344,11 @@ onLangChange(() => {
   pilotPlay.setAttribute('aria-label', t(pilotState.paused ? 'pilot.play' : 'pilot.pause'));
   if (root.classList.contains('has-3d')) {
     if (docked === PORT) renderAboutCard(card);
+    else if (docked === PROJECTS) renderProjectsCard(card);
     else if (docked >= 0) renderCard(card, milestones[docked], docked);
     updateVoyage();
   } else if (root.classList.contains('view-contacts')) renderContacts();
+  else if (root.classList.contains('view-projects')) renderProjects();
   else if (root.classList.contains('is-2d')) renderLogbook();
 });
 updateLabels();
@@ -335,14 +362,19 @@ function langTargets() {
   const intro = document.querySelector('.intro-open #intro');
   if (intro) return [...intro.querySelectorAll('.intro-title, .intro-subtitle, .intro-start, .intro-keys, .intro-skip')];
   if (root.classList.contains('has-3d')) return [...card.children, voyageText];
-  return [...document.querySelectorAll(root.classList.contains('view-contacts') ? '.contacts' : '.site-header, .logbook')];
+  const page = root.classList.contains('view-contacts')
+    ? '.contacts'
+    : root.classList.contains('view-projects')
+      ? '.projects'
+      : '.site-header, .logbook';
+  return [...document.querySelectorAll(page)];
 }
 
 async function switchLang(next) {
   if (reducedMotion) return setLang(next);
   if (langBusy) return;
   langBusy = true;
-  const quiet = [...document.querySelectorAll('.mode-menu .mode-btn, .island-label > span')];
+  const quiet = [...document.querySelectorAll('.mode-menu .mode-btn, .sub-menu .mode-btn, .island-label > span')];
   const out = [
     ...langTargets().map((el) =>
       el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' })
@@ -402,7 +434,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   const button = event.target.closest('[data-mode]');
-  if (!button || button.getAttribute('aria-pressed') === 'true') return;
+  if (!button || button.dataset.mode === currentView) return;
   if (button.dataset.mode === '3d') enter3D();
   else enterPage(button.dataset.mode);
 });
@@ -425,7 +457,8 @@ if (canUse3D && root.classList.contains('want-3d')) {
 } else {
   let saved = '2d';
   try {
-    saved = sessionStorage.getItem(MODE_KEY) === 'contacts' ? 'contacts' : '2d';
+    saved = sessionStorage.getItem(MODE_KEY);
+    if (saved !== 'contacts' && saved !== 'projects') saved = '2d';
   } catch {}
   showPage(saved);
 }

@@ -251,12 +251,190 @@ h2 {
 .has-3d .site-header,
 .has-3d .logbook,
 .has-3d .contacts,
+.has-3d .projects,
 :root:not(.has-3d) .world,
 :root:not(.view-contacts) .contacts,
+:root:not(.view-projects) .projects,
 .view-contacts .site-header,
-.view-contacts .logbook {
+.view-contacts .logbook,
+.view-projects .site-header,
+.view-projects .logbook {
   display: none;
 }
+
+/* 2D reading: a second, smaller row under the top menu, to switch between
+   the journey and the projects. It drops in when the 2D page opens. */
+.sub-menu {
+  position: fixed;
+  top: calc(1.25rem + 52px);
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #1d1d1f;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.15);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -10px);
+  transition: opacity 0.35s var(--ease), transform 0.45s var(--ease), visibility 0.45s;
+}
+
+.sub-menu .mode-btn {
+  min-height: 32px;
+  padding: 0.3rem 0.95rem;
+  font-size: 0.8rem;
+}
+
+.is-2d:not(.view-contacts) .sub-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* Room for that row above the page titles. */
+.is-2d:not(.view-contacts) .site-header,
+.projects-header {
+  padding-top: 7.75rem;
+}
+
+@media (max-width: 800px) {
+  .sub-menu {
+    top: calc(0.75rem + 52px);
+  }
+
+  .is-2d:not(.view-contacts) .site-header,
+  .projects-header {
+    padding-top: 7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sub-menu {
+    transition: none;
+  }
+}
+
+/* Projects page ------------------------------------------------------ */
+.projects {
+  width: min(720px, 100% - 2.5rem);
+  margin: 0 auto;
+  padding-bottom: 5rem;
+}
+
+.projects-header {
+  padding-bottom: 2.5rem;
+  border-bottom: 1px solid #e5e5ea;
+}
+
+.projects-header .eyebrow {
+  color: var(--cat-project);
+}
+
+.projects-header h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.projects-header h1:focus {
+  outline: none;
+}
+
+.project-list {
+  list-style: none;
+  margin: 2.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.project {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.project-image {
+  aspect-ratio: 16 / 10;
+  background: #e5e5ea;
+}
+
+.project-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-body {
+  padding: 1.75rem 2rem 2rem;
+}
+
+.project-meta,
+.card-project-meta {
+  display: flex;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.project-kind {
+  font-weight: 600;
+  color: var(--cat-project);
+}
+
+.project h2 {
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.5rem, 4vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.project-text {
+  margin: 0.9rem 0 0;
+  max-width: 36rem;
+}
+
+.project .tags li {
+  background: var(--surface);
+}
+
+.project--more {
+  padding: 1.25rem 2rem;
+  background: transparent;
+  border: 1.5px dashed #d2d2d7;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.project--more p {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .project-body {
+    padding: 1.4rem 1.4rem 1.6rem;
+  }
+
+  .project--more {
+    padding: 1.1rem 1.4rem;
+  }
+}
+
+.view-projects .projects-header > *,
+.view-projects .project {
+  animation: rise-in 0.7s var(--ease) both;
+}
+
+.view-projects .projects-header > :nth-child(2) { animation-delay: 0.06s; }
+.view-projects .projects-header > :nth-child(3) { animation-delay: 0.12s; }
+.view-projects .project { animation-delay: calc(0.2s + var(--i) * 0.08s); }
 
 /* Contacts page ------------------------------------------------------ */
 .contacts {
@@ -790,6 +968,66 @@ h2 {
   text-decoration: underline;
 }
 
+/* The shipyard's card: each project in short, and a way to the page. */
+.card-projects {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.card-projects li + li {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(0 0 0 / 0.08);
+}
+
+.card-projects h3 {
+  margin: 0.2rem 0 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.card-projects p {
+  margin: 0.3rem 0 0;
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+
+.card-projects .card-project-meta {
+  margin: 0;
+}
+
+.card-projects .links {
+  margin-top: 0.5rem;
+}
+
+.card-action {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cat-project);
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), filter 0.2s var(--ease);
+}
+
+.card-action::after {
+  content: ' →';
+  white-space: pre;
+}
+
+.card-action:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
 /* "Sobre mim" in the harbour card. */
 .card-about {
   margin: 1rem 0 0;
@@ -1127,7 +1365,9 @@ h2 {
 .lang-swapped .about,
 .lang-swapped .entry,
 .lang-swapped .contacts-header > *,
-.lang-swapped .contact {
+.lang-swapped .contact,
+.lang-swapped .projects-header > *,
+.lang-swapped .project {
   animation: none;
 }
 
@@ -1704,6 +1944,7 @@ h2 {
 }
 
 .night.is-2d .mode-menu,
+.night.is-2d .sub-menu,
 .night.is-2d .lang-menu,
 .night.is-2d .theme-menu {
   background: #1d2a44;
@@ -1812,4 +2053,24 @@ h2 {
   .show-pilot-hint .pilot-hint {
     animation: none;
   }
+}
+
+.night .projects-header {
+  border-bottom-color: #22304a;
+}
+
+.night .project--more {
+  border-color: #2b3a57;
+}
+
+.night .project-image {
+  background: #1d2a44;
+}
+
+.night .card-projects li + li {
+  border-top-color: rgb(255 255 255 / 0.1);
+}
+
+.night {
+  --cat-project: #6f8ff0;
 }

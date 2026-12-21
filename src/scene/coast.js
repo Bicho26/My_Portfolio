@@ -117,8 +117,8 @@ function batch() {
 
 // The exact shoreline silhouette is reused for the surf distance field.
 function beach(b, rand, site, shores) {
-  const { x, z, radius, port, index } = site;
-  const n = port ? 27 : 21,
+  const { x, z, radius, port, index, yard } = site;
+  const n = port ? 27 : yard ? 33 : 21,
     ring = [];
   const phase = rand() * TAU;
   for (let i = 0; i < n; i++) {
@@ -146,6 +146,7 @@ function beach(b, rand, site, shores) {
   for (let i = 0; i < 14; i++) {
     const a = start + rand() * 1.85 + (i > 10 ? 2.95 : 0);
     if (port && Math.cos(a) > 0.76) continue;
+    if (yard && Math.sin(a) > 0.45) continue; // keep the slipway's shore clear
     const s = radius * (0.045 + rand() * 0.11),
       d = radius * (0.86 + rand() * 0.28);
     const px = Math.cos(a) * d,
@@ -158,7 +159,7 @@ function beach(b, rand, site, shores) {
       s = 0.023 + rand() * 0.047;
     b.blob(i % 3 ? '#e5aa66' : cream, p[0] * 0.89, 0.24, p[1] * 0.89, s, 0.04, s * 0.8, i);
   }
-  if (port || index !== undefined) return;
+  if (port || yard || index !== undefined) return;
   const r = radius;
   b.blob('#aed151', -0.08, 0.22, 0, r * 0.88, 0.45, r * 0.77, phase, true);
   b.blob('#74b442', -0.12, 0.33, -0.1, r * 0.67, r * 0.5, r * 0.62, phase, true);
@@ -533,6 +534,149 @@ function fort(b) {
   }
 }
 
+// The shipyard: the big island in the south, where the projects are built.
+// Two sheds and an office around a paved yard, a hull taking shape on the
+// slipway under a gantry crane, timber and crates ready for the next one.
+// All of it is one merged mesh, like every other island.
+function shipyard(b, rand, site) {
+  const { color } = site;
+  b.drum('#d69347', 0, 0.391, -0.1, 4.95, 5.2, 0.185, 24);
+  b.drum('#a4c93d', 0, 0.482, -0.1, 4.75, 4.9, 0.087, 24);
+  const ground = 0.53;
+  // A green rise in the north, behind the sheds (never between the camera
+  // and the moored boat).
+  b.blob('#74b442', -0.6, 0.62, -3.05, 3.9, 1.5, 1.9, 0.2, true);
+  b.blob('#aed151', 2.1, 0.58, -3.05, 2.5, 1.05, 1.5, 0.6, true);
+  b.blob('#46953f', -2.9, 0.6, -2.6, 1.6, 1.1, 1.3, 1.1, true);
+  for (const [cx, cz, h] of [
+    [-3.4, -2.9, 1.7],
+    [-1.3, -3.7, 2.1],
+    [0.6, -3.4, 1.55],
+    [2.9, -2.9, 1.8]
+  ])
+    cypress(b, cx, 0.9, cz, h);
+
+  // Paved yard, the sheds and the office.
+  b.box('#e7cf9f', -0.3, ground + 0.02, 2.0, 6.4, 0.05, 3.1);
+  b.box('#d9bb88', -0.3, ground + 0.005, 2.0, 6.55, 0.03, 3.25);
+  house(b, -2.35, ground, -0.75, 2.3, 1.55, 1.7, blue);
+  house(b, 1.15, ground, -1.15, 1.95, 1.3, 1.5, '#009b9a', '#e96137', true);
+  house(b, 3.45, ground, 0.55, 1.05, 0.9, 0.95, '#f0892d', '#d54b27');
+
+  // The slipway runs from the yard down into the sea, with two rails.
+  const sx = -0.6,
+    top = 2.4,
+    foot = 7.6;
+  const slope = (zz) => ground + 0.03 - ((zz - top) / (foot - top)) * 0.85;
+  const run = foot - top;
+  b.box('#b9a58a', sx, (slope(top) + slope(foot)) / 2, (top + foot) / 2, 1.6, 0.12, Math.hypot(run, 0.85), Math.atan2(0.85, run));
+  for (const side of [-1, 1])
+    b.beam(ink, [sx + side * 0.45, slope(top) + 0.08, top], [sx + side * 0.45, slope(foot) + 0.08, foot], 0.035);
+
+  // A hull taking shape: keel, ribs and gunwales, on wooden cradles.
+  const bow = 3.0,
+    stern = 6.3,
+    ribs = 8;
+  const keel = (zz) => slope(zz) + 0.38;
+  for (const zz of [3.4, 4.6, 5.8]) b.box(wood, sx, slope(zz) + 0.17, zz, 0.62, 0.26, 0.2, Math.atan2(0.85, run));
+  b.beam(darkWood, [sx, keel(bow), bow], [sx, keel(stern), stern], 0.06);
+  b.beam(darkWood, [sx, keel(bow), bow], [sx, keel(bow) + 1.05, bow - 0.35], 0.055);
+  const tops = { '-1': [], 1: [] };
+  for (let k = 0; k < ribs; k++) {
+    const zz = bow + 0.35 + (k * (stern - bow - 0.45)) / (ribs - 1);
+    const w = 0.2 + 0.62 * Math.sin((Math.PI * (k + 1)) / (ribs + 0.6));
+    const y0 = keel(zz);
+    for (const side of [-1, 1]) {
+      const low = [sx + side * w * 0.55, y0 + 0.12, zz],
+        mid = [sx + side * w * 0.92, y0 + 0.45, zz],
+        high = [sx + side * w, y0 + 0.9, zz];
+      b.beam('#c27e43', [sx, y0, zz], low, 0.03);
+      b.beam('#c27e43', low, mid, 0.03);
+      b.beam('#c27e43', mid, high, 0.03);
+      tops[side].push(high);
+    }
+  }
+  for (const side of [-1, 1]) {
+    const line = [[sx, keel(bow) + 1.05, bow - 0.35], ...tops[side]];
+    for (let i = 1; i < line.length; i++) b.beam('#e29c5c', line[i - 1], line[i], 0.04);
+  }
+  // The first planks along the bottom.
+  for (let k = 1; k < ribs; k++) {
+    const a = tops[-1][k - 1][2],
+      c = tops[-1][k][2];
+    for (const side of [-1, 1]) {
+      const wa = 0.2 + 0.62 * Math.sin((Math.PI * k) / (ribs + 0.6)),
+        wc = 0.2 + 0.62 * Math.sin((Math.PI * (k + 1)) / (ribs + 0.6));
+      b.face(
+        '#d99154',
+        [sx, keel(a) + 0.02, a],
+        [sx + side * wa * 0.6, keel(a) + 0.16, a],
+        [sx + side * wc * 0.6, keel(c) + 0.16, c],
+        [sx, keel(c) + 0.02, c]
+      );
+    }
+  }
+
+  // Gantry crane straddling the slipway.
+  const yellow = '#ffbf27',
+    cz = 4.3,
+    span = 1.35,
+    height = 3.25;
+  for (const side of [-1, 1]) {
+    const lx = sx + side * span;
+    b.box('#7b6a58', lx, slope(cz) + 0.06, cz, 0.36, 0.12, 0.9);
+    for (const dz of [-0.32, 0.32]) b.beam(yellow, [lx, slope(cz) + 0.1, cz + dz], [lx, height, cz], 0.06);
+    b.beam(ink, [lx, slope(cz) + 0.9, cz - 0.2], [lx, height - 0.6, cz + 0.12], 0.02);
+  }
+  b.box(yellow, sx, height + 0.08, cz, span * 2 + 0.5, 0.2, 0.26);
+  b.box(ink, sx + 0.35, height - 0.07, cz, 0.36, 0.14, 0.34);
+  b.beam(ink, [sx + 0.35, height - 0.12, cz], [sx + 0.35, 2.05, cz], 0.012);
+  b.box(red, sx + 0.35, 2.02, cz, 0.12, 0.08, 0.12);
+  b.box(cream, sx + 0.35, 1.92, cz, 1.3, 0.05, 0.16);
+
+  // Timber, crates and barrels for the next projects.
+  for (let i = 0; i < 6; i++) {
+    const row = i < 3 ? 0 : 1,
+      col = i % 3;
+    b.box(i % 2 ? '#e29c5c' : '#f4be74', 2.05 + col * 0.24 - row * 0.12, ground + 0.12 + row * 0.2, 2.25, 0.2, 0.18, 1.7);
+  }
+  for (const [cx, cy, cz2, r] of [
+    [-3.2, 0, 1.5, 0.44],
+    [-2.7, 0, 1.8, 0.34],
+    [-3.1, 0.44, 1.55, 0.3],
+    [3.2, 0, 1.75, 0.38]
+  ]) {
+    const y = ground + cy;
+    b.box('#c77739', cx, y + r / 2, cz2, r, r, r);
+    for (const dx of [-0.35, 0.35]) b.box(wood, cx + r * dx, y + r / 2, cz2, r * 0.103, r + 0.02, r + 0.026);
+  }
+  for (const [cx, cz2, c] of [
+    [-1.9, 2.95, red],
+    [-1.62, 3.12, blue],
+    [-1.85, 3.3, red],
+    [1.25, 3.25, blue]
+  ]) {
+    b.drum(c, cx, ground + 0.2, cz2, 0.13, 0.13, 0.4, 9);
+    b.drum(cream, cx, ground + 0.41, cz2, 0.135, 0.135, 0.03, 9);
+  }
+
+  // Palms and greenery around the edge.
+  palm(b, rand, -4.25, 0.5, 1.2, 1.85, -1);
+  palm(b, rand, 4.3, 0.5, -1.35, 1.7, 1);
+  palm(b, rand, 3.9, 0.45, 2.9, 1.45, 1);
+  for (let i = 0; i < 24; i++) {
+    const a = -0.15 + (i * TAU) / 24;
+    if (Math.sin(a) > 0.55) continue; // not in front of the slipway
+    shrub(b, rand, 4.55 * Math.cos(a), 0.44, 4.5 * Math.sin(a), 0.24 + rand() * 0.3, i % 4 === 0);
+  }
+
+  // The projects' pennant beside the landing.
+  b.drum(wood, 1.7, ground + 1.1, 3.9, 0.03, 0.05, 2.2, 7);
+  b.blob('#ffbd32', 1.7, ground + 2.22, 3.9, 0.07, 0.08, 0.07);
+  b.face(color, [1.71, ground + 2.15, 3.9], [1.71, ground + 1.65, 3.9], [2.25, ground + 1.6, 4.02], [2.25, ground + 2.09, 4.02]);
+  b.face(color, [2.25, ground + 2.09, 4.02], [2.25, ground + 1.6, 4.02], [2.7, ground + 1.86, 3.94]);
+}
+
 const landmarks = {
   'secondary-school': clockSchool,
   'repair-shop': workshop,
@@ -634,6 +778,7 @@ export function createCoast(islands, reefs) {
     beach(b, rand, site, shores);
     if (site.port) portTown(b, rand);
     if (site.index !== undefined) chapter(b, rand, site);
+    if (site.yard) shipyard(b, rand, site);
     if (site.id === 'junctionx') {
       const rotor = sails().finish(material, site.x, site.z + 0.682);
       rotor.position.y = 2.51;
