@@ -99,16 +99,16 @@ export const milestones = [
       en: "Currently in my first year of Computer Science and Engineering at IST, in Lisbon. I'm learning to think like an engineer, one line of code at a time, combining the academic foundations with challenges outside the classroom that put me to the test."
     },
     description: {
-      pt: 'Atualmente no 1.º ano da Licenciatura em Engenharia Informática e de Computadores (LEIC) no Instituto Superior Técnico, em Lisboa. Estou a construir bases sólidas em programação, raciocínio algorítmico e pensamento estruturado, aproveitando ao mesmo tempo iniciativas extracurriculares, equipas estudantis e competições práticas para aplicar a tecnologia na resolução de problemas reais.',
-      en: "Currently in my first year of the BSc in Computer Science and Engineering (LEIC) at Instituto Superior Técnico, in Lisbon. I'm building solid foundations in programming, algorithmic reasoning and structured thinking, while making the most of extracurricular initiatives, student teams and hands-on competitions to apply technology to real problems."
+      pt: 'Atualmente no 1.º ano da Licenciatura em Engenharia Informática e de Computadores (LEIC) no Instituto Superior Técnico, em Lisboa. Estou a construir bases sólidas em programação, raciocínio algorítmico e pensamento estruturado, aproveitando ao mesmo tempo iniciativas extracurriculares, equipas estudantis e competições práticas para aplicar a tecnologia na resolução de problemas reais. Entrei com média de 18,2 valores e 18,9 valores no Exame Nacional de Matemática (1.ª fase, 2026).',
+      en: "Currently in my first year of the BSc in Computer Science and Engineering (LEIC) at Instituto Superior Técnico, in Lisbon. I'm building solid foundations in programming, algorithmic reasoning and structured thinking, while making the most of extracurricular initiatives, student teams and hands-on competitions to apply technology to real problems. I was admitted with an average of 18.2 out of 20, and scored 18.9 out of 20 in the National Mathematics Exam (first round, 2026)."
     },
     tags3d: {
-      pt: ['LEIC · 1.º ano', 'Engenharia & lógica'],
-      en: ['LEIC · 1st year', 'Engineering & logic']
+      pt: ['LEIC · 1.º ano', 'Média de entrada 18,2', 'Exame de Matemática 18,9'],
+      en: ['LEIC · 1st year', 'Admission average 18.2/20', 'Maths exam 18.9/20']
     },
     tags: {
-      pt: ['LEIC · 1.º ano', 'Resolução de problemas', 'Inovação digital'],
-      en: ['LEIC · 1st year', 'Problem solving', 'Digital innovation']
+      pt: ['LEIC · 1.º ano', 'Média de entrada 18,2', 'Exame Nacional de Matemática 18,9', 'Resolução de problemas'],
+      en: ['LEIC · 1st year', 'Admission average 18.2/20', 'National Maths exam 18.9/20', 'Problem solving']
     },
     logos: [{ src: 'logos/ist.webp', name: 'Instituto Superior Técnico' }],
     links: [{ label: 'tecnico.ulisboa.pt', url: { pt: 'https://tecnico.ulisboa.pt/pt/', en: 'https://tecnico.ulisboa.pt/en/' } }],
