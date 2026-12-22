@@ -11,7 +11,7 @@ The idea of telling a story through a small interactive world is inspired by [Br
 ## Features
 
 ### Welcome screen
-- Who I am in a few lines: Computer Science at Técnico, offensive security with Security Team Técnico, my first CTF and QuantumTrace, with three strengths drawn from that journey and my portrait.
+- Who I am in a few lines: Computer Science at Técnico, offensive security with Security Team Técnico, my first CTF and QuantumTrace, beside my portrait.
 - Two ways in: **explore the 3D voyage** or the **quick 2D reading**. Choosing 2D shows it at once and drops the 3D world that was loading behind.
 - Shown once per visit. Enter or Escape opens the 3D voyage. Without WebGL (or with data saver) only the 2D reading is offered.
 - The language (PT/EN) and night mode buttons already work here.
