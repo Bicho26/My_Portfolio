@@ -57,6 +57,8 @@ export const strings = {
     'pilot.play': 'Continuar viagem',
     'pilot.hint': 'Carrega aqui para navegar com o piloto automático.',
     'about.age': 'Idade',
+    'about.tagline': 'Estudante de Engenharia Informática e de Computadores no Técnico, em Lisboa.',
+    'about.photo': (name) => `Fotografia de ${name}`,
     'about.ageValue': (n) => `${n} anos`,
     'logo.alt': (name) => `Logótipo: ${name}`
   },
@@ -112,6 +114,8 @@ export const strings = {
     'pilot.play': 'Resume voyage',
     'pilot.hint': 'Press here to sail on autopilot.',
     'about.age': 'Age',
+    'about.tagline': 'Computer Science and Engineering student at Técnico, in Lisbon.',
+    'about.photo': (name) => `Photo of ${name}`,
     'about.ageValue': (n) => `${n} years old`,
     'logo.alt': (name) => `Logo: ${name}`
   }

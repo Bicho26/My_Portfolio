@@ -1,23 +1,7 @@
 import { projects } from './data/projects.js';
-import { linkList, tagList } from './card.js';
+import { linkList, tagList, widePicture } from './card.js';
 import { t, L } from './i18n.js';
 
-// Optional project picture: lazy, async-decoded, and with a fixed aspect
-// ratio so nothing jumps while it loads.
-function picture(project) {
-  if (!project.image) return null;
-  const frame = document.createElement('div');
-  frame.className = 'project-image';
-  const img = document.createElement('img');
-  img.src = `${import.meta.env.BASE_URL}${project.image}`;
-  img.alt = L(project.imageAlt) || '';
-  img.width = 1200;
-  img.height = 750;
-  img.loading = 'lazy';
-  img.decoding = 'async';
-  frame.append(img);
-  return frame;
-}
 
 function meta(project, className) {
   const line = document.createElement('p');
@@ -52,7 +36,7 @@ export function renderProjects() {
     const links = linkList(project.links);
     if (links) body.append(links);
 
-    const image = picture(project);
+    const image = widePicture(project.image, L(project.imageAlt), '(max-width: 760px) 100vw, 720px', 'project-image');
     if (image) item.append(image);
     item.append(body);
     list.append(item);
@@ -91,6 +75,8 @@ export function renderProjectsCard(card) {
     name.textContent = L(project.title);
     const summary = document.createElement('p');
     summary.textContent = L(project.summary ?? project.description);
+    const image = widePicture(project.image, L(project.imageAlt), '(max-width: 800px) 92vw, 340px', 'card-project-image');
+    if (image) item.append(image);
     item.append(meta(project, 'card-project-meta'), name, summary);
     const links = linkList(project.links);
     if (links) item.append(links);

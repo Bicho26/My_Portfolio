@@ -72,7 +72,8 @@ Every push to `main` builds the site and deploys it to GitHub Pages (`.github/wo
 ## Editing the content
 
 - **Timeline:** [`src/data/milestones.js`](src/data/milestones.js). Each chapter has a short text for the 3D card (`summary`, `tags3d`) and a longer one for the 2D logbook (`description`, `tags`), all as `{ pt, en }`. `progress` (from 0 to 1) places its island along the route. Logos go in `public/logos/`.
-- **About me:** the `about` array at the end of the same file.
+- **About me:** the `about` array at the end of the same file. The portrait is `profile.photo` (square WebP in `public/photos/`, 192 and 384 px).
+- **Chapter photos:** an optional `photo` on a chapter (`{ small, large }`, 16:10 WebP at 640 and 1200 px) shows in the 2D logbook. Pictures load only when they come into view.
 - **Projects:** [`src/data/projects.js`](src/data/projects.js). Newest first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB).
 - **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry.
 - **Interface texts:** [`src/i18n.js`](src/i18n.js), in Portuguese and English.

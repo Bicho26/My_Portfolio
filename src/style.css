@@ -219,13 +219,76 @@ h2 {
 
 /* Closing block of the logbook: languages, how I work, beyond code. */
 .about {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 1.75rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.75rem;
   margin: 2.25rem 0 0.5rem;
   padding: 2rem;
   border-radius: var(--radius);
   background: var(--surface-muted);
+}
+
+.about-items {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 1.75rem 2rem;
+  margin: 0;
+}
+
+/* My portrait: round, with a thin ring in the page's colours. */
+.about-photo {
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e5e5ea;
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--cat-education);
+}
+
+.about-intro {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.about-intro p {
+  margin: 0;
+  max-width: 24rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.about-intro strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.project-meta,
+.card-project-meta {
+  flex-wrap: wrap;
+}
+
+.project-meta time,
+.card-project-meta time {
+  white-space: nowrap;
+}
+
+.card-about-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (max-width: 600px) {
+  .world .card-about-head .about-photo {
+    width: 52px;
+    height: 52px;
+  }
 }
 
 .about dt {
@@ -966,6 +1029,32 @@ h2 {
 
 .links a:hover {
   text-decoration: underline;
+}
+
+/* Pictures in the logbook and on the shipyard's card: 16:10, rounded. */
+.entry-photo,
+.card-project-image {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--surface-muted);
+}
+
+.entry-photo {
+  max-width: 36rem;
+  margin-top: 1.1rem;
+}
+
+.card-project-image {
+  margin-bottom: 0.75rem;
+}
+
+.entry-photo img,
+.card-project-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* The shipyard's card: each project in short, and a way to the page. */

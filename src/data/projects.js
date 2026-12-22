@@ -7,9 +7,9 @@
 // - `date`, `kind` (a short label such as "Web" or "Hackathon"), as { pt, en };
 // - `tags`: a list in each language;
 // - `links`: { label, url } (`url` can be { pt, en });
-// - `image` (optional): a picture in public/projects/, ideally a WebP about
-//   1200 × 750 px and under 120 KB, with `imageAlt` describing it. Pictures
-//   are loaded only when they scroll into view.
+// - `image` (optional): a 16:10 picture in public/projects/, as WebP in two
+//   widths, { small: 640 px, large: 1200 px }, with `imageAlt` describing
+//   it. Pictures are loaded only when they come into view.
 //
 // Newest first.
 export const projects = [
@@ -50,6 +50,11 @@ export const projects = [
     tags: {
       pt: ['Python', 'Criptografia pós-quântica', 'Streamlit', 'Docker', 'Análise de código'],
       en: ['Python', 'Post-quantum cryptography', 'Streamlit', 'Docker', 'Code scanning']
+    },
+    image: { small: 'projects/quantumtrace-640.webp', large: 'projects/quantumtrace-1200.webp' },
+    imageAlt: {
+      pt: 'A equipa mdm tagus a apresentar o QuantumTrace no JunctionX Lisbon 26.',
+      en: 'Team mdm tagus presenting QuantumTrace at JunctionX Lisbon 26.'
     },
     links: [{ label: 'GitHub', url: 'https://github.com/MDM-Tagus/MDM_Quantum_Trace' }]
   }

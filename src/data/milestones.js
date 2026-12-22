@@ -137,6 +137,12 @@ export const milestones = [
       en: ['Hackathon', 'mdm tagus', 'IST team', 'Delivering under pressure']
     },
     logos: [{ src: 'logos/junctionx.webp', name: 'JunctionX Lisbon' }],
+    // A 16:10 picture for the 2D logbook, { small: 640 px, large: 1200 px }.
+    photo: { small: 'photos/junctionx-640.webp', large: 'photos/junctionx-1200.webp' },
+    photoAlt: {
+      pt: 'Dezenas de participantes a programar ao ar livre no JunctionX Lisbon 26.',
+      en: 'Dozens of participants coding outdoors at JunctionX Lisbon 26.'
+    },
     links: [{ label: 'lisbon.hackjunction.com', url: 'https://lisbon.hackjunction.com/' }],
     progress: 0.8
   },
@@ -191,7 +197,11 @@ export const categoryOf = (milestone) =>
 // Age is calculated from `birthDate` (YYYY-MM-DD), so it stays correct every
 // year. Leave it empty to hide the age.
 export const profile = {
-  birthDate: '' // CONFIRMAR, e.g. '2008-03-15'
+  birthDate: '', // CONFIRMAR, e.g. '2008-03-15'
+  // A square portrait in public/photos/, in two sizes (the larger one for
+  // sharp screens). WebP, a few KB each. Leave `photo` empty to hide it.
+  photo: { small: 'photos/goncalo-192.webp', large: 'photos/goncalo-384.webp' },
+  name: 'Gonçalo'
 };
 
 export function ageFrom(birthDate, today = new Date()) {
