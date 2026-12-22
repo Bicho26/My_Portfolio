@@ -219,13 +219,76 @@ h2 {
 
 /* Closing block of the logbook: languages, how I work, beyond code. */
 .about {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 1.75rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.75rem;
   margin: 2.25rem 0 0.5rem;
   padding: 2rem;
   border-radius: var(--radius);
   background: var(--surface-muted);
+}
+
+.about-items {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 1.75rem 2rem;
+  margin: 0;
+}
+
+/* My portrait: round, with a thin ring in the page's colours. */
+.about-photo {
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e5e5ea;
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--cat-education);
+}
+
+.about-intro {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.about-intro p {
+  margin: 0;
+  max-width: 24rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.about-intro strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.project-meta,
+.card-project-meta {
+  flex-wrap: wrap;
+}
+
+.project-meta time,
+.card-project-meta time {
+  white-space: nowrap;
+}
+
+.card-about-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (max-width: 600px) {
+  .world .card-about-head .about-photo {
+    width: 52px;
+    height: 52px;
+  }
 }
 
 .about dt {
@@ -251,12 +314,190 @@ h2 {
 .has-3d .site-header,
 .has-3d .logbook,
 .has-3d .contacts,
+.has-3d .projects,
 :root:not(.has-3d) .world,
 :root:not(.view-contacts) .contacts,
+:root:not(.view-projects) .projects,
 .view-contacts .site-header,
-.view-contacts .logbook {
+.view-contacts .logbook,
+.view-projects .site-header,
+.view-projects .logbook {
   display: none;
 }
+
+/* 2D reading: a second, smaller row under the top menu, to switch between
+   the journey and the projects. It drops in when the 2D page opens. */
+.sub-menu {
+  position: fixed;
+  top: calc(1.25rem + 52px);
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #1d1d1f;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.15);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -10px);
+  transition: opacity 0.35s var(--ease), transform 0.45s var(--ease), visibility 0.45s;
+}
+
+.sub-menu .mode-btn {
+  min-height: 32px;
+  padding: 0.3rem 0.95rem;
+  font-size: 0.8rem;
+}
+
+.is-2d:not(.view-contacts) .sub-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* Room for that row above the page titles. */
+.is-2d:not(.view-contacts) .site-header,
+.projects-header {
+  padding-top: 7.75rem;
+}
+
+@media (max-width: 800px) {
+  .sub-menu {
+    top: calc(0.75rem + 52px);
+  }
+
+  .is-2d:not(.view-contacts) .site-header,
+  .projects-header {
+    padding-top: 7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sub-menu {
+    transition: none;
+  }
+}
+
+/* Projects page ------------------------------------------------------ */
+.projects {
+  width: min(720px, 100% - 2.5rem);
+  margin: 0 auto;
+  padding-bottom: 5rem;
+}
+
+.projects-header {
+  padding-bottom: 2.5rem;
+  border-bottom: 1px solid #e5e5ea;
+}
+
+.projects-header .eyebrow {
+  color: var(--cat-project);
+}
+
+.projects-header h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.projects-header h1:focus {
+  outline: none;
+}
+
+.project-list {
+  list-style: none;
+  margin: 2.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.project {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.project-image {
+  aspect-ratio: 16 / 10;
+  background: #e5e5ea;
+}
+
+.project-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-body {
+  padding: 1.75rem 2rem 2rem;
+}
+
+.project-meta,
+.card-project-meta {
+  display: flex;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.project-kind {
+  font-weight: 600;
+  color: var(--cat-project);
+}
+
+.project h2 {
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.5rem, 4vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.project-text {
+  margin: 0.9rem 0 0;
+  max-width: 36rem;
+}
+
+.project .tags li {
+  background: var(--surface);
+}
+
+.project--more {
+  padding: 1.25rem 2rem;
+  background: transparent;
+  border: 1.5px dashed #d2d2d7;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.project--more p {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .project-body {
+    padding: 1.4rem 1.4rem 1.6rem;
+  }
+
+  .project--more {
+    padding: 1.1rem 1.4rem;
+  }
+}
+
+.view-projects .projects-header > *,
+.view-projects .project {
+  animation: rise-in 0.7s var(--ease) both;
+}
+
+.view-projects .projects-header > :nth-child(2) { animation-delay: 0.06s; }
+.view-projects .projects-header > :nth-child(3) { animation-delay: 0.12s; }
+.view-projects .project { animation-delay: calc(0.2s + var(--i) * 0.08s); }
 
 /* Contacts page ------------------------------------------------------ */
 .contacts {
@@ -266,7 +507,7 @@ h2 {
 }
 
 .contacts-header {
-  padding: 5.5rem 0 2.5rem;
+  padding: 5.5rem 0 2rem;
 }
 
 .contacts-header h1 {
@@ -279,6 +520,78 @@ h2 {
 
 .contacts-header h1:focus {
   outline: none;
+}
+
+.contacts-header .lead {
+  max-width: 34rem;
+}
+
+/* The title over a wide photo: a low banner, the text on the cliff on the
+   left, and a soft shade under it so it reads in any light. Without a
+   photo, the title is plain as on the other pages. */
+.contacts-hero.has-photo {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 12 / 5;
+  margin-bottom: 1.4rem;
+  padding: 1.75rem 2rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #b9a17c;
+  color: #fff;
+}
+
+.contacts-hero > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.contacts-hero.has-photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgb(12 20 34 / 0.62) 0%, rgb(12 20 34 / 0.34) 38%, rgb(12 20 34 / 0) 62%),
+    linear-gradient(0deg, rgb(12 20 34 / 0.35) 0%, rgb(12 20 34 / 0) 55%);
+}
+
+.contacts-hero-text {
+  position: relative;
+  z-index: 2;
+}
+
+.has-photo .contacts-hero-text {
+  max-width: 55%;
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.35);
+}
+
+.has-photo .eyebrow {
+  color: #bff3e8;
+}
+
+.has-photo h1 {
+  color: #fff;
+}
+
+/* Phones: a little taller, cropped around me on the right, and the title
+   on two lines so it stays on the cliff. */
+@media (max-width: 600px) {
+  .contacts-hero.has-photo {
+    aspect-ratio: 16 / 11;
+    padding: 1.1rem 1.2rem;
+  }
+
+  .has-photo .contacts-hero-text {
+    max-width: 48%;
+  }
+
+  .has-photo h1 {
+    font-size: 2.1rem;
+  }
 }
 
 .contact-list {
@@ -329,12 +642,31 @@ h2 {
 
 .contact--email .contact-icon { background: var(--cat-education); }
 .contact--linkedin .contact-icon { background: var(--cat-project); }
-.contact--cv .contact-icon { background: var(--cat-experience); }
+
+
+/* The CV gets a full row, right under the email. */
+.contact--cv {
+  grid-column: 1 / -1;
+}
+
+.contact--cv .contact-link:hover .contact-arrow {
+  transform: translateY(2px);
+}
 
 .contact .contact-icon--image {
   padding: 0.45rem;
   background: #fff;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.contact .contact-icon--svg {
+  color: #0b2545;
+}
+
+.contact-icon--svg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .contact-icon--image img {
@@ -411,6 +743,26 @@ h2 {
 
 .contact--email .contact-value {
   padding-right: 4.5rem;
+}
+
+/* Phones: the whole address fits, with "Copiar" in the card's top corner. */
+@media (max-width: 600px) {
+  .contact--email .contact-link {
+    padding-top: 1.6rem;
+  }
+
+  .contact--email .contact-value {
+    padding-right: 0;
+    font-size: 0.95rem;
+  }
+
+  .contact-copy {
+    top: 0.6rem;
+    right: 0.75rem;
+    transform: none;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.74rem;
+  }
 }
 
 /* Content rises in, as on the logbook. */
@@ -790,6 +1142,92 @@ h2 {
   text-decoration: underline;
 }
 
+/* Pictures in the logbook and on the shipyard's card: 16:10, rounded. */
+.entry-photo,
+.card-project-image {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--surface-muted);
+}
+
+.entry-photo {
+  max-width: 36rem;
+  margin-top: 1.1rem;
+}
+
+.card-project-image {
+  margin-bottom: 0.75rem;
+}
+
+.entry-photo img,
+.card-project-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The shipyard's card: each project in short, and a way to the page. */
+.card-projects {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.card-projects li + li {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(0 0 0 / 0.08);
+}
+
+.card-projects h3 {
+  margin: 0.2rem 0 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.card-projects p {
+  margin: 0.3rem 0 0;
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+
+.card-projects .card-project-meta {
+  margin: 0;
+}
+
+.card-projects .links {
+  margin-top: 0.5rem;
+}
+
+.card-action {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cat-project);
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), filter 0.2s var(--ease);
+}
+
+.card-action::after {
+  content: ' →';
+  white-space: pre;
+}
+
+.card-action:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
 /* "Sobre mim" in the harbour card. */
 .card-about {
   margin: 1rem 0 0;
@@ -820,23 +1258,23 @@ h2 {
 }
 
 /* ------------------------------------------------------------------
-   Welcome screen: a small boat on the sea, drawn line by line, then a
-   greeting that rises in word by word. Pure SVG + CSS: no images, no
-   fonts, no libraries.
+   Welcome screen: who I am in a few lines, then two ways in. Portrait on
+   the right with the little line-drawn boat below it. Plain HTML/CSS and
+   one 9 KB picture; every animation is opacity or transform, and all of
+   it has settled within a second.
    ------------------------------------------------------------------ */
 .intro {
   --ink: #0b2545;
+  --intro-accent: #1f9d8b;
   position: fixed;
   inset: 0;
   z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  background: #fff;
-  text-align: center;
-  cursor: pointer;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(60rem 40rem at 85% 10%, rgb(31 157 139 / 0.09), transparent 60%),
+    radial-gradient(50rem 36rem at 0% 100%, rgb(0 113 227 / 0.06), transparent 60%),
+    #fff;
   transition: opacity 0.8s var(--ease), visibility 0.8s;
 }
 
@@ -850,151 +1288,183 @@ h2 {
   transition: none;
 }
 
-.intro-drawing {
-  width: min(460px, 86vw);
-  height: auto;
-  overflow: visible;
+.intro-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3.5rem;
+  width: min(1080px, 100% - 3rem);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 6rem 0 3rem;
 }
 
-/* Every line draws itself, one after another. */
-.intro-drawing .d {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: intro-draw 0.9s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+.intro-content > * {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: intro-rise 0.7s var(--ease) forwards;
 }
 
-.intro-drawing .d-sea { animation-duration: 1.5s; animation-delay: 0.2s; stroke: #1f9d8b; }
-.intro-drawing .d-sea-2 { animation-delay: 0.55s; opacity: 0.5; }
-.intro-drawing .d-hull { animation-delay: 1s; }
-.intro-drawing .d-mast { animation-duration: 0.5s; animation-delay: 1.55s; }
-.intro-drawing .d-sail-main { animation-delay: 1.85s; }
-.intro-drawing .d-sail-jib { animation-delay: 2.1s; }
-.intro-drawing .d-flag { animation-duration: 0.4s; animation-delay: 2.55s; stroke: #e3572b; }
+.intro-content > :nth-child(1) { animation-delay: 0.05s; }
+.intro-content > :nth-child(2) { animation-delay: 0.12s; }
+.intro-content > :nth-child(3) { animation-delay: 0.22s; }
+.intro-content > :nth-child(4) { animation-delay: 0.32s; }
+.intro-content > :nth-child(5) { animation-delay: 0.42s; }
+.intro-content > :nth-child(6) { animation-delay: 0.52s; }
 
-/* The sails fill with a light tint once drawn. */
-.intro-drawing .d-sail {
-  fill: #1f9d8b;
-  fill-opacity: 0;
-  animation-name: intro-draw, intro-fill;
-  animation-duration: 0.9s, 0.8s;
-  animation-delay: 1.85s, 2.6s;
-}
-
-.intro-drawing .d-sail-jib {
-  animation-delay: 2.1s, 2.7s;
-}
-
-/* Then the boat starts to rock gently on the water. */
-.intro-boat {
-  transform-origin: 200px 165px;
-  transform-box: view-box;
-  animation: intro-rock 4s ease-in-out 3s infinite;
+.intro-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--intro-accent);
 }
 
 .intro-title {
-  margin: 1.5rem 0 0;
-  font-size: clamp(2rem, 6vw, 3.4rem);
+  margin: 0.8rem 0 0;
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
   font-weight: 700;
-  line-height: 1.08;
+  line-height: 1.05;
   letter-spacing: -0.035em;
   color: var(--ink);
-  text-wrap: balance;
 }
 
-.intro-word {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(0.4em);
-  animation: intro-rise 0.8s var(--ease) forwards;
+.intro-title > span {
+  display: block;
 }
 
-.intro-word:nth-child(1) { animation-delay: 2.7s; }
-.intro-word:nth-child(2) { animation-delay: 2.82s; }
-.intro-word:nth-child(3) { animation-delay: 2.94s; }
-.intro-word:nth-child(4) { animation-delay: 3.06s; }
-.intro-word:nth-child(5) { animation-delay: 3.18s; }
-.intro-word:nth-child(6) { animation-delay: 3.3s; }
-.intro-word:nth-child(7) { animation-delay: 3.42s; }
-.intro-word:nth-child(8) { animation-delay: 3.54s; }
-
-.intro-subtitle {
-  margin: 0.6rem 0 0;
-  font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+.intro-lead {
+  max-width: 34rem;
+  margin: 1.4rem 0 0;
+  font-size: 1.15rem;
+  line-height: 1.6;
   color: var(--text-secondary);
 }
 
-.intro-subtitle,
-.intro-start,
-.intro-keys {
-  opacity: 0;
-  transform: translateY(12px);
-  animation: intro-rise 0.9s var(--ease) forwards;
+/* Two ways in: the voyage (solid) and the quick reading (light). */
+.intro-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  max-width: 44rem;
+  margin-top: 2.5rem;
 }
 
-.intro-subtitle { animation-delay: 3.6s; }
-.intro-start { animation-delay: 3.85s; }
-.intro-keys { animation-delay: 4.05s; }
-
-/* "Zarpar": a solid navy button whose arrow sails forward on hover. */
-.intro-start {
-  display: inline-flex;
+.intro-choice {
+  display: flex;
   align-items: center;
-  gap: 0.6rem;
-  margin-top: 2rem;
-  padding: 0.85rem 1.2rem 0.85rem 1.5rem;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: #fff;
-  background: var(--ink);
+  gap: 0.85rem;
+  min-height: 4.75rem;
+  padding: 0.9rem 1rem 0.9rem 1.1rem;
   border: 0;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgb(11 37 69 / 0.25);
+  border-radius: 16px;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: background-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background-color 0.25s var(--ease);
 }
 
-.intro-start:hover {
+.intro-choice--3d {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 10px 28px rgb(11 37 69 / 0.28);
+}
+
+.intro-choice--2d {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px rgb(11 37 69 / 0.16);
+}
+
+.intro-choice:hover {
+  transform: translateY(-2px);
+}
+
+.intro-choice--3d:hover {
   background: #13365f;
-  box-shadow: 0 10px 30px rgb(11 37 69 / 0.32);
+  box-shadow: 0 14px 34px rgb(11 37 69 / 0.34);
 }
 
-.intro-start:focus-visible {
-  outline: 3px solid rgb(11 37 69 / 0.35);
-  outline-offset: 4px;
+.intro-choice--2d:hover {
+  box-shadow: inset 0 0 0 1.5px rgb(11 37 69 / 0.4), 0 8px 22px rgb(11 37 69 / 0.1);
 }
 
-.intro-start-icon {
-  width: 1.15rem;
-  height: 1.15rem;
+.intro-choice:focus-visible {
+  outline: 3px solid rgb(31 157 139 / 0.55);
+  outline-offset: 3px;
+}
+
+.intro-choice-icon,
+.intro-choice-arrow {
+  flex: none;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.2;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform 0.3s var(--ease);
 }
 
-.intro-start:hover .intro-start-icon,
-.intro-start:focus-visible .intro-start:focus-visible {
-  outline: 3px solid rgb(11 37 69 / 0.35);
-  outline-offset: 4px;
+.intro-choice-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0.45rem;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.12);
 }
 
-.intro-start-icon {
-  transform: translateX(4px);
+.intro-choice--2d .intro-choice-icon {
+  background: rgb(31 157 139 / 0.1);
+  color: var(--intro-accent);
+}
+
+.intro-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.intro-choice-text b {
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+}
+
+.intro-choice-text span {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  opacity: 0.75;
+}
+
+.intro-choice-arrow {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-left: auto;
+  transition: transform 0.25s var(--ease);
+}
+
+.intro-choice:hover .intro-choice-arrow {
+  transform: translateX(3px);
+}
+
+/* Without WebGL (or with data saver) only the 2D reading is offered. */
+:root:not(.can-3d) .intro-choice--3d {
+  display: none;
+}
+
+:root:not(.can-3d) .intro-choices {
+  grid-template-columns: 1fr;
+  max-width: 24rem;
 }
 
 .intro-keys {
-  margin: 0.9rem 0 0;
-  font-size: 0.8rem;
+  margin: 0.8rem 0 0;
+  font-size: 0.78rem;
   color: var(--text-secondary);
+}
+
+:root:not(.can-3d) .intro-keys {
+  display: none;
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -1003,17 +1473,70 @@ h2 {
   }
 }
 
-.intro-skip {
-  position: absolute;
-  top: 1.25rem;
-  right: 1.5rem;
-  font: inherit;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  background: none;
-  border: 0;
-  padding: 0.5rem;
-  cursor: pointer;
+/* The portrait, and the boat sailing on a line of sea below it. */
+.intro-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 300px;
+  opacity: 0;
+  transform: scale(0.96);
+  animation: intro-rise 0.8s var(--ease) 0.1s forwards;
+}
+
+.intro-photo {
+  display: block;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e5e5ea;
+  box-shadow: 0 0 0 6px #fff, 0 0 0 8px var(--intro-accent), 0 24px 50px rgb(11 37 69 / 0.18);
+}
+
+.intro-drawing {
+  width: 300px;
+  height: auto;
+  margin-top: 0.75rem;
+  overflow: visible;
+}
+
+/* Every line draws itself, one after another. */
+.intro-drawing .d {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: intro-draw 0.6s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+
+.intro-drawing .d-sea { animation-duration: 1s; animation-delay: 0.3s; stroke: var(--intro-accent); }
+.intro-drawing .d-hull { animation-delay: 0.55s; }
+.intro-drawing .d-mast { animation-duration: 0.35s; animation-delay: 0.8s; }
+.intro-drawing .d-sail-main { animation-delay: 0.95s; }
+.intro-drawing .d-sail-jib { animation-delay: 1.05s; }
+.intro-drawing .d-flag { animation-duration: 0.3s; animation-delay: 1.3s; stroke: #e3572b; }
+
+.intro-drawing .d-sail {
+  fill: var(--intro-accent);
+  fill-opacity: 0;
+  animation-name: intro-draw, intro-fill;
+  animation-duration: 0.6s, 0.6s;
+  animation-delay: 0.95s, 1.4s;
+}
+
+.intro-drawing .d-sail-jib {
+  animation-delay: 1.05s, 1.45s;
+}
+
+/* Then the boat rocks gently on the water. */
+.intro-boat {
+  transform-origin: 200px 100px;
+  transform-box: view-box;
+  animation: intro-rock 4s ease-in-out 1.6s infinite;
 }
 
 @keyframes intro-draw {
@@ -1040,6 +1563,83 @@ h2 {
   }
 }
 
+/* Tablets and phones: one column, a small portrait above the text, and
+   no drawing, so both ways in are visible without scrolling. */
+@media (max-width: 900px) {
+  .intro-inner {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 4.5rem 0 2rem;
+  }
+
+  .intro-visual {
+    order: -1;
+    align-items: flex-start;
+    width: auto;
+    margin-bottom: 1rem;
+  }
+
+  .intro-photo {
+    width: 76px;
+    height: 76px;
+    box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--intro-accent), 0 10px 24px rgb(11 37 69 / 0.16);
+  }
+
+  .intro-drawing {
+    display: none;
+  }
+}
+
+/* Phones: the portrait sits beside the eyebrow, so both ways in fit on
+   the first screen. */
+@media (max-width: 640px) {
+  .intro-inner {
+    position: relative;
+    width: calc(100% - 2.5rem);
+    padding-top: 4.5rem;
+  }
+
+  .intro-visual {
+    position: absolute;
+    top: 4.25rem;
+    right: 0;
+    margin: 0;
+  }
+
+  .intro-photo {
+    width: 62px;
+    height: 62px;
+  }
+
+  .intro-eyebrow {
+    padding-right: 80px;
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+
+  .intro-title {
+    margin-top: 0.9rem;
+    font-size: 2.2rem;
+  }
+
+  .intro-lead {
+    margin-top: 1rem;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .intro-choices {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+    margin-top: 1.75rem;
+  }
+
+  .intro-choice {
+    min-height: 4rem;
+    padding: 0.75rem 0.9rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1057,10 +1657,8 @@ h2 {
     fill-opacity: 0.14;
   }
 
-  .intro-word,
-  .intro-subtitle,
-  .intro-start,
-  .intro-keys {
+  .intro-content > *,
+  .intro-visual {
     opacity: 1;
     transform: none;
   }
@@ -1127,7 +1725,9 @@ h2 {
 .lang-swapped .about,
 .lang-swapped .entry,
 .lang-swapped .contacts-header > *,
-.lang-swapped .contact {
+.lang-swapped .contact,
+.lang-swapped .projects-header > *,
+.lang-swapped .project {
   animation: none;
 }
 
@@ -1586,19 +2186,10 @@ h2 {
   z-index: 21;
 }
 
-.intro-skip {
-  right: calc(1.25rem + 52px);
-}
-
 @media (max-width: 800px) {
   .theme-menu {
     top: 0.75rem;
     right: 0.75rem;
-  }
-
-  .intro-skip {
-    top: 0.75rem;
-    right: calc(0.75rem + 50px);
   }
 }
 
@@ -1614,13 +2205,8 @@ h2 {
     right: calc(0.5rem + 48px);
   }
 
-  .theme-menu,
-  .intro-skip {
+  .theme-menu {
     right: 0.5rem;
-  }
-
-  .intro-skip {
-    right: calc(0.5rem + 48px);
   }
 
   .lang-menu {
@@ -1634,10 +2220,7 @@ h2 {
 
 /* After a language switch on the welcome screen, its words are already
    there: no second entrance. */
-.lang-swapped .intro-word,
-.lang-swapped .intro-subtitle,
-.lang-swapped .intro-start,
-.lang-swapped .intro-keys {
+.lang-swapped .intro-content > * {
   animation: none;
   opacity: 1;
   transform: none;
@@ -1680,7 +2263,7 @@ h2 {
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
 }
 
-.night .contact-icon {
+.night .contact-icon:not(.contact-icon--image) {
   background: #24406b;
 }
 
@@ -1704,6 +2287,7 @@ h2 {
 }
 
 .night.is-2d .mode-menu,
+.night.is-2d .sub-menu,
 .night.is-2d .lang-menu,
 .night.is-2d .theme-menu {
   background: #1d2a44;
@@ -1729,20 +2313,41 @@ h2 {
 
 .night .intro {
   --ink: #dbe6f6;
-  background: #0b1220;
+  --intro-accent: #3cc2ad;
+  background:
+    radial-gradient(60rem 40rem at 85% 10%, rgb(60 194 173 / 0.1), transparent 60%),
+    radial-gradient(50rem 36rem at 0% 100%, rgb(77 163 255 / 0.08), transparent 60%),
+    #0b1220;
 }
 
-.night .intro-start {
+.night .intro-choice--3d {
+  background: #dbe6f6;
   color: #0b1220;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.4);
 }
 
-.night .intro-start:hover {
-  background: #ffffff;
+.night .intro-choice--3d:hover {
+  background: #fff;
 }
 
-.night .intro-start:focus-visible {
-  outline-color: rgb(219 230 246 / 0.45);
+.night .intro-choice--3d .intro-choice-icon {
+  background: rgb(11 18 32 / 0.08);
+}
+
+.night .intro-choice--2d {
+  background: rgb(255 255 255 / 0.04);
+  color: #dbe6f6;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.16);
+}
+
+.night .intro-photo {
+  box-shadow: 0 0 0 6px #0b1220, 0 0 0 8px var(--intro-accent), 0 24px 50px rgb(0 0 0 / 0.4);
+}
+
+@media (max-width: 900px) {
+  .night .intro-photo {
+    box-shadow: 0 0 0 3px #0b1220, 0 0 0 5px var(--intro-accent), 0 10px 24px rgb(0 0 0 / 0.4);
+  }
 }
 
 .night :focus-visible {
@@ -1812,4 +2417,24 @@ h2 {
   .show-pilot-hint .pilot-hint {
     animation: none;
   }
+}
+
+.night .projects-header {
+  border-bottom-color: #22304a;
+}
+
+.night .project--more {
+  border-color: #2b3a57;
+}
+
+.night .project-image {
+  background: #1d2a44;
+}
+
+.night .card-projects li + li {
+  border-top-color: rgb(255 255 255 / 0.1);
+}
+
+.night {
+  --cat-project: #6f8ff0;
 }

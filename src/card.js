@@ -8,6 +8,43 @@ export function aboutItems() {
   return age === null ? items : [{ title: t('about.age'), text: t('about.ageValue', age) }, ...items];
 }
 
+// My portrait, round, for "About me". `size` is its width on screen in
+// pixels; the browser picks the file that is sharp enough.
+export function aboutPhoto(size) {
+  const { photo, name } = profile;
+  if (!photo?.small) return null;
+  const img = document.createElement('img');
+  img.className = 'about-photo';
+  img.src = `${import.meta.env.BASE_URL}${photo.small}`;
+  if (photo.large) img.srcset = `${img.src} 192w, ${import.meta.env.BASE_URL}${photo.large} 384w`;
+  img.sizes = `${size}px`;
+  img.width = img.height = size;
+  img.alt = t('about.photo', name);
+  img.decoding = 'async';
+  return img;
+}
+
+// A wide picture (16:10) in two sizes, { small, large }: the browser picks
+// the one that fits, loads it only when it comes near the screen, and the
+// frame keeps its shape while it loads, so nothing jumps.
+export function widePicture(image, alt, sizes, className) {
+  if (!image?.small) return null;
+  const frame = document.createElement('div');
+  frame.className = className;
+  const img = document.createElement('img');
+  const base = import.meta.env.BASE_URL;
+  img.src = base + image.small;
+  if (image.large) img.srcset = `${base}${image.small} 640w, ${base}${image.large} 1200w`;
+  img.sizes = sizes;
+  img.alt = alt || '';
+  img.width = 1200;
+  img.height = 750;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  frame.append(img);
+  return frame;
+}
+
 // Small logo tiles. Images are tiny WebP files, lazy and async-decoded.
 export function logoTiles(logos = []) {
   if (!logos.length) return null;
@@ -114,6 +151,15 @@ export function renderAboutCard(card) {
   const title = document.createElement('h2');
   title.textContent = t('port.title');
 
+  // The portrait beside the heading.
+  const head = document.createElement('div');
+  head.className = 'card-about-head';
+  const headText = document.createElement('div');
+  headText.append(meta, title);
+  const photo = aboutPhoto(64);
+  if (photo) head.append(photo);
+  head.append(headText);
+
   const list = document.createElement('dl');
   list.className = 'card-about';
   for (const { title: term, text } of aboutItems()) {
@@ -124,5 +170,5 @@ export function renderAboutCard(card) {
     list.append(dt, dd);
   }
 
-  card.append(meta, title, list);
+  card.append(head, list);
 }

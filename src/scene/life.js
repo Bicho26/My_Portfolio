@@ -18,9 +18,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { waveHeight } from './sea.js';
 
 // Buoys on the navigable channel bob on the same waves as the yacht.
-export function createBuoys(route, port) {
+// `channel` (optional) is a side channel, such as the one to the shipyard:
+// its buoys stop short of both ends, clear of the route and the landing.
+export function createBuoys(route, port, channel) {
   const anchors = route.getSpacedPoints(Math.round(route.getLength() / 2.28));
   anchors.unshift({ x: port.x + 9.421, z: port.z + 1.48 }, { x: port.x + 10.846, z: port.z + 0.43 });
+  if (channel) {
+    const count = Math.round(channel.getLength() / 2.6);
+    for (let i = 1; i < count - 1; i++) anchors.push(channel.getPointAt(i / count));
+  }
   // `lamp` says how much each part lights up when the buoy blinks at night.
   const band = (top, base, y, h, color, lamp = 0) => {
     const g = new CylinderGeometry(top, base, h, 10).translate(0, y, 0);

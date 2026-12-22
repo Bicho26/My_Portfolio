@@ -99,16 +99,16 @@ export const milestones = [
       en: "Currently in my first year of Computer Science and Engineering at IST, in Lisbon. I'm learning to think like an engineer, one line of code at a time, combining the academic foundations with challenges outside the classroom that put me to the test."
     },
     description: {
-      pt: 'Atualmente no 1.º ano da Licenciatura em Engenharia Informática e de Computadores (LEIC) no Instituto Superior Técnico, em Lisboa. Estou a construir bases sólidas em programação, raciocínio algorítmico e pensamento estruturado, aproveitando ao mesmo tempo iniciativas extracurriculares, equipas estudantis e competições práticas para aplicar a tecnologia na resolução de problemas reais.',
-      en: "Currently in my first year of the BSc in Computer Science and Engineering (LEIC) at Instituto Superior Técnico, in Lisbon. I'm building solid foundations in programming, algorithmic reasoning and structured thinking, while making the most of extracurricular initiatives, student teams and hands-on competitions to apply technology to real problems."
+      pt: 'Atualmente no 1.º ano da Licenciatura em Engenharia Informática e de Computadores (LEIC) no Instituto Superior Técnico, em Lisboa. Estou a construir bases sólidas em programação, raciocínio algorítmico e pensamento estruturado, aproveitando ao mesmo tempo iniciativas extracurriculares, equipas estudantis e competições práticas para aplicar a tecnologia na resolução de problemas reais. Entrei com média de 18,2 valores, com 18,9 valores no Exame Nacional de Matemática (1.ª fase, 2026) e 19,7 valores no Exame Nacional de Geometria Descritiva.',
+      en: "Currently in my first year of the BSc in Computer Science and Engineering (LEIC) at Instituto Superior Técnico, in Lisbon. I'm building solid foundations in programming, algorithmic reasoning and structured thinking, while making the most of extracurricular initiatives, student teams and hands-on competitions to apply technology to real problems. I was admitted with an average of 18.2 out of 20, scoring 18.9 out of 20 in the National Mathematics Exam (first round, 2026) and 19.7 out of 20 in the National Descriptive Geometry Exam."
     },
     tags3d: {
-      pt: ['LEIC · 1.º ano', 'Engenharia & lógica'],
-      en: ['LEIC · 1st year', 'Engineering & logic']
+      pt: ['LEIC · 1.º ano', 'Média de entrada 18,2', 'Exame de Matemática 18,9', 'Exame de Geometria Descritiva 19,7'],
+      en: ['LEIC · 1st year', 'Admission average 18.2/20', 'Maths exam 18.9/20', 'Descriptive Geometry exam 19.7/20']
     },
     tags: {
-      pt: ['LEIC · 1.º ano', 'Resolução de problemas', 'Inovação digital'],
-      en: ['LEIC · 1st year', 'Problem solving', 'Digital innovation']
+      pt: ['LEIC · 1.º ano', 'Média de entrada 18,2', 'Exame Nacional de Matemática 18,9', 'Exame Nacional de Geometria Descritiva 19,7', 'Resolução de problemas'],
+      en: ['LEIC · 1st year', 'Admission average 18.2/20', 'National Maths exam 18.9/20', 'National Descriptive Geometry exam 19.7/20', 'Problem solving']
     },
     logos: [{ src: 'logos/ist.webp', name: 'Instituto Superior Técnico' }],
     links: [{ label: 'tecnico.ulisboa.pt', url: { pt: 'https://tecnico.ulisboa.pt/pt/', en: 'https://tecnico.ulisboa.pt/en/' } }],
@@ -124,12 +124,12 @@ export const milestones = [
       en: 'JunctionX Lisbon 26 · Team mdm tagus (IST)'
     },
     summary: {
-      pt: 'Em outubro de 2026, participei no hackathon JunctionX Lisbon 26 na equipa mdm tagus, com colegas do IST. Entre ideias rápidas, decisões sob pressão e código até ao fim, foi uma ótima experiência de colaboração e execução em tempo real.',
-      en: 'In October 2026, I took part in the JunctionX Lisbon 26 hackathon with team mdm tagus, alongside fellow IST students. Between quick ideas, decisions under pressure and coding to the very end, it was a great experience in collaboration and real-time execution.'
+      pt: 'Em outubro de 2026, participei no hackathon JunctionX Lisbon 26 na equipa mdm tagus, com colegas do IST. Entre ideias rápidas, decisões sob pressão e código até ao fim, foi uma ótima experiência de colaboração e execução em tempo real. No fim, fui eu quem apresentou o nosso projeto, o QuantumTrace, ao júri.',
+      en: 'In October 2026, I took part in the JunctionX Lisbon 26 hackathon with team mdm tagus, alongside fellow IST students. Between quick ideas, decisions under pressure and coding to the very end, it was a great experience in collaboration and real-time execution. At the end, I presented our project, QuantumTrace, to the jury.'
     },
     description: {
-      pt: 'Em outubro de 2026, juntei-me a colegas do Instituto Superior Técnico para competir no hackathon JunctionX Lisbon 26 na equipa mdm tagus. Foi uma experiência intensa de transformação de ideias em protótipos num curto espaço de tempo, exigindo comunicação constante, gestão de prioridades sob pressão e capacidade de pôr em prática o lado mais criativo e pragmático da engenharia.',
-      en: 'In October 2026, I teamed up with fellow students from Instituto Superior Técnico to compete in the JunctionX Lisbon 26 hackathon as team mdm tagus. It was an intense experience of turning ideas into prototypes in a short time, demanding constant communication, prioritising under pressure and putting the most creative and pragmatic side of engineering into practice.'
+      pt: 'Em outubro de 2026, juntei-me a colegas do Instituto Superior Técnico para competir no hackathon JunctionX Lisbon 26 na equipa mdm tagus. Foi uma experiência intensa de transformação de ideias em protótipos num curto espaço de tempo, exigindo comunicação constante, gestão de prioridades sob pressão e capacidade de pôr em prática o lado mais criativo e pragmático da engenharia. Fui eu quem apresentou o projeto da equipa, o QuantumTrace, ao júri.',
+      en: 'In October 2026, I teamed up with fellow students from Instituto Superior Técnico to compete in the JunctionX Lisbon 26 hackathon as team mdm tagus. It was an intense experience of turning ideas into prototypes in a short time, demanding constant communication, prioritising under pressure and putting the most creative and pragmatic side of engineering into practice. I was the one who presented the team’s project, QuantumTrace, to the jury.'
     },
     tags3d: { pt: ['Hackathon', 'mdm tagus'], en: ['Hackathon', 'mdm tagus'] },
     tags: {
@@ -137,6 +137,12 @@ export const milestones = [
       en: ['Hackathon', 'mdm tagus', 'IST team', 'Delivering under pressure']
     },
     logos: [{ src: 'logos/junctionx.webp', name: 'JunctionX Lisbon' }],
+    // A 16:10 picture for the 2D logbook, { small: 640 px, large: 1200 px }.
+    photo: { small: 'photos/junctionx-640.webp', large: 'photos/junctionx-1200.webp' },
+    photoAlt: {
+      pt: 'Dezenas de participantes a programar ao ar livre no JunctionX Lisbon 26.',
+      en: 'Dozens of participants coding outdoors at JunctionX Lisbon 26.'
+    },
     links: [{ label: 'lisbon.hackjunction.com', url: 'https://lisbon.hackjunction.com/' }],
     progress: 0.8
   },
@@ -191,7 +197,11 @@ export const categoryOf = (milestone) =>
 // Age is calculated from `birthDate` (YYYY-MM-DD), so it stays correct every
 // year. Leave it empty to hide the age.
 export const profile = {
-  birthDate: '' // CONFIRMAR, e.g. '2008-03-15'
+  birthDate: '', // CONFIRMAR, e.g. '2008-03-15'
+  // A square portrait in public/photos/, in two sizes (the larger one for
+  // sharp screens). WebP, a few KB each. Leave `photo` empty to hide it.
+  photo: { small: 'photos/goncalo-192.webp', large: 'photos/goncalo-384.webp' },
+  name: 'Gonçalo'
 };
 
 export function ageFrom(birthDate, today = new Date()) {

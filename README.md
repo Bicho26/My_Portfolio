@@ -11,15 +11,16 @@ The idea of telling a story through a small interactive world is inspired by [Br
 ## Features
 
 ### Welcome screen
-- A boat drawn line by line, then "Olá, sou o Gonçalo, bem-vindo a bordo." / "Hello, I'm Gonçalo, welcome aboard.", word by word.
-- Shown once per visit. Click, Enter, Space or Escape closes it.
+- Who I am in a few lines: Computer Science at Técnico, offensive security with Security Team Técnico, my first CTF and QuantumTrace, beside my portrait.
+- Two ways in: **explore the 3D voyage** or the **quick 2D reading**. Choosing 2D shows it at once and drops the 3D world that was loading behind.
+- Shown once per visit. Enter or Escape opens the 3D voyage. Without WebGL (or with data saver) only the 2D reading is offered.
 - The language (PT/EN) and night mode buttons already work here.
-- The 3D world loads behind it and appears with a camera flight down to the boat.
 
 ### 3D world
 - A top-down sea with one island per chapter of the timeline, plus a departure harbour (the "About me" card) with a lighthouse, houses and a pier.
+- **The shipyard:** a big island in the south of the map with the projects. Two sheds, an office, a hull taking shape on the slipway under a gantry crane, timber and crates. A buoyed channel leaves the route at its southern bend and rounds the island to the landing on its south shore. Its card lists every project, with a button to the full Projects page.
 - **Free sailing:** WASD or the arrow keys, or press and hold on the sea (touch or mouse) to sail towards that point.
-- **Autopilot:** sails from island to island along the buoy channel and waits a few seconds at each stop. Previous, pause/resume and next buttons slide out when it is on. On the first visit, a speech bubble beside the button invites the visitor to press it.
+- **Autopilot:** sails from island to island along the buoy channel (the shipyard is the last stop before home) and waits a few seconds at each stop. Previous, pause/resume and next buttons slide out when it is on. On the first visit, a speech bubble beside the button invites the visitor to press it.
 - **Endless sea:** sailing off one edge brings the boat back in on the other, like a map on a globe.
 - Reaching an island opens its card (on the right on desktop, as a bottom sheet on mobile). Sailing away closes it. Floating labels name each island, and dots at the bottom show the chapters discovered.
 - Water with waves, foam, caustics and reflections, soft shadows, gulls, buoys and the boat's wake.
@@ -30,8 +31,9 @@ The idea of telling a story through a small interactive world is inspired by [Br
 - The 2D pages switch to a deep navy theme with a short cross-fade.
 
 ### 2D reading and contacts
-- **Leitura 2D / 2D Reading:** every chapter on one page, like a ship's logbook, with "About me" at the top.
-- **Contactos / Contact:** email (with a copy button), LinkedIn and GitHub.
+- **Leitura 2D / 2D Reading:** every chapter on one page, like a ship's logbook, with "About me" at the top. A second row drops in under the menu to switch between **Percurso / Journey** and **Projetos / Projects**.
+- **Projetos / Projects:** one card per project (picture, text, tags, links). Pictures are optional and lazy-loaded.
+- **Contactos | CV / Contact | CV:** a banner photo under the title, then email (with a copy button), the one-page CV as a PDF download, LinkedIn and GitHub.
 - Switching between 3D and 2D animates the camera up into the haze or down to the sea. In 2D the 3D world is shut down completely, and if a visit starts in 2D it is never downloaded.
 
 ### Languages and accessibility
@@ -70,8 +72,10 @@ Every push to `main` builds the site and deploys it to GitHub Pages (`.github/wo
 ## Editing the content
 
 - **Timeline:** [`src/data/milestones.js`](src/data/milestones.js). Each chapter has a short text for the 3D card (`summary`, `tags3d`) and a longer one for the 2D logbook (`description`, `tags`), all as `{ pt, en }`. `progress` (from 0 to 1) places its island along the route. Logos go in `public/logos/`.
-- **About me:** the `about` array at the end of the same file.
-- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry.
+- **About me:** the `about` array at the end of the same file. The portrait is `profile.photo` (square WebP in `public/photos/`, 192 and 384 px).
+- **Chapter photos:** an optional `photo` on a chapter (`{ small, large }`, 16:10 WebP at 640 and 1200 px) shows in the 2D logbook. Pictures load only when they come into view.
+- **Projects:** [`src/data/projects.js`](src/data/projects.js). Newest first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB).
+- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry. The CV is `public/cv.pdf`: replace that file to update it.
 - **Interface texts:** [`src/i18n.js`](src/i18n.js), in Portuguese and English.
 
 ## Project structure
@@ -85,11 +89,12 @@ My_Portfolio/
 ├── src/
 │   ├── data/
 │   │   ├── milestones.js          # timeline chapters and "About me"
+│   │   ├── projects.js            # projects (Projects page and shipyard)
 │   │   └── contacts.js            # contacts page
 │   ├── scene.js                   # 3D world: camera, controls, autopilot, endless sea, day/night, adaptive quality
 │   ├── scene/
 │   │   ├── sea.js                 # water shader, shore map, reflections
-│   │   ├── coast.js               # islands, harbour, lighthouse, reefs
+│   │   ├── coast.js               # islands, harbour, lighthouse, shipyard, reefs
 │   │   ├── boat.js                # the sailing boat
 │   │   └── life.js                # buoys (and their night lights), wake, gulls
 │   ├── main.js                    # pages (3D, 2D, contacts), transitions, labels, night mode, autopilot tip
@@ -97,6 +102,7 @@ My_Portfolio/
 │   ├── card.js                    # chapter and "About me" cards
 │   ├── logbook.js                 # 2D reading page
 │   ├── contacts.js                # contacts page
+│   ├── projects.js                # Projects page and the shipyard's card
 │   ├── i18n.js                    # Portuguese / English
 │   └── style.css                  # all styles, including night mode
 ├── index.html
@@ -123,5 +129,6 @@ My_Portfolio/
 5. **The new world:** the redesigned sea, coast, boat and wildlife, split into modules and tuned for speed.
 6. **Night and an endless sea:** night mode on every page, the wrap-around world, and language and night buttons on the welcome screen.
 7. **Polish:** a lighter sea shader, the autopilot tip, a brighter night with blinking buoys, and new welcome and "About me" texts.
+8. **Projects:** the shipyard island in the south of the 3D world, and a Projects page in the 2D reading.
 
 Changes are made on a branch, reviewed in a pull request, and merged into `main`, which deploys the site.
