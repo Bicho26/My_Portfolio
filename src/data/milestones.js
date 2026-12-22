@@ -129,7 +129,7 @@ export const milestones = [
     },
     description: {
       pt: 'Em outubro de 2026, juntei-me a colegas do Instituto Superior Técnico para competir no hackathon JunctionX Lisbon 26 na equipa mdm tagus. Foi uma experiência intensa de transformação de ideias em protótipos num curto espaço de tempo, exigindo comunicação constante, gestão de prioridades sob pressão e capacidade de pôr em prática o lado mais criativo e pragmático da engenharia. Fui eu quem apresentou o projeto da equipa, o QuantumTrace, ao júri.',
-      en: 'In October 2026, I teamed up with fellow students from Instituto Superior Técnico to compete in the JunctionX Lisbon 26 hackathon as team mdm tagus. It was an intense experience of turning ideas into prototypes in a short time, demanding constant communication, prioritising under pressure and putting the most creative and pragmatic side of engineering into practice. I was the one who presented the team's project, QuantumTrace, to the jury.'
+      en: 'In October 2026, I teamed up with fellow students from Instituto Superior Técnico to compete in the JunctionX Lisbon 26 hackathon as team mdm tagus. It was an intense experience of turning ideas into prototypes in a short time, demanding constant communication, prioritising under pressure and putting the most creative and pragmatic side of engineering into practice. I was the one who presented the team’s project, QuantumTrace, to the jury.'
     },
     tags3d: { pt: ['Hackathon', 'mdm tagus'], en: ['Hackathon', 'mdm tagus'] },
     tags: {
