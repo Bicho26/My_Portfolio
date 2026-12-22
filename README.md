@@ -75,7 +75,7 @@ Every push to `main` builds the site and deploys it to GitHub Pages (`.github/wo
 - **About me:** the `about` array at the end of the same file. The portrait is `profile.photo` (square WebP in `public/photos/`, 192 and 384 px).
 - **Chapter photos:** an optional `photo` on a chapter (`{ small, large }`, 16:10 WebP at 640 and 1200 px) shows in the 2D logbook. Pictures load only when they come into view.
 - **Projects:** [`src/data/projects.js`](src/data/projects.js). Newest first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB).
-- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry. The CV: put the PDF in `public/cv.pdf` and set its `url` to `'cv.pdf'`.
+- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry. The CV is `public/cv.pdf`: replace that file to update it.
 - **Interface texts:** [`src/i18n.js`](src/i18n.js), in Portuguese and English.
 
 ## Project structure
