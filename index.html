@@ -118,11 +118,15 @@
     <!-- Contacts page: professional networks and how to get in touch. -->
     <section class="contacts" id="contacts" aria-labelledby="contacts-title">
       <header class="contacts-header">
-        <p class="eyebrow" data-i18n="contacts.eyebrow">Contactos</p>
-        <h1 id="contacts-title" tabindex="-1" data-i18n="contacts.title">Vamos falar.</h1>
+        <!-- A wide photo behind the title (added by src/contacts.js). -->
+        <div class="contacts-hero" id="contacts-banner">
+          <div class="contacts-hero-text">
+            <p class="eyebrow" data-i18n="contacts.eyebrow">Contactos</p>
+            <h1 id="contacts-title" tabindex="-1" data-i18n="contacts.title">Vamos falar.</h1>
+          </div>
+        </div>
         <p class="lead" data-i18n="contacts.lead">Estágios, projetos ou uma boa conversa sobre tecnologia. Escolhe o caminho mais curto.</p>
       </header>
-      <div class="contacts-banner" id="contacts-banner"></div>
       <ul class="contact-list" id="contacts-list"></ul>
     </section>
 

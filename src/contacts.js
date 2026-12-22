@@ -6,7 +6,7 @@ import { t, L } from './i18n.js';
 function renderBanner() {
   const frame = document.querySelector('#contacts-banner');
   const { small, large, focus, alt } = contactsBanner;
-  frame.hidden = !small;
+  frame.classList.toggle('has-photo', Boolean(small));
   if (!small) return;
   let img = frame.querySelector('img');
   if (!img) {
@@ -21,7 +21,7 @@ function renderBanner() {
     img.height = 810;
     img.decoding = 'async';
     img.style.objectPosition = focus || 'center';
-    frame.append(img);
+    frame.prepend(img);
   }
   img.alt = L(alt);
 }

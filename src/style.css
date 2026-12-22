@@ -507,7 +507,7 @@ h2 {
 }
 
 .contacts-header {
-  padding: 5.5rem 0 2.5rem;
+  padding: 5.5rem 0 2rem;
 }
 
 .contacts-header h1 {
@@ -522,39 +522,76 @@ h2 {
   outline: none;
 }
 
-.contacts-banner {
-  aspect-ratio: 2 / 1;
-  margin: 0 0 1.5rem;
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: #e9dcc4;
+.contacts-header .lead {
+  max-width: 34rem;
 }
 
-.contacts-banner img {
-  display: block;
+/* The title over a wide photo: a low banner, the text on the cliff on the
+   left, and a soft shade under it so it reads in any light. Without a
+   photo, the title is plain as on the other pages. */
+.contacts-hero.has-photo {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 12 / 5;
+  margin-bottom: 1.4rem;
+  padding: 1.75rem 2rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #b9a17c;
+  color: #fff;
+}
+
+.contacts-hero > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-/* Phones: a taller frame, cropped around me (see contactsBanner.focus). */
+.contacts-hero.has-photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgb(12 20 34 / 0.62) 0%, rgb(12 20 34 / 0.34) 38%, rgb(12 20 34 / 0) 62%),
+    linear-gradient(0deg, rgb(12 20 34 / 0.35) 0%, rgb(12 20 34 / 0) 55%);
+}
+
+.contacts-hero-text {
+  position: relative;
+  z-index: 2;
+}
+
+.has-photo .contacts-hero-text {
+  max-width: 55%;
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.35);
+}
+
+.has-photo .eyebrow {
+  color: #bff3e8;
+}
+
+.has-photo h1 {
+  color: #fff;
+}
+
+/* Phones: a little taller, cropped around me on the right, and the title
+   on two lines so it stays on the cliff. */
 @media (max-width: 600px) {
-  .contacts-banner {
-    aspect-ratio: 4 / 3;
+  .contacts-hero.has-photo {
+    aspect-ratio: 16 / 11;
+    padding: 1.1rem 1.2rem;
   }
-}
 
-.night .contacts-banner {
-  background: #1d2a44;
-}
+  .has-photo .contacts-hero-text {
+    max-width: 48%;
+  }
 
-.view-contacts .contacts-banner {
-  animation: rise-in 0.7s var(--ease) both;
-  animation-delay: 0.16s;
-}
-
-.lang-swapped .contacts-banner {
-  animation: none;
+  .has-photo h1 {
+    font-size: 2.1rem;
+  }
 }
 
 .contact-list {
@@ -687,6 +724,26 @@ h2 {
 
 .contact--email .contact-value {
   padding-right: 4.5rem;
+}
+
+/* Phones: the whole address fits, with "Copiar" in the card's top corner. */
+@media (max-width: 600px) {
+  .contact--email .contact-link {
+    padding-top: 1.6rem;
+  }
+
+  .contact--email .contact-value {
+    padding-right: 0;
+    font-size: 0.95rem;
+  }
+
+  .contact-copy {
+    top: 0.6rem;
+    right: 0.75rem;
+    transform: none;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.74rem;
+  }
 }
 
 /* Content rises in, as on the logbook. */

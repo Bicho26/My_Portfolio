@@ -44,7 +44,7 @@ export const contacts = [
 export const contactsBanner = {
   small: 'photos/contacts-banner-800.webp',
   large: 'photos/contacts-banner-1440.webp',
-  focus: '68% 40%',
+  focus: '68% 25%',
   alt: {
     pt: 'Gonçalo junto às arribas do Algarve, à beira-mar.',
     en: 'Gonçalo by the cliffs of the Algarve, at the water\'s edge.'
