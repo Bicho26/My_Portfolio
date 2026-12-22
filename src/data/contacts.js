@@ -12,6 +12,16 @@ export const contacts = [
     url: 'mailto:g_bicho@outlook.com',
     copy: 'g_bicho@outlook.com'
   },
+  // My one-page CV, downloaded as a PDF. To turn it on, put the file in
+  // public/cv.pdf and set `url` to 'cv.pdf'. Until then the card is hidden.
+  {
+    id: 'cv',
+    icon: 'CV',
+    label: { pt: 'Currículo · 1 página', en: 'CV · one page' },
+    value: { pt: 'Descarregar em PDF', en: 'Download as PDF' },
+    url: '',
+    download: 'Goncalo-Bicho-CV.pdf'
+  },
   {
     id: 'linkedin',
     icon: 'in',
@@ -28,13 +38,6 @@ export const contacts = [
     value: 'github.com/Bicho26',
     url: 'https://github.com/Bicho26'
   },
-  {
-    id: 'cv',
-    icon: 'CV',
-    label: { pt: 'Currículo', en: 'CV' },
-    value: { pt: 'Descarregar em PDF', en: 'Download as PDF' },
-    url: '' // e.g. `${import.meta.env.BASE_URL}cv.pdf` after adding public/cv.pdf
-  }
 ];
 
 // A wide picture at the top of the contacts page (16:9, WebP at 800 and

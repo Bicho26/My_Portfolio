@@ -28,36 +28,59 @@
     </script>
   </head>
   <body>
-    <!-- Welcome screen. Click anywhere, press Enter/Escape, or use a button to continue. -->
+    <!-- Welcome screen: who I am in a few lines, then two ways in. The 3D
+         world loads behind it; choosing 2D never shows it. Plain HTML/CSS,
+         so it appears at once. -->
     <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
-      <button type="button" class="intro-skip" data-intro-close data-i18n="intro.skip">Saltar</button>
-      <!-- A line drawing of a small boat on the sea, drawn stroke by stroke. -->
-      <svg class="intro-drawing" viewBox="0 0 400 220" aria-hidden="true">
-        <g class="intro-boat">
-          <path class="d d-hull" pathLength="1" d="M148 150 H252 L238 170 H162 Z" />
-          <path class="d d-mast" pathLength="1" d="M200 150 V58" />
-          <path class="d d-sail d-sail-main" pathLength="1" d="M205 66 V143 H262 Z" />
-          <path class="d d-sail d-sail-jib" pathLength="1" d="M195 76 V143 H152 Z" />
-          <path class="d d-flag" pathLength="1" d="M200 58 L218 63 L200 68" />
-        </g>
-        <path class="d d-sea" pathLength="1" d="M24 172 q 22 -12 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0" />
-        <path class="d d-sea d-sea-2" pathLength="1" d="M90 192 q 22 -9 44 0 t 44 0 t 44 0 t 44 0 t 44 0" />
-      </svg>
-      <h2 class="intro-title" id="intro-title">
-        <span class="intro-word">Olá,</span>
-        <span class="intro-word">sou</span>
-        <span class="intro-word">o</span>
-        <span class="intro-word">Gonçalo,</span>
-        <span class="intro-word">bem-vindo</span>
-        <span class="intro-word">a</span>
-        <span class="intro-word">bordo.</span>
-      </h2>
-      <p class="intro-subtitle" data-i18n="intro.subtitle">O meu percurso, contado como uma viagem.</p>
-      <button type="button" class="intro-start" data-intro-close>
-        <span data-i18n="intro.start">Zarpar</span>
-        <svg class="intro-start-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-      </button>
-      <p class="intro-keys" aria-hidden="true" data-i18n="intro.keys">ou prime Enter</p>
+      <div class="intro-inner">
+        <div class="intro-content">
+          <p class="intro-eyebrow" data-i18n="intro.eyebrow">Engenharia Informática · Técnico · Cibersegurança</p>
+          <h1 class="intro-title" id="intro-title">
+            <span data-i18n="intro.hello">Olá, sou o Gonçalo.</span>
+            <span class="intro-hook" data-i18n="intro.hook">Gosto de perceber como as coisas funcionam, e onde falham.</span>
+          </h1>
+          <p class="intro-lead" data-i18n="intro.lead">Estou no 1.º ano de Engenharia Informática no Técnico e treino segurança ofensiva todas as semanas com a Security Team Técnico. Este ano estreei-me em CTFs no GlacierCTF 26 e, no JunctionX Lisbon 26, ajudei a construir uma ferramenta que encontra criptografia vulnerável a computadores quânticos.</p>
+          <ul class="intro-strengths">
+            <li><b data-i18n="intro.s1">Mentalidade de atacante</b><span data-i18n="intro.s1text">Red teaming semanal na STT e o primeiro CTF já feito.</span></li>
+            <li><b data-i18n="intro.s2">Construir sob pressão</b><span data-i18n="intro.s2text">O QuantumTrace, do zero à demo, num hackathon.</span></li>
+            <li><b data-i18n="intro.s3">Calma ao leme</b><span data-i18n="intro.s3text">Guia no mar do Algarve, com Carta de Marinheiro e em três línguas.</span></li>
+          </ul>
+          <div class="intro-choices" role="group" aria-label="Como queres ver o portfolio" data-i18n-aria="intro.choose">
+            <button type="button" class="intro-choice intro-choice--3d" data-intro-choice="3d">
+              <svg class="intro-choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2 3H6zM12 17V4M12.5 5.5V15H18zM11.5 7v8H7z" /></svg>
+              <span class="intro-choice-text">
+                <b data-i18n="intro.go3d">Explorar a viagem em 3D</b>
+                <span data-i18n="intro.go3dText">Navega de ilha em ilha pelo meu percurso e projetos.</span>
+              </span>
+              <svg class="intro-choice-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+            </button>
+            <button type="button" class="intro-choice intro-choice--2d" data-intro-choice="2d">
+              <svg class="intro-choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" /></svg>
+              <span class="intro-choice-text">
+                <b data-i18n="intro.go2d">Leitura rápida em 2D</b>
+                <span data-i18n="intro.go2dText">Tudo numa página, direto ao assunto.</span>
+              </span>
+              <svg class="intro-choice-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+            </button>
+          </div>
+          <p class="intro-keys" aria-hidden="true" data-i18n="intro.keys">Enter abre a viagem em 3D</p>
+        </div>
+
+        <!-- My portrait, with the little boat sailing below it. -->
+        <div class="intro-visual" aria-hidden="true">
+          <img class="intro-photo" src="/photos/goncalo-384.webp" alt="" width="384" height="384" decoding="async" fetchpriority="high" />
+          <svg class="intro-drawing" viewBox="0 0 400 120">
+            <g class="intro-boat">
+              <path class="d d-hull" pathLength="1" d="M168 92 H232 L223 104 H177 Z" />
+              <path class="d d-mast" pathLength="1" d="M200 92 V34" />
+              <path class="d d-sail d-sail-main" pathLength="1" d="M204 40 V87 H240 Z" />
+              <path class="d d-sail d-sail-jib" pathLength="1" d="M196 46 V87 H170 Z" />
+              <path class="d d-flag" pathLength="1" d="M200 34 L213 38 L200 42" />
+            </g>
+            <path class="d d-sea" pathLength="1" d="M24 106 q 22 -12 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0" />
+          </svg>
+        </div>
+      </div>
     </div>
 
 
@@ -69,7 +92,9 @@
       <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false">
         <span class="label-long" data-i18n="menu.2d">Leitura 2D</span><span class="label-short" data-i18n="menu.2dShort">2D</span>
       </button>
-      <button type="button" class="mode-btn" data-mode="contacts" aria-pressed="false" data-i18n="menu.contacts">Contactos</button>
+      <button type="button" class="mode-btn" data-mode="contacts" aria-pressed="false">
+        <span class="label-long" data-i18n="menu.contacts">Contactos | CV</span><span class="label-short" data-i18n="menu.contactsShort">Contactos</span>
+      </button>
     </nav>
 
     <!-- 2D reading: a second row under the menu, between the journey and
@@ -121,7 +146,7 @@
         <!-- A wide photo behind the title (added by src/contacts.js). -->
         <div class="contacts-hero" id="contacts-banner">
           <div class="contacts-hero-text">
-            <p class="eyebrow" data-i18n="contacts.eyebrow">Contactos</p>
+            <p class="eyebrow" data-i18n="contacts.eyebrow">Contactos | CV</p>
             <h1 id="contacts-title" tabindex="-1" data-i18n="contacts.title">Vamos falar.</h1>
           </div>
         </div>

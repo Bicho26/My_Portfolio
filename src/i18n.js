@@ -8,11 +8,23 @@ export const strings = {
   pt: {
     'meta.title': 'O meu percurso · Portfolio',
     'meta.description': 'O meu percurso, contado como uma viagem. Um portfolio interativo para explorar ao leme de um barco.',
-    'intro.skip': 'Saltar',
-    'intro.title': 'Olá, sou o Gonçalo, bem-vindo a bordo.',
-    'intro.subtitle': 'O meu percurso, contado como uma viagem.',
-    'intro.start': 'Zarpar',
-    'intro.keys': 'ou prime Enter',
+    'intro.eyebrow': 'Engenharia Informática · Técnico · Cibersegurança',
+    'intro.hello': 'Olá, sou o Gonçalo.',
+    'intro.hook': 'Gosto de perceber como as coisas funcionam, e onde falham.',
+    'intro.lead':
+      'Estou no 1.º ano de Engenharia Informática no Técnico e treino segurança ofensiva todas as semanas com a Security Team Técnico. Este ano estreei-me em CTFs no GlacierCTF 26 e, no JunctionX Lisbon 26, ajudei a construir uma ferramenta que encontra criptografia vulnerável a computadores quânticos.',
+    'intro.s1': 'Mentalidade de atacante',
+    'intro.s1text': 'Red teaming semanal na STT e o primeiro CTF já feito.',
+    'intro.s2': 'Construir sob pressão',
+    'intro.s2text': 'O QuantumTrace, do zero à demo, num hackathon.',
+    'intro.s3': 'Calma ao leme',
+    'intro.s3text': 'Guia no mar do Algarve, com Carta de Marinheiro e em três línguas.',
+    'intro.choose': 'Como queres ver o portfolio',
+    'intro.go3d': 'Explorar a viagem em 3D',
+    'intro.go3dText': 'Navega de ilha em ilha pelo meu percurso e projetos.',
+    'intro.go2d': 'Leitura rápida em 2D',
+    'intro.go2dText': 'Tudo numa página, direto ao assunto.',
+    'intro.keys': 'Enter abre a viagem em 3D',
     'menu.pages': 'Páginas',
     'menu.language': 'Idioma',
     'menu.theme': 'Aparência',
@@ -21,7 +33,8 @@ export const strings = {
     'menu.3dShort': '3D',
     'menu.2d': 'Leitura 2D',
     'menu.2dShort': '2D',
-    'menu.contacts': 'Contactos',
+    'menu.contacts': 'Contactos | CV',
+    'menu.contactsShort': 'Contactos',
     'menu.reading': 'Leitura 2D',
     'menu.journey': 'Percurso',
     'menu.projects': 'Projetos',
@@ -29,7 +42,7 @@ export const strings = {
     'logbook.title': 'O meu percurso.',
     'logbook.lead': 'Todos os capítulos, do primeiro ao mais recente. Para ler com calma.',
     'logbook.label': 'Capítulos',
-    'contacts.eyebrow': 'Contactos',
+    'contacts.eyebrow': 'Contactos | CV',
     'contacts.title': 'Vamos falar.',
     'contacts.lead': 'Estágios, projetos ou uma boa conversa sobre tecnologia. Escolhe o caminho mais curto.',
     'projects.eyebrow': 'Estaleiro',
@@ -65,11 +78,23 @@ export const strings = {
   en: {
     'meta.title': 'My journey · Portfolio',
     'meta.description': 'My journey, told as a voyage. An interactive portfolio to explore at the helm of a boat.',
-    'intro.skip': 'Skip',
-    'intro.title': "Hello, I'm Gonçalo, welcome aboard.",
-    'intro.subtitle': 'My journey, told as a voyage.',
-    'intro.start': 'Set sail',
-    'intro.keys': 'or press Enter',
+    'intro.eyebrow': 'Computer Science · Técnico · Cybersecurity',
+    'intro.hello': "Hi, I'm Gonçalo.",
+    'intro.hook': 'I like to understand how things work, and where they break.',
+    'intro.lead':
+      "I'm a first-year Computer Science and Engineering student at Técnico, and I train in offensive security every week with Security Team Técnico. This year I played my first CTF, GlacierCTF 26, and at JunctionX Lisbon 26 I helped build a tool that finds cryptography vulnerable to quantum computers.",
+    'intro.s1': "An attacker's mindset",
+    'intro.s1text': 'Weekly red teaming at STT, and a first CTF under my belt.',
+    'intro.s2': 'Building under pressure',
+    'intro.s2text': 'QuantumTrace, from scratch to demo, at a hackathon.',
+    'intro.s3': 'Calm at the helm',
+    'intro.s3text': 'A guide at sea in the Algarve, with a boating licence and three languages.',
+    'intro.choose': 'How would you like to see the portfolio',
+    'intro.go3d': 'Explore the 3D voyage',
+    'intro.go3dText': 'Sail from island to island through my journey and projects.',
+    'intro.go2d': 'Quick 2D reading',
+    'intro.go2dText': 'Everything on one page, straight to the point.',
+    'intro.keys': 'Enter opens the 3D voyage',
     'menu.pages': 'Pages',
     'menu.language': 'Language',
     'menu.theme': 'Appearance',
@@ -78,7 +103,8 @@ export const strings = {
     'menu.3dShort': '3D',
     'menu.2d': '2D Reading',
     'menu.2dShort': '2D',
-    'menu.contacts': 'Contact',
+    'menu.contacts': 'Contact | CV',
+    'menu.contactsShort': 'Contact',
     'menu.reading': '2D Reading',
     'menu.journey': 'Journey',
     'menu.projects': 'Projects',
@@ -86,7 +112,7 @@ export const strings = {
     'logbook.title': 'My journey.',
     'logbook.lead': 'Every chapter, from the first to the latest. To read at your own pace.',
     'logbook.label': 'Chapters',
-    'contacts.eyebrow': 'Contact',
+    'contacts.eyebrow': 'Contact | CV',
     'contacts.title': "Let's talk.",
     'contacts.lead': 'Internships, projects or a good conversation about technology. Pick the shortest route.',
     'projects.eyebrow': 'Shipyard',
@@ -152,21 +178,6 @@ export function applyStatic(root = document) {
   document.querySelector('meta[name="description"]')?.setAttribute('content', t('meta.description'));
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of root.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
-  // The welcome title rises in word by word, so each word is its own span.
-  const title = document.querySelector('.intro-title');
-  if (title) {
-    title.replaceChildren(
-      ...t('intro.title')
-        .split(' ')
-        .map((word, i, words) => {
-          const span = document.createElement('span');
-          span.className = 'intro-word';
-          span.textContent = word;
-          return i < words.length - 1 ? [span, ' '] : [span];
-        })
-        .flat()
-    );
-  }
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
   }

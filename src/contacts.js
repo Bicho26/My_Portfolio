@@ -40,15 +40,19 @@ export function renderContacts() {
 
       const link = document.createElement('a');
       link.className = 'contact-link';
-      link.href = contact.url;
-      if (!contact.url.startsWith('mailto:')) {
+      // A file of this site (the CV) is downloaded; anything else opens.
+      const file = Boolean(contact.download);
+      link.href = file ? import.meta.env.BASE_URL + contact.url : contact.url;
+      if (file) link.download = contact.download;
+      else if (!contact.url.startsWith('mailto:')) {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
       }
+      const arrow = file ? 'M12 4v12M6 11l6 6 6-6M5 20h14' : 'M7 17 17 7M9 7h8v8';
       link.innerHTML =
         '<span class="contact-icon" aria-hidden="true"></span>' +
         '<span class="contact-text"><span class="contact-label"></span><span class="contact-value"></span></span>' +
-        '<svg class="contact-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>';
+        `<svg class="contact-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="${arrow}" /></svg>`;
       const icon = link.querySelector('.contact-icon');
       if (contact.image) {
         // The service's own logo on a white tile.

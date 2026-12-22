@@ -28,6 +28,7 @@ const CAMERA_HIGH = 3.2; // camera altitude at the top of the transition
 
 let scene = null;
 let busy = false;
+let skip3D = false; // the visitor chose the 2D reading on the welcome screen
 const visited = new Set();
 
 // --- 3D interface: island labels and the voyage indicator -------------------
@@ -266,6 +267,7 @@ async function enter3D({ animate = true, after = null } = {}) {
       root.classList.add('veil-sky');
     }
     const { createScene } = await import('./scene.js');
+    if (skip3D && after) return;
     root.classList.add('has-3d');
     root.classList.remove('want-3d', 'is-2d', 'view-contacts', 'view-projects', 'card-open');
     updateMenu('3d');
@@ -288,6 +290,7 @@ async function enter3D({ animate = true, after = null } = {}) {
     // once the welcome screen closes), then descend: the same entrance as
     // from the 2D page.
     await Promise.all([scene.ready, after]);
+    if (skip3D && after) return;
     setVeil(false);
     await scene.fly(1, animate || after ? 1400 : 1100);
     root.classList.remove('veil-sky');
@@ -360,7 +363,7 @@ let langBusy = false;
 
 function langTargets() {
   const intro = document.querySelector('.intro-open #intro');
-  if (intro) return [...intro.querySelectorAll('.intro-title, .intro-subtitle, .intro-start, .intro-keys, .intro-skip')];
+  if (intro) return [...intro.querySelectorAll('.intro-content > *')];
   if (root.classList.contains('has-3d')) return [...card.children, voyageText];
   const page = root.classList.contains('view-contacts')
     ? '.contacts'
@@ -441,15 +444,34 @@ document.addEventListener('click', (event) => {
 
 // The welcome screen; the world loads behind it and makes its entrance
 // when it closes.
+// Choosing the 2D reading there shows it at once; the world that was
+// loading behind is dropped as soon as it arrives (see enter3D).
+const canUse3D = container && !navigator.connection?.saveData && supportsWebGL();
+if (canUse3D) root.classList.add('can-3d');
+
 let introClosed;
 const introDone = new Promise((resolve) => (introClosed = resolve));
 const introShown = !root.classList.contains('intro-seen') && document.querySelector('#intro');
-setupIntro({ onClose: () => wait(450).then(introClosed) }); // the greeting fades to white first
+setupIntro({
+  onClose: (choice) => {
+    if (choice !== '2d') return wait(450).then(introClosed); // the greeting fades first
+    skip3D = true;
+    introClosed();
+    if (scene) {
+      scene.dispose();
+      scene = null;
+    }
+    // The 2D page is ready at once, under the fading welcome screen.
+    saveMode('2d');
+    showPage('2d', { focus: true });
+    window.scrollTo(0, 0);
+    root.classList.remove('veil-sky');
+    setVeil(false);
+  }
+});
 
 // Start right away: the page is covered (by the welcome screen or a white
 // veil) until the world is ready, and returning visitors have it cached.
-const canUse3D = container && !navigator.connection?.saveData && supportsWebGL();
-if (canUse3D) root.classList.add('can-3d');
 
 if (canUse3D && root.classList.contains('want-3d')) {
   setVeil(true);

@@ -11,10 +11,10 @@ The idea of telling a story through a small interactive world is inspired by [Br
 ## Features
 
 ### Welcome screen
-- A boat drawn line by line, then "Olá, sou o Gonçalo, bem-vindo a bordo." / "Hello, I'm Gonçalo, welcome aboard.", word by word.
-- Shown once per visit. Click, Enter, Space or Escape closes it.
+- Who I am in a few lines: Computer Science at Técnico, offensive security with Security Team Técnico, my first CTF and QuantumTrace, with three strengths drawn from that journey and my portrait.
+- Two ways in: **explore the 3D voyage** or the **quick 2D reading**. Choosing 2D shows it at once and drops the 3D world that was loading behind.
+- Shown once per visit. Enter or Escape opens the 3D voyage. Without WebGL (or with data saver) only the 2D reading is offered.
 - The language (PT/EN) and night mode buttons already work here.
-- The 3D world loads behind it and appears with a camera flight down to the boat.
 
 ### 3D world
 - A top-down sea with one island per chapter of the timeline, plus a departure harbour (the "About me" card) with a lighthouse, houses and a pier.
@@ -33,7 +33,7 @@ The idea of telling a story through a small interactive world is inspired by [Br
 ### 2D reading and contacts
 - **Leitura 2D / 2D Reading:** every chapter on one page, like a ship's logbook, with "About me" at the top. A second row drops in under the menu to switch between **Percurso / Journey** and **Projetos / Projects**.
 - **Projetos / Projects:** one card per project (picture, text, tags, links). Pictures are optional and lazy-loaded.
-- **Contactos / Contact:** email (with a copy button), LinkedIn and GitHub.
+- **Contactos | CV / Contact | CV:** a banner photo under the title, then email (with a copy button), the one-page CV as a PDF download, LinkedIn and GitHub.
 - Switching between 3D and 2D animates the camera up into the haze or down to the sea. In 2D the 3D world is shut down completely, and if a visit starts in 2D it is never downloaded.
 
 ### Languages and accessibility
@@ -75,7 +75,7 @@ Every push to `main` builds the site and deploys it to GitHub Pages (`.github/wo
 - **About me:** the `about` array at the end of the same file. The portrait is `profile.photo` (square WebP in `public/photos/`, 192 and 384 px).
 - **Chapter photos:** an optional `photo` on a chapter (`{ small, large }`, 16:10 WebP at 640 and 1200 px) shows in the 2D logbook. Pictures load only when they come into view.
 - **Projects:** [`src/data/projects.js`](src/data/projects.js). Newest first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB).
-- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry.
+- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry. The CV: put the PDF in `public/cv.pdf` and set its `url` to `'cv.pdf'`.
 - **Interface texts:** [`src/i18n.js`](src/i18n.js), in Portuguese and English.
 
 ## Project structure
