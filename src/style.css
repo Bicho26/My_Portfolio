@@ -2258,7 +2258,7 @@ h2 {
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
 }
 
-.night .contact-icon {
+.night .contact-icon:not(.contact-icon--image) {
   background: #24406b;
 }
 
