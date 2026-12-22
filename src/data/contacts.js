@@ -36,3 +36,17 @@ export const contacts = [
     url: '' // e.g. `${import.meta.env.BASE_URL}cv.pdf` after adding public/cv.pdf
   }
 ];
+
+// A wide picture at the top of the contacts page (16:9, WebP at 800 and
+// 1440 px). `focus` is the point that must stay in view when a narrow
+// screen crops it (here, me on the right). Downloaded only when the page
+// opens. Leave `small` empty to hide it.
+export const contactsBanner = {
+  small: 'photos/contacts-banner-800.webp',
+  large: 'photos/contacts-banner-1440.webp',
+  focus: '68% 40%',
+  alt: {
+    pt: 'Gonçalo junto às arribas do Algarve, à beira-mar.',
+    en: 'Gonçalo by the cliffs of the Algarve, at the water\'s edge.'
+  }
+};

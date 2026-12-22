@@ -1,9 +1,33 @@
-import { contacts } from './data/contacts.js';
+import { contacts, contactsBanner } from './data/contacts.js';
 import { t, L } from './i18n.js';
 
 // "Contactos" page: one card per network or contact. Rendered when first
 // needed, and again when the language changes.
+function renderBanner() {
+  const frame = document.querySelector('#contacts-banner');
+  const { small, large, focus, alt } = contactsBanner;
+  frame.hidden = !small;
+  if (!small) return;
+  let img = frame.querySelector('img');
+  if (!img) {
+    // Created the first time the page opens, so a visit that never opens
+    // it never downloads it.
+    const base = import.meta.env.BASE_URL;
+    img = document.createElement('img');
+    img.src = base + small;
+    if (large) img.srcset = `${base}${small} 800w, ${base}${large} 1440w`;
+    img.sizes = '(max-width: 760px) 100vw, 720px';
+    img.width = 1440;
+    img.height = 810;
+    img.decoding = 'async';
+    img.style.objectPosition = focus || 'center';
+    frame.append(img);
+  }
+  img.alt = L(alt);
+}
+
 export function renderContacts() {
+  renderBanner();
   const list = document.querySelector('#contacts-list');
   list.replaceChildren();
 

@@ -522,6 +522,41 @@ h2 {
   outline: none;
 }
 
+.contacts-banner {
+  aspect-ratio: 2 / 1;
+  margin: 0 0 1.5rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #e9dcc4;
+}
+
+.contacts-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Phones: a taller frame, cropped around me (see contactsBanner.focus). */
+@media (max-width: 600px) {
+  .contacts-banner {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+.night .contacts-banner {
+  background: #1d2a44;
+}
+
+.view-contacts .contacts-banner {
+  animation: rise-in 0.7s var(--ease) both;
+  animation-delay: 0.16s;
+}
+
+.lang-swapped .contacts-banner {
+  animation: none;
+}
+
 .contact-list {
   list-style: none;
   margin: 0;
