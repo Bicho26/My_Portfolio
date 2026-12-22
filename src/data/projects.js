@@ -33,5 +33,24 @@ export const projects = [
     links: [
       { label: 'GitHub', url: 'https://github.com/Bicho26/My_Portfolio' }
     ]
+  },
+  {
+    id: 'quantumtrace',
+    date: { pt: 'Outubro 2026', en: 'October 2026' },
+    kind: { pt: 'Hackathon · Cibersegurança', en: 'Hackathon · Cybersecurity' },
+    title: { pt: 'QuantumTrace.', en: 'QuantumTrace.' },
+    summary: {
+      pt: 'Feito no JunctionX Lisbon 26 com a equipa mdm tagus: encontra criptografia vulnerável a computadores quânticos em tráfego de rede, código e configurações de cloud, e sugere alternativas seguras.',
+      en: 'Built at JunctionX Lisbon 26 with team mdm tagus: it finds quantum-vulnerable cryptography in network traffic, source code and cloud configurations, and suggests safe alternatives.'
+    },
+    description: {
+      pt: 'Criado para o desafio QuantumTrace do JunctionX Lisbon 26, com a equipa mdm tagus. A ferramenta procura criptografia vulnerável a computadores quânticos em capturas de tráfego TLS, em código Python, Java e Go, e em exportações de configuração da AWS. Classifica cada algoritmo por risco, recomenda alternativas pós-quânticas segundo as normas NIST FIPS 203, 204 e 205, e junta tudo num relatório interativo em Streamlit, com exportação CBOM (CycloneDX). Fiquei responsável, com o Enzo, pela análise de código e de configurações.',
+      en: 'Built for the QuantumTrace challenge at JunctionX Lisbon 26, with team mdm tagus. The tool looks for quantum-vulnerable cryptography in captured TLS traffic, in Python, Java and Go source code, and in AWS configuration exports. It rates each algorithm by risk, recommends post-quantum alternatives based on NIST FIPS 203, 204 and 205, and brings it all together in an interactive Streamlit report, with CBOM (CycloneDX) export. Together with Enzo, I was responsible for the code and configuration scanning.'
+    },
+    tags: {
+      pt: ['Python', 'Criptografia pós-quântica', 'Streamlit', 'Docker', 'Análise de código'],
+      en: ['Python', 'Post-quantum cryptography', 'Streamlit', 'Docker', 'Code scanning']
+    },
+    links: [{ label: 'GitHub', url: 'https://github.com/MDM-Tagus/MDM_Quantum_Trace' }]
   }
 ];
