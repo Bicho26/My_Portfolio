@@ -30,6 +30,11 @@ export const projects = [
       pt: ['Three.js', 'WebGL', 'JavaScript', 'Vite', 'Desempenho'],
       en: ['Three.js', 'WebGL', 'JavaScript', 'Vite', 'Performance']
     },
+    image: { small: 'projects/portfolio-640.webp', large: 'projects/portfolio-1200.webp' },
+    imageAlt: {
+      pt: 'O mundo 3D do portfolio: o barco atracado no porto de partida, com o farol e o cartão "Sobre mim".',
+      en: 'The portfolio\'s 3D world: the boat moored at the home port, with the lighthouse and the "About me" card.'
+    },
     links: [
       { label: 'GitHub', url: 'https://github.com/Bicho26/My_Portfolio' }
     ]
