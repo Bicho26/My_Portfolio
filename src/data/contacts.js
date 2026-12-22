@@ -19,7 +19,7 @@ export const contacts = [
     icon: 'CV',
     // A sheet with "CV" on it and a person in front, drawn in white lines.
     svg:
-      '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+      '<svg viewBox="5 2.5 24 27" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M19 27H8.5A1.5 1.5 0 0 1 7 25.5v-20A1.5 1.5 0 0 1 8.5 4h12A1.5 1.5 0 0 1 22 5.5V15"/>' +
       '<path d="M13 7.6a2 2 0 1 0 0 3.8M14.6 7.6l1.4 3.8 1.4-3.8M10 14h9M10 17h9M10 20.5h4M10 23h4"/>' +
       '<circle cx="23" cy="20.5" r="2.6"/><path d="M18.4 28a4.6 4.6 0 0 1 9.2 0"/>' +

@@ -642,7 +642,7 @@ h2 {
 
 .contact--email .contact-icon { background: var(--cat-education); }
 .contact--linkedin .contact-icon { background: var(--cat-project); }
-.contact--cv .contact-icon { background: var(--cat-experience); }
+
 
 /* The CV gets a full row, right under the email. */
 .contact--cv {
@@ -659,9 +659,14 @@ h2 {
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
 }
 
+.contact .contact-icon--svg {
+  color: var(--cat-experience);
+}
+
 .contact-icon--svg svg {
-  width: 1.9rem;
-  height: 1.9rem;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .contact-icon--image img {

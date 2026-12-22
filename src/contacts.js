@@ -65,7 +65,8 @@ export function renderContacts() {
         icon.classList.add('contact-icon--image');
         icon.append(img);
       } else if (contact.svg) {
-        icon.classList.add('contact-icon--svg');
+        // Drawn in the site's colour on the same white tile as the logos.
+        icon.classList.add('contact-icon--image', 'contact-icon--svg');
         icon.innerHTML = contact.svg;
       } else {
         icon.textContent = contact.icon;
