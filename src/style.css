@@ -659,6 +659,11 @@ h2 {
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
 }
 
+.contact-icon--svg svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
 .contact-icon--image img {
   display: block;
   width: 100%;

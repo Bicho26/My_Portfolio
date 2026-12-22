@@ -64,6 +64,9 @@ export function renderContacts() {
         img.decoding = 'async';
         icon.classList.add('contact-icon--image');
         icon.append(img);
+      } else if (contact.svg) {
+        icon.classList.add('contact-icon--svg');
+        icon.innerHTML = contact.svg;
       } else {
         icon.textContent = contact.icon;
       }
