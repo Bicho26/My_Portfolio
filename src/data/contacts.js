@@ -12,14 +12,14 @@ export const contacts = [
     url: 'mailto:g_bicho@outlook.com',
     copy: 'g_bicho@outlook.com'
   },
-  // My one-page CV, downloaded as a PDF. To turn it on, put the file in
-  // public/cv.pdf and set `url` to 'cv.pdf'. Until then the card is hidden.
+  // My one-page CV, downloaded as a PDF. To update it, replace public/cv.pdf.
+  // Setting `url` to '' hides the card.
   {
     id: 'cv',
     icon: 'CV',
     label: { pt: 'Currículo · 1 página', en: 'CV · one page' },
     value: { pt: 'Descarregar em PDF', en: 'Download as PDF' },
-    url: '',
+    url: 'cv.pdf',
     download: 'Goncalo-Bicho-CV.pdf'
   },
   {
