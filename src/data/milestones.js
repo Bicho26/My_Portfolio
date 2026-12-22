@@ -124,12 +124,12 @@ export const milestones = [
       en: 'JunctionX Lisbon 26 · Team mdm tagus (IST)'
     },
     summary: {
-      pt: 'Em outubro de 2026, participei no hackathon JunctionX Lisbon 26 na equipa mdm tagus, com colegas do IST. Entre ideias rápidas, decisões sob pressão e código até ao fim, foi uma ótima experiência de colaboração e execução em tempo real.',
-      en: 'In October 2026, I took part in the JunctionX Lisbon 26 hackathon with team mdm tagus, alongside fellow IST students. Between quick ideas, decisions under pressure and coding to the very end, it was a great experience in collaboration and real-time execution.'
+      pt: 'Em outubro de 2026, participei no hackathon JunctionX Lisbon 26 na equipa mdm tagus, com colegas do IST. Entre ideias rápidas, decisões sob pressão e código até ao fim, foi uma ótima experiência de colaboração e execução em tempo real. No fim, fui eu quem apresentou o nosso projeto, o QuantumTrace, ao júri.',
+      en: 'In October 2026, I took part in the JunctionX Lisbon 26 hackathon with team mdm tagus, alongside fellow IST students. Between quick ideas, decisions under pressure and coding to the very end, it was a great experience in collaboration and real-time execution. At the end, I presented our project, QuantumTrace, to the jury.'
     },
     description: {
-      pt: 'Em outubro de 2026, juntei-me a colegas do Instituto Superior Técnico para competir no hackathon JunctionX Lisbon 26 na equipa mdm tagus. Foi uma experiência intensa de transformação de ideias em protótipos num curto espaço de tempo, exigindo comunicação constante, gestão de prioridades sob pressão e capacidade de pôr em prática o lado mais criativo e pragmático da engenharia.',
-      en: 'In October 2026, I teamed up with fellow students from Instituto Superior Técnico to compete in the JunctionX Lisbon 26 hackathon as team mdm tagus. It was an intense experience of turning ideas into prototypes in a short time, demanding constant communication, prioritising under pressure and putting the most creative and pragmatic side of engineering into practice.'
+      pt: 'Em outubro de 2026, juntei-me a colegas do Instituto Superior Técnico para competir no hackathon JunctionX Lisbon 26 na equipa mdm tagus. Foi uma experiência intensa de transformação de ideias em protótipos num curto espaço de tempo, exigindo comunicação constante, gestão de prioridades sob pressão e capacidade de pôr em prática o lado mais criativo e pragmático da engenharia. Fui eu quem apresentou o projeto da equipa, o QuantumTrace, ao júri.',
+      en: 'In October 2026, I teamed up with fellow students from Instituto Superior Técnico to compete in the JunctionX Lisbon 26 hackathon as team mdm tagus. It was an intense experience of turning ideas into prototypes in a short time, demanding constant communication, prioritising under pressure and putting the most creative and pragmatic side of engineering into practice. I was the one who presented the team's project, QuantumTrace, to the jury.'
     },
     tags3d: { pt: ['Hackathon', 'mdm tagus'], en: ['Hackathon', 'mdm tagus'] },
     tags: {
