@@ -80,9 +80,9 @@ Every push to `main` builds the site and deploys it to GitHub Pages (`.github/wo
 - **About me:** the `about` array at the end of the same file. The portrait is `profile.photo` (square WebP in `public/photos/`, 192 and 384 px).
 - **Chapter photos:** an optional `photo` on a chapter (`{ small, large }`, 16:10 WebP at 640 and 1200 px) shows in the 2D logbook. Pictures load only when they come into view.
 - **Projects:** [`src/data/projects.js`](src/data/projects.js). Most relevant first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB).
-- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry. 
+- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry.
 - **CV:** `public/cv.pdf` (Portuguese) and `public/cv-en.pdf` (English). Their sources are `cv/cv-pt.html` and `cv/cv-en.html`: edit them, open them in Chrome and print to PDF (A4, no margins, background graphics on) over those files.
-- **Grades:** [`src/data/grades.js`](src/data/grades.js), with the official source of the national comparison.
+- **Grades:** [`src/data/grades.js`](src/data/grades.js), with the official sources of the national comparisons.
 - **Interface texts:** [`src/i18n.js`](src/i18n.js), in Portuguese and English.
 
 ## Project structure

@@ -66,7 +66,7 @@ export function logoTiles(logos = []) {
 }
 
 // My grades, each drawn on its 0 to 20 scale so they read at a glance in any
-// country, with one line explaining the scale and its source.
+// country, with a line explaining the scale and its sources.
 export function gradeList({ short = false } = {}) {
   const block = document.createElement('div');
   block.className = 'grades';
@@ -89,12 +89,15 @@ export function gradeList({ short = false } = {}) {
   }
   const scale = document.createElement('p');
   scale.className = 'grades-scale';
-  const source = document.createElement('a');
-  source.href = grades.source.url;
-  source.target = '_blank';
-  source.rel = 'noopener noreferrer';
-  source.textContent = L(grades.source.label);
-  scale.append(`${L(grades.scale)} `, source);
+  scale.append(L(grades.scale));
+  for (const { label, url } of grades.sources) {
+    const source = document.createElement('a');
+    source.href = url;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    source.textContent = L(label);
+    scale.append(' ', source);
+  }
   block.append(list, scale);
   return block;
 }
