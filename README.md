@@ -12,6 +12,7 @@ The idea of telling a story through a small interactive world is inspired by [Br
 
 ### Welcome screen
 - Who I am in a few lines: Computer Science at Técnico, offensive security with Security Team Técnico, my first CTF and QuantumTrace, beside my portrait.
+- My full name, and the CV one click away.
 - Two ways in: **explore the 3D voyage** or the **quick 2D reading**. Choosing 2D shows it at once and drops the 3D world that was loading behind.
 - Shown once per visit. Enter or Escape opens the 3D voyage. Without WebGL (or with data saver) only the 2D reading is offered.
 - The language (PT/EN) and night mode buttons already work here.
@@ -31,16 +32,20 @@ The idea of telling a story through a small interactive world is inspired by [Br
 - The 2D pages switch to a deep navy theme with a short cross-fade.
 
 ### 2D reading and contacts
-- **Leitura 2D / 2D Reading:** every chapter on one page, like a ship's logbook, with "About me" at the top. A second row drops in under the menu to switch between **Percurso / Journey** and **Projetos / Projects**.
+- **Leitura 2D / 2D Reading:** the essentials first, for someone in a hurry: who I am, my grades on their 0 to 20 scale, the projects in short, then every chapter from the newest (cybersecurity) to the oldest. A second row drops in under the menu to switch between **Percurso / Journey** and **Projetos / Projects**.
 - **Projetos / Projects:** one card per project (picture, text, tags, links). Pictures are optional and lazy-loaded.
-- **Contactos | CV / Contact | CV:** a banner photo under the title, then email (with a copy button), the one-page CV as a PDF download, LinkedIn and GitHub.
+- **Contactos | CV / Contact | CV:** a banner photo under the title, then email (with a copy button), the one-page CV as a PDF download (in Portuguese or English, following the site), LinkedIn and GitHub.
 - Switching between 3D and 2D animates the camera up into the haze or down to the sea. In 2D the 3D world is shut down completely, and if a visit starts in 2D it is never downloaded.
 
+### Links and sharing
+- Each page has its own address, and the browser's Back button moves between them: [`#projetos`](https://bicho26.github.io/My_Portfolio/#projetos), [`#percurso`](https://bicho26.github.io/My_Portfolio/#percurso) and [`#contactos`](https://bicho26.github.io/My_Portfolio/#contactos) open straight away, without the welcome screen or the 3D world. Handy on a CV.
+- Sharing the link shows a preview picture (`public/og.jpg`), my name and a short description.
+
 ### Languages and accessibility
-- Portuguese and English, switched in place with a short animation. The choice is remembered on the device.
+- Portuguese and English, switched in place with a short animation. The first visit follows the browser's language; a choice made with the buttons is remembered on the device.
 - Keyboard friendly, visible focus, labelled buttons, and touch controls on mobile.
 - With `prefers-reduced-motion`, the world stands still and only redraws while the boat or camera moves.
-- Without WebGL, or with data saver on, the site opens in 2D.
+- Without WebGL, with data saver on, or if the 3D file fails to load, the site opens in 2D.
 
 ## Performance
 
@@ -50,11 +55,11 @@ The 3D world is built to stay fluid on ordinary phones:
 - **Few draw calls:** islands are merged meshes, the buoys share one instanced mesh, and the gulls are a single mesh. That makes about 10 to 13 draw calls per frame while sailing.
 - **A cheaper sea shader** (about 75% of each frame): pixels lost in the haze return the sky colour at once, caustics are drawn only in shallow water, the finest ripples only near the camera, and shadow-map reads only near islands, rocks and the boat.
 - **Shadows** are redrawn every frame only while something big moves. At rest they are redrawn every other frame.
-- **Adaptive quality:** below about 42 fps, the reflection turns off first, then the shadows, and only then the render resolution drops.
+- **Adaptive quality:** below about 42 fps, the reflection turns off first, then the shadows, and only then the render resolution drops. If fewer pixels don't help (an iPhone in Low Power Mode is capped at 30 fps), the full resolution comes back.
 - **Capped resolution:** at most 1.65x pixel ratio (1.5x on phones and tablets). Antialiasing is used only on standard screens.
 - **Endless-sea copies** share geometry and materials, and are drawn only when that side of the world is on screen.
 - **Night mode** only changes colours and light. The blinking buoys are a few lines added to the buoys' own material, so night adds no draw calls.
-- **Loading:** the 2D page and the welcome screen are plain HTML/CSS and appear at once. Three.js is a separate chunk, loaded afterwards. Shaders are compiled before the world is shown, and the loop stops when the tab is hidden.
+- **Loading:** the 2D page and the welcome screen are plain HTML/CSS and appear at once. Three.js is a separate chunk, loaded afterwards. The world is built in short steps, so the page keeps answering meanwhile. Shaders are compiled before the world is shown, and the loop stops when the tab is hidden, or behind the welcome screen once the right quality is known.
 
 ## Quick start
 
@@ -74,8 +79,10 @@ Every push to `main` builds the site and deploys it to GitHub Pages (`.github/wo
 - **Timeline:** [`src/data/milestones.js`](src/data/milestones.js). Each chapter has a short text for the 3D card (`summary`, `tags3d`) and a longer one for the 2D logbook (`description`, `tags`), all as `{ pt, en }`. `progress` (from 0 to 1) places its island along the route. Logos go in `public/logos/`.
 - **About me:** the `about` array at the end of the same file. The portrait is `profile.photo` (square WebP in `public/photos/`, 192 and 384 px).
 - **Chapter photos:** an optional `photo` on a chapter (`{ small, large }`, 16:10 WebP at 640 and 1200 px) shows in the 2D logbook. Pictures load only when they come into view.
-- **Projects:** [`src/data/projects.js`](src/data/projects.js). Newest first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB).
-- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry. The CV is `public/cv.pdf`: replace that file to update it.
+- **Projects:** [`src/data/projects.js`](src/data/projects.js). Most relevant first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB). An optional `result` (one line) and `gallery` (captures with a `caption`, 640 and 1200 px) show on the Projects page only.
+- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry.
+- **CV:** `public/cv.pdf` (Portuguese) and `public/cv-en.pdf` (English). Their sources are `cv/cv-pt.html` and `cv/cv-en.html`: edit them, open them in Chrome and print to PDF (A4, no margins, background graphics on) over those files.
+- **Grades:** [`src/data/grades.js`](src/data/grades.js), with the official sources of the national comparisons.
 - **Interface texts:** [`src/i18n.js`](src/i18n.js), in Portuguese and English.
 
 ## Project structure
@@ -90,6 +97,7 @@ My_Portfolio/
 │   ├── data/
 │   │   ├── milestones.js          # timeline chapters and "About me"
 │   │   ├── projects.js            # projects (Projects page and shipyard)
+│   │   ├── grades.js              # grades and their national context
 │   │   └── contacts.js            # contacts page
 │   ├── scene.js                   # 3D world: camera, controls, autopilot, endless sea, day/night, adaptive quality
 │   ├── scene/
@@ -105,6 +113,7 @@ My_Portfolio/
 │   ├── projects.js                # Projects page and the shipyard's card
 │   ├── i18n.js                    # Portuguese / English
 │   └── style.css                  # all styles, including night mode
+├── cv/                            # sources of the two CV PDFs
 ├── index.html
 ├── vite.config.js                 # base path for GitHub Pages
 └── package.json

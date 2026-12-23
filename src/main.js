@@ -28,7 +28,8 @@ const CAMERA_HIGH = 3.2; // camera altitude at the top of the transition
 
 let scene = null;
 let busy = false;
-let skip3D = false; // the visitor chose the 2D reading on the welcome screen
+let queued = null; // a page asked for during a transition, opened right after it
+let entering = 0; // which enter3D call is current; an older one must stop
 const visited = new Set();
 
 // --- 3D interface: island labels and the voyage indicator -------------------
@@ -118,6 +119,7 @@ function updateVoyage(dockedIndex = docked) {
 
 function onDock(index) {
   docked = index;
+  if (index >= 0) card.scrollTop = 0; // a new card starts at its top
   if (index === PORT) {
     renderAboutCard(card);
   } else if (index === PROJECTS) {
@@ -257,6 +259,8 @@ function updateMenu(mode) {
 async function enter3D({ animate = true, after = null } = {}) {
   if (scene || busy) return;
   busy = true;
+  const run = ++entering;
+  const dropped = () => run !== entering; // the visitor chose 2D meanwhile
   try {
     if (animate) {
       setVeil(true);
@@ -267,13 +271,13 @@ async function enter3D({ animate = true, after = null } = {}) {
       root.classList.add('veil-sky');
     }
     const { createScene } = await import('./scene.js');
-    if (skip3D && after) return;
+    if (dropped()) return;
     root.classList.add('has-3d');
     root.classList.remove('want-3d', 'is-2d', 'view-contacts', 'view-projects', 'card-open');
     updateMenu('3d');
     window.scrollTo(0, 0);
     docked = -1; // the scene reports the harbour right away
-    scene = createScene(container, {
+    const created = await createScene(container, {
       milestones,
       labels,
       focusArea,
@@ -281,8 +285,12 @@ async function enter3D({ animate = true, after = null } = {}) {
       onAutopilot,
       reducedMotion,
       night: root.classList.contains('night'),
-      startAltitude: animate || after ? CAMERA_HIGH : 1.35
+      startAltitude: animate || after ? CAMERA_HIGH : 1.35,
+      covered: Boolean(after)
     });
+    if (dropped()) return void created.dispose();
+    scene = created;
+    scene.setNight(root.classList.contains('night')); // in case it changed meanwhile
     saveMode('3d');
     updateVoyage();
 
@@ -290,16 +298,25 @@ async function enter3D({ animate = true, after = null } = {}) {
     // once the welcome screen closes), then descend: the same entrance as
     // from the 2D page.
     await Promise.all([scene.ready, after]);
-    if (skip3D && after) return;
+    if (dropped()) return;
     setVeil(false);
     await scene.fly(1, animate || after ? 1400 : 1100);
     root.classList.remove('veil-sky');
     showPilotHint();
   } catch (error) {
+    if (dropped()) return;
+    // The 3D file didn't arrive or the world couldn't start: open the 2D
+    // reading, and lift the veil that was covering the switch.
     console.error(error);
+    scene?.dispose();
+    scene = null;
+    container.replaceChildren();
     showPage('2d');
+    history.replaceState(null, '', HASHES['2d']);
+    root.classList.remove('veil-sky');
+    setVeil(false);
   } finally {
-    busy = false;
+    if (!dropped()) settle();
   }
 }
 
@@ -323,8 +340,42 @@ async function enterPage(view) {
   showPage(view, { focus: true });
   window.scrollTo(0, 0);
   setVeil(false);
-  busy = false;
+  settle();
 }
+
+// --- Addresses -----------------------------------------------------------------
+// Each page has its own address, so it can be linked to (from a CV, for
+// example) and the browser's Back button moves between pages instead of
+// leaving the site.
+const HASHES = { '3d': '#3d', '2d': '#percurso', projects: '#projetos', contacts: '#contactos' };
+const viewFromHash = () => Object.keys(HASHES).find((view) => HASHES[view] === location.hash);
+
+function open(view) {
+  if (busy) return void (queued = view);
+  if (view === currentView) return;
+  if (view === '3d') enter3D();
+  else enterPage(view);
+}
+
+// A transition ended: open the page asked for while it was running, if any.
+function settle() {
+  busy = false;
+  const next = queued;
+  queued = null;
+  if (next) open(next);
+}
+
+function navigate(view) {
+  if (view === (queued ?? currentView)) return;
+  history.pushState(null, '', HASHES[view]);
+  open(view);
+}
+
+window.addEventListener('popstate', () => {
+  if (root.classList.contains('intro-open')) return;
+  const view = viewFromHash() ?? (canUse3D ? '3d' : '2d');
+  open(view === '3d' && !canUse3D ? '2d' : view);
+});
 
 function showPage(view, { focus = false } = {}) {
   root.classList.remove('lang-swapped');
@@ -437,9 +488,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   const button = event.target.closest('[data-mode]');
-  if (!button || button.dataset.mode === currentView) return;
-  if (button.dataset.mode === '3d') enter3D();
-  else enterPage(button.dataset.mode);
+  if (button) navigate(button.dataset.mode);
 });
 
 // The welcome screen; the world loads behind it and makes its entrance
@@ -447,15 +496,18 @@ document.addEventListener('click', (event) => {
 // Choosing the 2D reading there shows it at once; the world that was
 // loading behind is dropped as soon as it arrives (see enter3D).
 const canUse3D = container && !navigator.connection?.saveData && supportsWebGL();
-if (canUse3D) root.classList.add('can-3d');
+root.classList.toggle('can-3d', Boolean(canUse3D));
 
 let introClosed;
 const introDone = new Promise((resolve) => (introClosed = resolve));
 const introShown = !root.classList.contains('intro-seen') && document.querySelector('#intro');
 setupIntro({
   onClose: (choice) => {
+    // (If the 3D world failed to load meanwhile, the 2D reading is what opens.)
+    if (choice) history.replaceState(null, '', HASHES[currentView === '2d' ? '2d' : choice]);
     if (choice !== '2d') return wait(450).then(introClosed); // the greeting fades first
-    skip3D = true;
+    entering++; // whatever is still loading stops when it arrives
+    busy = false;
     introClosed();
     if (scene) {
       scene.dispose();
@@ -477,10 +529,12 @@ if (canUse3D && root.classList.contains('want-3d')) {
   setVeil(true);
   enter3D({ animate: false, after: introShown ? introDone : null });
 } else {
-  let saved = '2d';
+  let saved = viewFromHash();
   try {
-    saved = sessionStorage.getItem(MODE_KEY);
-    if (saved !== 'contacts' && saved !== 'projects') saved = '2d';
+    saved ??= sessionStorage.getItem(MODE_KEY);
   } catch {}
+  if (saved !== 'contacts' && saved !== 'projects') saved = '2d';
+  saveMode(saved);
   showPage(saved);
+  if (root.classList.contains('intro-seen')) history.replaceState(null, '', HASHES[saved]);
 }

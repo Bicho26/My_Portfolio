@@ -14,6 +14,11 @@ export function setupIntro({ onClose } = {}) {
     return;
   }
 
+  // Everything behind the welcome screen is out of reach of Tab and screen
+  // readers until it closes (the language and night buttons stay usable).
+  const behind = document.querySelectorAll('.mode-menu, .sub-menu, .world');
+  for (const el of behind) el.inert = true;
+
   const choices = [...intro.querySelectorAll('[data-intro-choice]')];
   const offered = () => choices.filter((button) => button.offsetParent !== null);
   (offered()[0] ?? choices[1])?.focus({ preventScroll: true });
@@ -22,6 +27,7 @@ export function setupIntro({ onClose } = {}) {
   function close(choice) {
     if (closed) return;
     closed = true;
+    for (const el of behind) el.inert = false;
     try {
       sessionStorage.setItem('intro-seen', '1');
     } catch {}
@@ -36,7 +42,8 @@ export function setupIntro({ onClose } = {}) {
     // The language and night buttons stay usable from the keyboard.
     if (event.target.closest?.('.lang-menu, .theme-menu')) return;
     const onChoice = event.target.closest?.('[data-intro-choice]');
-    if (event.key === 'Escape' || (event.key === 'Enter' && !onChoice)) {
+    const onLink = event.target.closest?.('a[href]'); // the CV
+    if (event.key === 'Escape' || (event.key === 'Enter' && !onChoice && !onLink)) {
       event.preventDefault();
       close(offered()[0]?.dataset.introChoice ?? '2d');
     }

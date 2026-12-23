@@ -1,5 +1,6 @@
 import { categoryOf, about, ageFrom, profile } from './data/milestones.js';
-import { t, L } from './i18n.js';
+import { grades } from './data/grades.js';
+import { t, L, getLang } from './i18n.js';
 
 // About items in the current language, with the age first when known.
 export function aboutItems() {
@@ -33,13 +34,14 @@ export function widePicture(image, alt, sizes, className) {
   frame.className = className;
   const img = document.createElement('img');
   const base = import.meta.env.BASE_URL;
+  // Before `src`, or the browser may start the download straight away.
+  img.loading = 'lazy';
   img.src = base + image.small;
   if (image.large) img.srcset = `${base}${image.small} 640w, ${base}${image.large} 1200w`;
   img.sizes = sizes;
   img.alt = alt || '';
   img.width = 1200;
   img.height = 750;
-  img.loading = 'lazy';
   img.decoding = 'async';
   frame.append(img);
   return frame;
@@ -62,6 +64,43 @@ export function logoTiles(logos = []) {
     tiles.append(tile);
   }
   return tiles;
+}
+
+// My grades, each drawn on its 0 to 20 scale so they read at a glance in any
+// country, with a line explaining the scale and its sources.
+export function gradeList({ short = false } = {}) {
+  const block = document.createElement('div');
+  block.className = 'grades';
+  const list = document.createElement('dl');
+  for (const { value, label, short: brief, note } of grades.items) {
+    const item = document.createElement('div');
+    item.className = 'grade';
+    item.style.setProperty('--fill', value / grades.max);
+    item.innerHTML = '<dt></dt><dd><b></b><span class="grade-max"></span><i class="grade-bar"></i></dd>';
+    item.querySelector('dt').textContent = L(short ? brief : label);
+    item.querySelector('b').textContent = value.toLocaleString(getLang());
+    item.querySelector('.grade-max').textContent = `/${grades.max}`;
+    if (note) {
+      const extra = document.createElement('span');
+      extra.className = 'grade-note';
+      extra.textContent = L(note);
+      item.querySelector('dt').append(extra);
+    }
+    list.append(item);
+  }
+  const scale = document.createElement('p');
+  scale.className = 'grades-scale';
+  scale.append(L(grades.scale));
+  for (const { label, url } of grades.sources) {
+    const source = document.createElement('a');
+    source.href = url;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    source.textContent = L(label);
+    scale.append(' ', source);
+  }
+  block.append(list, scale);
+  return block;
 }
 
 export function linkList(links = []) {
@@ -128,7 +167,9 @@ export function renderCard(card, milestone, index) {
   if (logos) head.append(logos);
   head.append(text);
 
-  card.append(head, description);
+  card.append(head);
+  if (milestone.grades) card.append(gradeList({ short: true })); // before the text, in plain sight
+  card.append(description);
   const tags = tagList(L(milestone.tags3d ?? milestone.tags));
   if (tags) card.append(tags);
   const links = linkList(milestone.links);

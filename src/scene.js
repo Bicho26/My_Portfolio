@@ -38,6 +38,9 @@ const MIN_PIXEL_RATIO = 0.85;
 const MAX_ISLANDS = 18;
 const YARD_U = 0.45; // where the shipyard's channel leaves the route
 
+// Lets the browser handle taps and draw between two heavy steps.
+const breathe = () => new Promise((resolve) => setTimeout(resolve));
+
 function createRoute(count) {
   const length = Math.max(1, count - 1) * 16;
   const steps = Math.max(4, (count - 1) * 2 + 1);
@@ -69,10 +72,15 @@ function createRoute(count) {
  * - `onAutopilot(state)`: called when the autopilot changes, with
  *   `{ active, paused, holding, holdMs }`.
  *
- * Controls: WASD or the arrow keys; on touch screens (or with the mouse),
+ * - `covered`: the world starts hidden behind the welcome screen. It draws
+ *   only until it knows which quality suits the device, then rests until
+ *   `fly` is called, so nothing is spent on frames nobody sees.
+ *
+ * It is built in a few steps with a pause between them, so the page keeps
+ * answering while it loads. Controls: WASD or the arrow keys; on touch screens (or with the mouse),
  * press and hold to sail towards that point.
  */
-export function createScene(
+export async function createScene(
   container,
   {
     milestones,
@@ -82,6 +90,7 @@ export function createScene(
     focusArea,
     reducedMotion = false,
     startAltitude = 1,
+    covered = false,
     night: startNight = false
   }
 ) {
@@ -96,6 +105,7 @@ export function createScene(
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(SKY);
   container.append(renderer.domElement);
+  await breathe();
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(35, 1, 0.35, 150);
@@ -201,7 +211,9 @@ export function createScene(
   }
   const bounds = { minX: -32, maxX: length + 30, minZ: -40, maxZ: 40 };
   const coast = createCoast(islands, reefs);
+  await breathe();
   const sea = createSea(coast.shores, bounds, SKY);
+  await breathe();
   const boat = createBoat();
   const buoys = createBuoys(route, port, yardChannel);
   const wake = createWake(sea.noise);
@@ -829,8 +841,25 @@ export function createScene(
   let frames = 0;
   let frameTime = 0;
   let warmup = 10;
+  let settled = false; // nothing left to try: stop measuring
+  let fullTime = 0; // frame time at full resolution
+  let floorTime = 0; // frame time at the lowest resolution
+
+  function setPixelRatio(ratio) {
+    pixelRatio = ratio;
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+    warmup = 10;
+  }
+
+  // Quality is decided: behind the welcome screen there is nothing more to
+  // learn, so stop drawing until the visitor comes in.
+  function rest() {
+    if (covered) stopLoop();
+  }
 
   function adaptQuality(dt) {
+    if (settled) return rest();
     if (warmup > 0) return void warmup--;
     frames++;
     frameTime += dt;
@@ -838,7 +867,13 @@ export function createScene(
     const average = frameTime / frames;
     frames = 0;
     frameTime = 0;
-    if (average <= 1 / 42) return;
+    if (floorTime) {
+      // Full resolution again (see below): keep it unless it is slower.
+      if (average > floorTime * 1.08) setPixelRatio(MIN_PIXEL_RATIO);
+      settled = true;
+      return;
+    }
+    if (average <= 1 / 42) return rest();
     // Under ~42 fps: drop the most expensive effect first, one step per
     // measurement. The reflection draws the scene a second time, the
     // shadows a third; the resolution goes last, as it blurs everything.
@@ -848,9 +883,16 @@ export function createScene(
       shadows = false;
       sun.castShadow = false;
     } else if (pixelRatio > MIN_PIXEL_RATIO) {
-      pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio - 0.25);
-      renderer.setPixelRatio(pixelRatio);
-      renderer.setSize(width, height, false);
+      fullTime ||= average;
+      setPixelRatio(Math.max(MIN_PIXEL_RATIO, pixelRatio - 0.25));
+    } else if (average > fullTime * 0.95) {
+      // Fewer pixels didn't help, so drawing is not what limits it: the browser itself
+      // is capped (iPhones in Low Power Mode run at 30 fps). A blurry world
+      // gains nothing there, so try the full resolution again.
+      floorTime = average;
+      setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    } else {
+      settled = true;
     }
     // Turning shadows off recompiles the shaders once: skip that hitch.
     warmup = 10;
@@ -878,6 +920,7 @@ export function createScene(
     // Resolution changes happen before drawing, never between a draw and
     // the screen (a resized canvas is blank until drawn again).
     adaptQuality(dt);
+    if (!running) return; // resting behind the welcome screen
     render(now);
     if (reducedMotion && isIdle()) return void (running = false);
     frameId = requestAnimationFrame(loop);
@@ -998,6 +1041,7 @@ export function createScene(
     ready,
     // Animates the camera height (1 = normal). Resolves when it arrives.
     fly(to, duration = 900) {
+      covered = false;
       altitudeTween?.resolve();
       if (reducedMotion || duration <= 0) {
         altitude = to;
