@@ -1,33 +1,43 @@
 import { milestones, categoryOf } from './data/milestones.js';
-import { aboutItems, aboutPhoto, logoTiles, linkList, tagList, widePicture } from './card.js';
+import { aboutItems, aboutPhoto, gradeList, logoTiles, linkList, tagList, widePicture } from './card.js';
 import { profile } from './data/milestones.js';
+import { projectHighlights } from './projects.js';
 import { t, L } from './i18n.js';
 
-// 2D reading mode: about me, then every milestone on one page, in order,
-// like entries in a ship's logbook. Rendered when first needed, and again
+// 2D reading mode, for someone in a hurry: who I am and my grades, then the
+// projects, then every chapter from the newest (cybersecurity) to the oldest,
+// and the rest about me at the end. Rendered when first needed, and again
 // when the language changes.
 export function renderLogbook() {
   const logbook = document.querySelector('#logbook');
   logbook.replaceChildren();
 
-  // About me first: my portrait, then the items.
-  const extra = document.createElement('div');
-  extra.className = 'about';
-  const photo = aboutPhoto(window.innerWidth < 600 ? 88 : 104);
-  if (photo) {
-    // The portrait with my name and a one-line introduction beside it.
-    const intro = document.createElement('div');
-    intro.className = 'about-intro';
-    const text = document.createElement('p');
-    text.innerHTML = '<strong></strong><span></span>';
-    text.querySelector('strong').textContent = profile.name;
-    text.querySelector('span').textContent = t('about.tagline');
-    intro.append(photo, text);
-    extra.append(intro);
-  }
+  // My portrait with my name and a one-line introduction, and my grades.
+  const top = document.createElement('div');
+  top.className = 'about';
+  const intro = document.createElement('div');
+  intro.className = 'about-intro';
+  const line = document.createElement('p');
+  line.innerHTML = '<strong></strong><span></span>';
+  line.querySelector('strong').textContent = profile.name;
+  line.querySelector('span').textContent = t('about.tagline');
+  const portrait = aboutPhoto(window.innerWidth < 600 ? 88 : 104);
+  if (portrait) intro.append(portrait);
+  intro.append(line);
+  top.append(intro, gradeList());
+
+  // Languages, how I work and interests close the page.
+  const more = document.createElement('section');
+  more.className = 'about-more';
+  const moreTitle = document.createElement('h2');
+  moreTitle.className = 'section-title';
+  moreTitle.textContent = t('port.title');
+  const details = document.createElement('div');
+  details.className = 'about';
   const items = document.createElement('dl');
   items.className = 'about-items';
-  extra.append(items);
+  details.append(items);
+  more.append(moreTitle, details);
   for (const { title, text } of aboutItems()) {
     const item = document.createElement('div');
     const term = document.createElement('dt');
@@ -38,13 +48,18 @@ export function renderLogbook() {
     items.append(item);
   }
 
+  const journeyTitle = document.createElement('h2');
+  journeyTitle.className = 'section-title';
+  journeyTitle.textContent = t('logbook.chapters');
   const list = document.createElement('ol');
   list.className = 'entries';
+  list.reversed = true;
 
-  milestones.forEach((milestone, index) => {
+  // Newest first; each keeps the number of its island in the 3D world.
+  milestones.map((milestone, index) => [milestone, index]).reverse().forEach(([milestone, index], position) => {
     const entry = document.createElement('li');
     entry.className = 'entry';
-    entry.style.setProperty('--i', index);
+    entry.style.setProperty('--i', position);
     entry.style.setProperty('--cat-color', categoryOf(milestone).color);
 
     const head = document.createElement('div');
@@ -56,7 +71,7 @@ export function renderLogbook() {
     meta.querySelector('time').textContent = L(milestone.date);
     meta.querySelector('.entry-category').textContent = L(categoryOf(milestone).label);
 
-    const title = document.createElement('h2');
+    const title = document.createElement('h3');
     title.textContent = L(milestone.title);
 
     const organisation = document.createElement('p');
@@ -86,5 +101,5 @@ export function renderLogbook() {
     list.append(entry);
   });
 
-  logbook.append(extra, list);
+  logbook.append(top, projectHighlights(), journeyTitle, list, more);
 }

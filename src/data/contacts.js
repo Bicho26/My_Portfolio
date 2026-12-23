@@ -12,8 +12,8 @@ export const contacts = [
     url: 'mailto:g_bicho@outlook.com',
     copy: 'g_bicho@outlook.com'
   },
-  // My one-page CV, downloaded as a PDF. To update it, replace public/cv.pdf.
-  // Setting `url` to '' hides the card.
+  // My one-page CV, one PDF per language (sources in cv/, see the README).
+  // Also offered on the welcome screen. Setting `url` to '' hides the card.
   {
     id: 'cv',
     icon: 'CV',
@@ -26,8 +26,8 @@ export const contacts = [
       '</svg>',
     label: { pt: 'Currículo · 1 página', en: 'CV · one page' },
     value: { pt: 'Descarregar em PDF', en: 'Download as PDF' },
-    url: 'cv.pdf',
-    download: 'Goncalo-Bicho-CV.pdf'
+    url: { pt: 'cv.pdf', en: 'cv-en.pdf' },
+    download: { pt: 'Goncalo-Bicho-CV.pdf', en: 'Goncalo-Bicho-CV-EN.pdf' }
   },
   {
     id: 'linkedin',

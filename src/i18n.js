@@ -1,16 +1,20 @@
+import { contacts } from './data/contacts.js';
+
 // Portuguese / English. Interface strings live here; content (milestones,
 // about, contacts) is written as { pt, en } in the data files.
 // The first visit follows the browser's language; a choice made with the
 // PT/EN buttons is remembered on this device.
 const STORAGE_KEY = 'lang';
 const listeners = new Set();
+const cv = contacts.find((contact) => contact.id === 'cv');
 
 export const strings = {
   pt: {
     'meta.title': 'Gonçalo Bicho · Engenharia Informática e Cibersegurança',
     'meta.description': 'Gonçalo Bicho, estudante de Engenharia Informática no Técnico com foco em cibersegurança. Projetos, percurso e CV, num mundo 3D para explorar de barco ou numa leitura rápida.',
     'intro.eyebrow': 'Engenharia Informática · Técnico · Cibersegurança',
-    'intro.hello': 'Olá, sou o Gonçalo.',
+    'intro.hello': 'Olá, sou o',
+    'intro.cv': 'Descarregar CV (PDF)',
     'intro.lead':
       'Estou no 1.º ano de Engenharia Informática no Técnico e treino segurança ofensiva todas as semanas com a Security Team Técnico. Este ano estreei-me em CTFs no GlacierCTF 26 e, no JunctionX Lisbon 26, ajudei a construir uma ferramenta que encontra criptografia vulnerável a computadores quânticos.',
     'intro.choose': 'Como queres ver o portfolio',
@@ -34,8 +38,9 @@ export const strings = {
     'menu.projects': 'Projetos',
     'logbook.eyebrow': 'Diário de bordo',
     'logbook.title': 'O meu percurso.',
-    'logbook.lead': 'Todos os capítulos, do primeiro ao mais recente. Para ler com calma.',
+    'logbook.lead': 'O essencial primeiro: projetos e cibersegurança. Depois, o resto do caminho.',
     'logbook.label': 'Capítulos',
+    'logbook.chapters': 'Capítulos.',
     'contacts.eyebrow': 'Contactos | CV',
     'contacts.title': 'Vamos falar.',
     'contacts.lead': 'Estágios, projetos ou uma boa conversa sobre tecnologia. Escolhe o caminho mais curto.',
@@ -45,6 +50,7 @@ export const strings = {
     'projects.label': 'Estaleiro · Projetos',
     'projects.badge': 'Estaleiro',
     'projects.openAll': 'Ver todos os projetos',
+    'projects.details': 'Ver os projetos em detalhe',
     'projects.more': 'Há mais projetos em construção no estaleiro. Em breve, aqui.',
     'contacts.copy': 'Copiar',
     'contacts.copied': 'Copiado',
@@ -64,7 +70,7 @@ export const strings = {
     'pilot.play': 'Continuar viagem',
     'pilot.hint': 'Carrega aqui para navegar com o piloto automático.',
     'about.age': 'Idade',
-    'about.tagline': 'Estudante de Engenharia Informática e de Computadores no Técnico, em Lisboa.',
+    'about.tagline': 'Estudante de Engenharia Informática e de Computadores no Técnico, em Lisboa, com foco em cibersegurança.',
     'about.photo': (name) => `Fotografia de ${name}`,
     'about.ageValue': (n) => `${n} anos`,
     'logo.alt': (name) => `Logótipo: ${name}`
@@ -73,7 +79,8 @@ export const strings = {
     'meta.title': 'Gonçalo Bicho · Computer Science and Cybersecurity',
     'meta.description': 'Gonçalo Bicho, Computer Science student at Técnico, Lisbon, focused on cybersecurity. Projects, journey and CV, in a 3D world to explore by boat or as a quick read.',
     'intro.eyebrow': 'Computer Science · Técnico · Cybersecurity',
-    'intro.hello': "Hi, I'm Gonçalo.",
+    'intro.hello': "Hi, I'm",
+    'intro.cv': 'Download CV (PDF)',
     'intro.lead':
       "I'm a first-year Computer Science and Engineering student at Técnico, and I train in offensive security every week with Security Team Técnico. This year I played my first CTF, GlacierCTF 26, and at JunctionX Lisbon 26 I helped build a tool that finds cryptography vulnerable to quantum computers.",
     'intro.choose': 'How would you like to see the portfolio',
@@ -97,8 +104,9 @@ export const strings = {
     'menu.projects': 'Projects',
     'logbook.eyebrow': "Captain's log",
     'logbook.title': 'My journey.',
-    'logbook.lead': 'Every chapter, from the first to the latest. To read at your own pace.',
+    'logbook.lead': 'The essentials first: projects and cybersecurity. Then the rest of the way.',
     'logbook.label': 'Chapters',
+    'logbook.chapters': 'Chapters.',
     'contacts.eyebrow': 'Contact | CV',
     'contacts.title': "Let's talk.",
     'contacts.lead': 'Internships, projects or a good conversation about technology. Pick the shortest route.',
@@ -108,6 +116,7 @@ export const strings = {
     'projects.label': 'Shipyard · Projects',
     'projects.badge': 'Shipyard',
     'projects.openAll': 'See all projects',
+    'projects.details': 'See the projects in detail',
     'projects.more': 'More projects are being built in the shipyard. Coming soon.',
     'contacts.copy': 'Copy',
     'contacts.copied': 'Copied',
@@ -127,7 +136,7 @@ export const strings = {
     'pilot.play': 'Resume voyage',
     'pilot.hint': 'Press here to sail on autopilot.',
     'about.age': 'Age',
-    'about.tagline': 'Computer Science and Engineering student at Técnico, in Lisbon.',
+    'about.tagline': 'Computer Science and Engineering student at Técnico, in Lisbon, focused on cybersecurity.',
     'about.photo': (name) => `Photo of ${name}`,
     'about.ageValue': (n) => `${n} years old`,
     'logo.alt': (name) => `Logo: ${name}`
@@ -167,6 +176,13 @@ export function applyStatic(root = document) {
   document.querySelector('meta[name="description"]')?.setAttribute('content', t('meta.description'));
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of root.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  // The CV link on the welcome screen follows the language too.
+  for (const link of root.querySelectorAll('[data-cv]')) {
+    link.hidden = !cv?.url;
+    if (link.hidden) continue;
+    link.href = import.meta.env.BASE_URL + L(cv.url);
+    link.download = L(cv.download);
+  }
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
   }

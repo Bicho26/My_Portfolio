@@ -12,6 +12,7 @@ The idea of telling a story through a small interactive world is inspired by [Br
 
 ### Welcome screen
 - Who I am in a few lines: Computer Science at Técnico, offensive security with Security Team Técnico, my first CTF and QuantumTrace, beside my portrait.
+- My full name, and the CV one click away.
 - Two ways in: **explore the 3D voyage** or the **quick 2D reading**. Choosing 2D shows it at once and drops the 3D world that was loading behind.
 - Shown once per visit. Enter or Escape opens the 3D voyage. Without WebGL (or with data saver) only the 2D reading is offered.
 - The language (PT/EN) and night mode buttons already work here.
@@ -31,9 +32,9 @@ The idea of telling a story through a small interactive world is inspired by [Br
 - The 2D pages switch to a deep navy theme with a short cross-fade.
 
 ### 2D reading and contacts
-- **Leitura 2D / 2D Reading:** every chapter on one page, like a ship's logbook, with "About me" at the top. A second row drops in under the menu to switch between **Percurso / Journey** and **Projetos / Projects**.
+- **Leitura 2D / 2D Reading:** the essentials first, for someone in a hurry: who I am, my grades on their 0 to 20 scale, the projects in short, then every chapter from the newest (cybersecurity) to the oldest. A second row drops in under the menu to switch between **Percurso / Journey** and **Projetos / Projects**.
 - **Projetos / Projects:** one card per project (picture, text, tags, links). Pictures are optional and lazy-loaded.
-- **Contactos | CV / Contact | CV:** a banner photo under the title, then email (with a copy button), the one-page CV as a PDF download, LinkedIn and GitHub.
+- **Contactos | CV / Contact | CV:** a banner photo under the title, then email (with a copy button), the one-page CV as a PDF download (in Portuguese or English, following the site), LinkedIn and GitHub.
 - Switching between 3D and 2D animates the camera up into the haze or down to the sea. In 2D the 3D world is shut down completely, and if a visit starts in 2D it is never downloaded.
 
 ### Links and sharing
@@ -78,8 +79,10 @@ Every push to `main` builds the site and deploys it to GitHub Pages (`.github/wo
 - **Timeline:** [`src/data/milestones.js`](src/data/milestones.js). Each chapter has a short text for the 3D card (`summary`, `tags3d`) and a longer one for the 2D logbook (`description`, `tags`), all as `{ pt, en }`. `progress` (from 0 to 1) places its island along the route. Logos go in `public/logos/`.
 - **About me:** the `about` array at the end of the same file. The portrait is `profile.photo` (square WebP in `public/photos/`, 192 and 384 px).
 - **Chapter photos:** an optional `photo` on a chapter (`{ small, large }`, 16:10 WebP at 640 and 1200 px) shows in the 2D logbook. Pictures load only when they come into view.
-- **Projects:** [`src/data/projects.js`](src/data/projects.js). Newest first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB).
-- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry. The CV is `public/cv.pdf`: replace that file to update it.
+- **Projects:** [`src/data/projects.js`](src/data/projects.js). Most relevant first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB).
+- **Contacts:** [`src/data/contacts.js`](src/data/contacts.js). Leave a `url` empty to hide that entry. 
+- **CV:** `public/cv.pdf` (Portuguese) and `public/cv-en.pdf` (English). Their sources are `cv/cv-pt.html` and `cv/cv-en.html`: edit them, open them in Chrome and print to PDF (A4, no margins, background graphics on) over those files.
+- **Grades:** [`src/data/grades.js`](src/data/grades.js), with the official source of the national comparison.
 - **Interface texts:** [`src/i18n.js`](src/i18n.js), in Portuguese and English.
 
 ## Project structure
@@ -94,6 +97,7 @@ My_Portfolio/
 │   ├── data/
 │   │   ├── milestones.js          # timeline chapters and "About me"
 │   │   ├── projects.js            # projects (Projects page and shipyard)
+│   │   ├── grades.js              # grades and their national context
 │   │   └── contacts.js            # contacts page
 │   ├── scene.js                   # 3D world: camera, controls, autopilot, endless sea, day/night, adaptive quality
 │   ├── scene/
@@ -109,6 +113,7 @@ My_Portfolio/
 │   ├── projects.js                # Projects page and the shipyard's card
 │   ├── i18n.js                    # Portuguese / English
 │   └── style.css                  # all styles, including night mode
+├── cv/                            # sources of the two CV PDFs
 ├── index.html
 ├── vite.config.js                 # base path for GitHub Pages
 └── package.json

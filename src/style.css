@@ -197,7 +197,7 @@ h2 {
   color: var(--cat-color);
 }
 
-.entry h2 {
+.entry h3 {
   margin: 0.5rem 0 0;
   font-size: clamp(1.5rem, 4vw, 1.9rem);
   font-weight: 700;
@@ -307,7 +307,8 @@ h2 {
   line-height: 1.5;
 }
 
-.is-2d .about {
+.is-2d .about,
+.is-2d .highlights {
   animation: rise-in 0.7s var(--ease) both;
   animation-delay: 0.2s;
 }
@@ -1460,7 +1461,7 @@ h2 {
 }
 
 .intro-keys {
-  margin: 0.8rem 0 0;
+  margin: 0;
   font-size: 0.78rem;
   color: var(--text-secondary);
 }
@@ -1725,6 +1726,7 @@ h2 {
    staggered entrance again (the switch animates it instead). */
 .lang-swapped .site-header > *,
 .lang-swapped .about,
+.lang-swapped .highlights,
 .lang-swapped .entry,
 .lang-swapped .contacts-header > *,
 .lang-swapped .contact,
@@ -2444,6 +2446,16 @@ h2 {
 }
 
 /* Category names after dark: the same colours, lighter, so they read on navy. */
+/* (By day, a touch darker for the same reason.) */
+.entry-category,
+.badge {
+  color: color-mix(in srgb, var(--cat-color, var(--accent)) 80%, #000);
+}
+
+.night .card-action {
+  background: #3a5ccc;
+}
+
 .night .entry-category,
 .night .badge {
   color: color-mix(in srgb, var(--cat-color) 62%, #fff);
@@ -2467,5 +2479,291 @@ h2 {
 
   .mode-menu .mode-btn {
     padding: 0.45rem 0.45rem;
+  }
+}
+
+/* Welcome screen: a small greeting over my full name, and the CV one click
+   away, under the two ways in. */
+.intro-title .intro-hello {
+  margin-bottom: 0.15em;
+  font-size: 0.5em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.intro-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.9rem;
+}
+
+.intro-cv {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--intro-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.intro-cv[hidden] {
+  display: none;
+}
+
+.intro-cv:hover {
+  text-decoration-color: currentColor;
+}
+
+.intro-cv svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: var(--intro-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Phones: a little tighter, so the CV link fits on the first screen too. */
+@media (max-width: 640px) {
+  .intro-inner {
+    padding: 4.25rem 0 1rem;
+  }
+
+  .intro-title {
+    margin-top: 0.5rem;
+  }
+
+  .intro-lead {
+    margin-top: 0.7rem;
+    line-height: 1.5;
+  }
+
+  .intro-choices {
+    margin-top: 1.15rem;
+  }
+
+  .intro-choice {
+    padding-block: 0.6rem;
+  }
+
+  .intro-foot {
+    margin-top: 0.15rem;
+  }
+
+  .about {
+    padding: 1.5rem 1.4rem;
+  }
+
+  .about-intro {
+    gap: 1.1rem;
+  }
+}
+
+/* My grades: big numbers, each on its 0 to 20 scale. ------------------- */
+.grades {
+  align-self: stretch;
+}
+
+.grades dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+  margin: 0;
+}
+
+.grade {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.about .grade dt,
+.grade dt {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.about .grade dd,
+.grade dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: 0;
+}
+
+.grade b {
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.grade-max {
+  margin-left: 0.15rem;
+  font-size: 1rem;
+  color: var(--text-secondary);
+}
+
+.grade-note {
+  font-weight: 600;
+  color: var(--eyebrow);
+}
+
+/* The bar: 0 to 20, with a notch at 10 (a pass). */
+.grade-bar {
+  position: relative;
+  flex: 0 0 100%;
+  height: 6px;
+  margin-top: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(110 110 115 / 0.22);
+}
+
+.grade-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--cat-education);
+  transform: translateX(calc((var(--fill) - 1) * 100%));
+}
+
+.grade-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(50% - 1px);
+  width: 2px;
+  background: var(--surface-muted);
+}
+
+.grades-scale {
+  margin: 1.1rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.grades-scale a {
+  color: var(--link);
+}
+
+/* In the 3D card: the three side by side, smaller. */
+.world .grades {
+  margin: 0.8rem 0 0.9rem;
+}
+
+.world .grades dl {
+  gap: 0.9rem;
+}
+
+.world .grade {
+  gap: 0.4rem;
+}
+
+.world .grade dt {
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+.world .grade b {
+  font-size: 1.6rem;
+}
+
+.world .grade-max {
+  font-size: 0.8rem;
+}
+
+.world .grade-bar {
+  margin-top: 0.4rem;
+}
+
+.world .grades-scale {
+  margin-top: 0.6rem;
+  font-size: 0.72rem;
+}
+
+/* Phones, 2D reading: one grade per row, label above. */
+@media (max-width: 600px) {
+  .about .grades dl {
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+
+  .about .grade {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .about .grade b {
+    font-size: 2rem;
+  }
+}
+
+/* 2D reading: the projects in short, then the chapters. ----------------- */
+.section-title {
+  margin: 3.25rem 0 0;
+  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.highlights ul:not(.links) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlights ul:not(.links) > li {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.highlight-body {
+  padding: 1.25rem 1.4rem 1.4rem;
+}
+
+.highlight-body h3 {
+  margin: 0.4rem 0 0;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.highlight-body > p:not(.project-meta) {
+  margin: 0.6rem 0 0;
+  font-size: 0.95rem;
+}
+
+.highlights .links {
+  margin-top: 0.8rem;
+}
+
+@media (max-width: 600px) {
+  .highlights ul:not(.links) {
+    grid-template-columns: 1fr;
   }
 }

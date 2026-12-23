@@ -50,6 +50,40 @@ export function renderProjects() {
   list.append(more);
 }
 
+// The projects in short, for the top of the 2D reading: picture, summary and
+// links, then a button to the full page.
+export function projectHighlights() {
+  const section = document.createElement('section');
+  section.className = 'highlights';
+  const heading = document.createElement('h2');
+  heading.className = 'section-title';
+  heading.textContent = t('projects.title');
+  const list = document.createElement('ul');
+  for (const project of projects) {
+    const item = document.createElement('li');
+    const name = document.createElement('h3');
+    name.textContent = L(project.title);
+    const text = document.createElement('p');
+    text.textContent = L(project.summary ?? project.description);
+    const image = widePicture(project.image, L(project.imageAlt), '(max-width: 600px) 90vw, 350px', 'project-image');
+    if (image) item.append(image);
+    const body = document.createElement('div');
+    body.className = 'highlight-body';
+    body.append(meta(project, 'project-meta'), name, text);
+    const links = linkList(project.links);
+    if (links) body.append(links);
+    item.append(body);
+    list.append(item);
+  }
+  const all = document.createElement('button');
+  all.type = 'button';
+  all.className = 'card-action';
+  all.dataset.mode = 'projects';
+  all.textContent = t('projects.details');
+  section.append(heading, list, all);
+  return section;
+}
+
 // The shipyard island's card in the 3D world: every project in short, and
 // a button to the full page.
 export function renderProjectsCard(card) {

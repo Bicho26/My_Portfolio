@@ -11,8 +11,32 @@
 //   widths, { small: 640 px, large: 1200 px }, with `imageAlt` describing
 //   it. Pictures are loaded only when they come into view.
 //
-// Newest first.
+// The most relevant one (cybersecurity) first.
 export const projects = [
+  {
+    id: 'quantumtrace',
+    date: { pt: 'Outubro 2026', en: 'October 2026' },
+    kind: { pt: 'Hackathon · Cibersegurança', en: 'Hackathon · Cybersecurity' },
+    title: { pt: 'QuantumTrace.', en: 'QuantumTrace.' },
+    summary: {
+      pt: 'Feito no JunctionX Lisbon 26 com a equipa mdm tagus: encontra criptografia vulnerável a computadores quânticos em tráfego de rede, código e configurações de cloud, e sugere alternativas seguras. Fui eu quem o apresentou ao júri.',
+      en: 'Built at JunctionX Lisbon 26 with team mdm tagus: it finds quantum-vulnerable cryptography in network traffic, source code and cloud configurations, and suggests safe alternatives. I presented it to the jury.'
+    },
+    description: {
+      pt: 'Criado para o desafio QuantumTrace do JunctionX Lisbon 26, com a equipa mdm tagus. A ferramenta procura criptografia vulnerável a computadores quânticos em capturas de tráfego TLS, em código Python, Java e Go, e em exportações de configuração da AWS. Classifica cada algoritmo por risco, recomenda alternativas pós-quânticas segundo as normas NIST FIPS 203, 204 e 205, e junta tudo num relatório interativo em Streamlit, com exportação CBOM (CycloneDX). Fiquei responsável, com o Enzo, pela análise de código e de configurações, e fui eu quem apresentou o projeto ao júri.',
+      en: 'Built for the QuantumTrace challenge at JunctionX Lisbon 26, with team mdm tagus. The tool looks for quantum-vulnerable cryptography in captured TLS traffic, in Python, Java and Go source code, and in AWS configuration exports. It rates each algorithm by risk, recommends post-quantum alternatives based on NIST FIPS 203, 204 and 205, and brings it all together in an interactive Streamlit report, with CBOM (CycloneDX) export. Together with Enzo, I was responsible for the code and configuration scanning, and I was the one who presented the project to the jury.'
+    },
+    tags: {
+      pt: ['Python', 'Criptografia pós-quântica', 'Streamlit', 'Docker', 'Análise de código'],
+      en: ['Python', 'Post-quantum cryptography', 'Streamlit', 'Docker', 'Code scanning']
+    },
+    image: { small: 'projects/quantumtrace-640.webp', large: 'projects/quantumtrace-1200.webp' },
+    imageAlt: {
+      pt: 'A equipa mdm tagus no JunctionX Lisbon 26, comigo à direita a apresentar o QuantumTrace ao júri.',
+      en: 'Team mdm tagus at JunctionX Lisbon 26, with me on the right presenting QuantumTrace to the jury.'
+    },
+    links: [{ label: 'GitHub', url: 'https://github.com/MDM-Tagus/MDM_Quantum_Trace' }]
+  },
   {
     id: 'portfolio',
     date: { pt: '2026', en: '2026' },
@@ -38,29 +62,5 @@ export const projects = [
     links: [
       { label: 'GitHub', url: 'https://github.com/Bicho26/My_Portfolio' }
     ]
-  },
-  {
-    id: 'quantumtrace',
-    date: { pt: 'Outubro 2026', en: 'October 2026' },
-    kind: { pt: 'Hackathon · Cibersegurança', en: 'Hackathon · Cybersecurity' },
-    title: { pt: 'QuantumTrace.', en: 'QuantumTrace.' },
-    summary: {
-      pt: 'Feito no JunctionX Lisbon 26 com a equipa mdm tagus: encontra criptografia vulnerável a computadores quânticos em tráfego de rede, código e configurações de cloud, e sugere alternativas seguras. Fui eu quem o apresentou ao júri.',
-      en: 'Built at JunctionX Lisbon 26 with team mdm tagus: it finds quantum-vulnerable cryptography in network traffic, source code and cloud configurations, and suggests safe alternatives. I presented it to the jury.'
-    },
-    description: {
-      pt: 'Criado para o desafio QuantumTrace do JunctionX Lisbon 26, com a equipa mdm tagus. A ferramenta procura criptografia vulnerável a computadores quânticos em capturas de tráfego TLS, em código Python, Java e Go, e em exportações de configuração da AWS. Classifica cada algoritmo por risco, recomenda alternativas pós-quânticas segundo as normas NIST FIPS 203, 204 e 205, e junta tudo num relatório interativo em Streamlit, com exportação CBOM (CycloneDX). Fiquei responsável, com o Enzo, pela análise de código e de configurações, e fui eu quem apresentou o projeto ao júri.',
-      en: 'Built for the QuantumTrace challenge at JunctionX Lisbon 26, with team mdm tagus. The tool looks for quantum-vulnerable cryptography in captured TLS traffic, in Python, Java and Go source code, and in AWS configuration exports. It rates each algorithm by risk, recommends post-quantum alternatives based on NIST FIPS 203, 204 and 205, and brings it all together in an interactive Streamlit report, with CBOM (CycloneDX) export. Together with Enzo, I was responsible for the code and configuration scanning, and I was the one who presented the project to the jury.'
-    },
-    tags: {
-      pt: ['Python', 'Criptografia pós-quântica', 'Streamlit', 'Docker', 'Análise de código'],
-      en: ['Python', 'Post-quantum cryptography', 'Streamlit', 'Docker', 'Code scanning']
-    },
-    image: { small: 'projects/quantumtrace-640.webp', large: 'projects/quantumtrace-1200.webp' },
-    imageAlt: {
-      pt: 'A equipa mdm tagus no JunctionX Lisbon 26, comigo à direita a apresentar o QuantumTrace ao júri.',
-      en: 'Team mdm tagus at JunctionX Lisbon 26, with me on the right presenting QuantumTrace to the jury.'
-    },
-    links: [{ label: 'GitHub', url: 'https://github.com/MDM-Tagus/MDM_Quantum_Trace' }]
   }
 ];

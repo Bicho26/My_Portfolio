@@ -42,7 +42,8 @@ export function setupIntro({ onClose } = {}) {
     // The language and night buttons stay usable from the keyboard.
     if (event.target.closest?.('.lang-menu, .theme-menu')) return;
     const onChoice = event.target.closest?.('[data-intro-choice]');
-    if (event.key === 'Escape' || (event.key === 'Enter' && !onChoice)) {
+    const onLink = event.target.closest?.('a[href]'); // the CV
+    if (event.key === 'Escape' || (event.key === 'Enter' && !onChoice && !onLink)) {
       event.preventDefault();
       close(offered()[0]?.dataset.introChoice ?? '2d');
     }

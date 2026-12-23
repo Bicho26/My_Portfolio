@@ -42,8 +42,8 @@ export function renderContacts() {
       link.className = 'contact-link';
       // A file of this site (the CV) is downloaded; anything else opens.
       const file = Boolean(contact.download);
-      link.href = file ? import.meta.env.BASE_URL + contact.url : contact.url;
-      if (file) link.download = contact.download;
+      link.href = file ? import.meta.env.BASE_URL + L(contact.url) : contact.url;
+      if (file) link.download = L(contact.download);
       else if (!contact.url.startsWith('mailto:')) {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
