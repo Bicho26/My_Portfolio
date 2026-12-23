@@ -3,10 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="O meu percurso, contado como uma viagem. Um portfolio interativo para explorar ao leme de um barco." />
+    <meta name="description" content="Gonçalo Bicho, estudante de Engenharia Informática no Técnico com foco em cibersegurança. Projetos, percurso e CV, num mundo 3D para explorar de barco ou numa leitura rápida." />
+    <link rel="canonical" href="https://bicho26.github.io/My_Portfolio/" />
+    <!-- The preview shown when the link is shared (LinkedIn, WhatsApp, email). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bicho26.github.io/My_Portfolio/" />
+    <meta property="og:title" content="Gonçalo Bicho · Engenharia Informática e Cibersegurança" />
+    <meta property="og:description" content="Gonçalo Bicho, estudante de Engenharia Informática no Técnico com foco em cibersegurança. Projetos, percurso e CV, num mundo 3D para explorar de barco ou numa leitura rápida." />
+    <meta property="og:image" content="https://bicho26.github.io/My_Portfolio/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛵</text></svg>" />
-    <title>O meu percurso · Portfolio</title>
+    <title>Gonçalo Bicho · Engenharia Informática e Cibersegurança</title>
     <script>
       // Show the welcome screen once per visit (browser session), and open
       // the 3D world unless the visitor chose 2D during this visit.
@@ -18,12 +30,18 @@
           document.querySelector('meta[name="theme-color"]').content = '#0b1220';
         }
       } catch {}
+      // A link straight to a page (#projetos, #percurso, #contactos) opens it
+      // at once, without the welcome screen or the 3D world.
+      const page = /^#(projetos|percurso|contactos)$/.test(location.hash);
+      // Assume 3D works, so its button is there from the first paint and
+      // nothing jumps; src/main.js takes it back where it doesn't.
+      if (!navigator.connection?.saveData) document.documentElement.classList.add('can-3d');
       try {
-        if (sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro-seen');
+        if (page || sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro-seen');
         else document.documentElement.classList.add('intro-open');
-        if (!['2d', 'projects', 'contacts'].includes(sessionStorage.getItem('view-mode'))) document.documentElement.classList.add('want-3d');
+        if (!page && (location.hash === '#3d' || !['2d', 'projects', 'contacts'].includes(sessionStorage.getItem('view-mode')))) document.documentElement.classList.add('want-3d');
       } catch {
-        document.documentElement.classList.add('want-3d', 'intro-open');
+        document.documentElement.classList.add(...(page ? ['intro-seen'] : ['want-3d', 'intro-open']));
       }
     </script>
   </head>

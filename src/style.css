@@ -9,6 +9,7 @@
   --surface-muted: #f5f5f7;
   --accent: #0071e3;
   --accent-hover: #0077ed;
+  --link: #0068d1;
   --glass: rgb(29 29 31 / 0.72);
   --on-glass: #f5f5f7;
   --radius: 22px;
@@ -21,6 +22,7 @@
   --cat-experience: #e3572b;
   --cat-project: #3a5ccc;
   --cat-other: #8e4ec6;
+  --eyebrow: #16796b; /* the education teal, dark enough for small text */
   --port-color: #0b2545; /* the harbour ("Sobre mim") */
 
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
@@ -100,7 +102,7 @@ h2 {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--cat-education);
+  color: var(--eyebrow);
 }
 
 .site-header h1 {
@@ -296,7 +298,7 @@ h2 {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--cat-education);
+  color: var(--eyebrow);
 }
 
 .about dd {
@@ -1129,7 +1131,7 @@ h2 {
 }
 
 .links a {
-  color: var(--accent);
+  color: var(--link);
   font-weight: 500;
   text-decoration: none;
 }
@@ -1239,7 +1241,7 @@ h2 {
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--cat-education);
+  color: var(--eyebrow);
 }
 
 .card-about dt:first-child {
@@ -2237,6 +2239,8 @@ h2 {
   --surface-muted: #172238;
   --accent: #4da3ff;
   --accent-hover: #6cb4ff;
+  --link: #4da3ff;
+  --eyebrow: #3cc2ad;
   --glass: rgb(10 16 30 / 0.74);
   background: #0b1220;
   --port-color: #5b8fd6;
@@ -2437,4 +2441,31 @@ h2 {
 
 .night {
   --cat-project: #6f8ff0;
+}
+
+/* Category names after dark: the same colours, lighter, so they read on navy. */
+.night .entry-category,
+.night .badge {
+  color: color-mix(in srgb, var(--cat-color) 62%, #fff);
+}
+
+/* The narrowest phones: a smaller language menu, so it never covers "3D". */
+@media (max-width: 359px) {
+  .lang-menu .mode-btn,
+  .lang-menu::before {
+    width: 34px;
+  }
+
+  :root[lang='en'] .lang-menu::before {
+    transform: translateX(36px);
+  }
+
+  .lang-menu .mode-btn,
+  .mode-menu .mode-btn {
+    font-size: 0.78rem;
+  }
+
+  .mode-menu .mode-btn {
+    padding: 0.45rem 0.45rem;
+  }
 }

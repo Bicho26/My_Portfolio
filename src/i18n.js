@@ -1,13 +1,14 @@
 // Portuguese / English. Interface strings live here; content (milestones,
 // about, contacts) is written as { pt, en } in the data files.
-// The choice is remembered on this device.
+// The first visit follows the browser's language; a choice made with the
+// PT/EN buttons is remembered on this device.
 const STORAGE_KEY = 'lang';
 const listeners = new Set();
 
 export const strings = {
   pt: {
-    'meta.title': 'O meu percurso · Portfolio',
-    'meta.description': 'O meu percurso, contado como uma viagem. Um portfolio interativo para explorar ao leme de um barco.',
+    'meta.title': 'Gonçalo Bicho · Engenharia Informática e Cibersegurança',
+    'meta.description': 'Gonçalo Bicho, estudante de Engenharia Informática no Técnico com foco em cibersegurança. Projetos, percurso e CV, num mundo 3D para explorar de barco ou numa leitura rápida.',
     'intro.eyebrow': 'Engenharia Informática · Técnico · Cibersegurança',
     'intro.hello': 'Olá, sou o Gonçalo.',
     'intro.lead':
@@ -69,8 +70,8 @@ export const strings = {
     'logo.alt': (name) => `Logótipo: ${name}`
   },
   en: {
-    'meta.title': 'My journey · Portfolio',
-    'meta.description': 'My journey, told as a voyage. An interactive portfolio to explore at the helm of a boat.',
+    'meta.title': 'Gonçalo Bicho · Computer Science and Cybersecurity',
+    'meta.description': 'Gonçalo Bicho, Computer Science student at Técnico, Lisbon, focused on cybersecurity. Projects, journey and CV, in a 3D world to explore by boat or as a quick read.',
     'intro.eyebrow': 'Computer Science · Técnico · Cybersecurity',
     'intro.hello': "Hi, I'm Gonçalo.",
     'intro.lead':
@@ -138,7 +139,9 @@ function initialLang() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'pt' || saved === 'en') return saved;
   } catch {}
-  return 'pt';
+  // First visit: Portuguese for anyone who reads it, English for the rest.
+  const wanted = navigator.languages?.length ? navigator.languages : [navigator.language || 'pt'];
+  return wanted.some((code) => /^pt\b/i.test(code)) ? 'pt' : 'en';
 }
 
 let lang = initialLang();

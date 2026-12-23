@@ -36,11 +36,15 @@ The idea of telling a story through a small interactive world is inspired by [Br
 - **Contactos | CV / Contact | CV:** a banner photo under the title, then email (with a copy button), the one-page CV as a PDF download, LinkedIn and GitHub.
 - Switching between 3D and 2D animates the camera up into the haze or down to the sea. In 2D the 3D world is shut down completely, and if a visit starts in 2D it is never downloaded.
 
+### Links and sharing
+- Each page has its own address, and the browser's Back button moves between them: [`#projetos`](https://bicho26.github.io/My_Portfolio/#projetos), [`#percurso`](https://bicho26.github.io/My_Portfolio/#percurso) and [`#contactos`](https://bicho26.github.io/My_Portfolio/#contactos) open straight away, without the welcome screen or the 3D world. Handy on a CV.
+- Sharing the link shows a preview picture (`public/og.jpg`), my name and a short description.
+
 ### Languages and accessibility
-- Portuguese and English, switched in place with a short animation. The choice is remembered on the device.
+- Portuguese and English, switched in place with a short animation. The first visit follows the browser's language; a choice made with the buttons is remembered on the device.
 - Keyboard friendly, visible focus, labelled buttons, and touch controls on mobile.
 - With `prefers-reduced-motion`, the world stands still and only redraws while the boat or camera moves.
-- Without WebGL, or with data saver on, the site opens in 2D.
+- Without WebGL, with data saver on, or if the 3D file fails to load, the site opens in 2D.
 
 ## Performance
 
@@ -50,11 +54,11 @@ The 3D world is built to stay fluid on ordinary phones:
 - **Few draw calls:** islands are merged meshes, the buoys share one instanced mesh, and the gulls are a single mesh. That makes about 10 to 13 draw calls per frame while sailing.
 - **A cheaper sea shader** (about 75% of each frame): pixels lost in the haze return the sky colour at once, caustics are drawn only in shallow water, the finest ripples only near the camera, and shadow-map reads only near islands, rocks and the boat.
 - **Shadows** are redrawn every frame only while something big moves. At rest they are redrawn every other frame.
-- **Adaptive quality:** below about 42 fps, the reflection turns off first, then the shadows, and only then the render resolution drops.
+- **Adaptive quality:** below about 42 fps, the reflection turns off first, then the shadows, and only then the render resolution drops. If fewer pixels don't help (an iPhone in Low Power Mode is capped at 30 fps), the full resolution comes back.
 - **Capped resolution:** at most 1.65x pixel ratio (1.5x on phones and tablets). Antialiasing is used only on standard screens.
 - **Endless-sea copies** share geometry and materials, and are drawn only when that side of the world is on screen.
 - **Night mode** only changes colours and light. The blinking buoys are a few lines added to the buoys' own material, so night adds no draw calls.
-- **Loading:** the 2D page and the welcome screen are plain HTML/CSS and appear at once. Three.js is a separate chunk, loaded afterwards. Shaders are compiled before the world is shown, and the loop stops when the tab is hidden.
+- **Loading:** the 2D page and the welcome screen are plain HTML/CSS and appear at once. Three.js is a separate chunk, loaded afterwards. The world is built in short steps, so the page keeps answering meanwhile. Shaders are compiled before the world is shown, and the loop stops when the tab is hidden, or behind the welcome screen once the right quality is known.
 
 ## Quick start
 
