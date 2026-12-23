@@ -117,7 +117,7 @@ export function projectHighlights() {
   return section;
 }
 
-// The shipyard island's card in the 3D world: every project in short, and
+// The shipyard's card in the 3D world: every project in short, and
 // a button to the full page.
 export function renderProjectsCard(card) {
   card.className = 'card card--projects';

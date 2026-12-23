@@ -1,4 +1,4 @@
-// My grades, shown at the top of the 2D reading and on the Técnico island.
+// My grades, shown at the top of the 2D reading and on the Técnico card.
 // Portugal grades from 0 to 20, which few people abroad can read, so each
 // one is drawn on its scale and, where there is an official figure, compared
 // with the whole country.

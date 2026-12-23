@@ -17,16 +17,8 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { waveHeight } from './sea.js';
 
-// Buoys on the navigable channel bob on the same waves as the yacht.
-// `channel` (optional) is a side channel, such as the one to the shipyard:
-// its buoys stop short of both ends, clear of the route and the landing.
-export function createBuoys(route, port, channel) {
-  const anchors = route.getSpacedPoints(Math.round(route.getLength() / 2.28));
-  anchors.unshift({ x: port.x + 9.421, z: port.z + 1.48 }, { x: port.x + 10.846, z: port.z + 0.43 });
-  if (channel) {
-    const count = Math.round(channel.getLength() / 2.6);
-    for (let i = 1; i < count - 1; i++) anchors.push(channel.getPointAt(i / count));
-  }
+// Buoys along the channel, bobbing on the same waves as the yacht.
+export function createBuoys(anchors) {
   // `lamp` says how much each part lights up when the buoy blinks at night.
   const band = (top, base, y, h, color, lamp = 0) => {
     const g = new CylinderGeometry(top, base, h, 10).translate(0, y, 0);
@@ -88,9 +80,7 @@ export function createBuoys(route, port, channel) {
     night.uNight.value = k;
   };
 
-  // `shift` is where the world is drawn (see the endless sea in scene.js):
-  // the buoys bob on the waves at the place they are drawn.
-  mesh.userData.update = (t, boat, heading, shift = { x: 0, z: 0 }) => {
+  mesh.userData.update = (t, boat, heading) => {
     night.uTime.value = t;
     const dx = Math.sin(heading),
       dz = Math.cos(heading);
@@ -107,7 +97,7 @@ export function createBuoys(route, port, channel) {
       const drift = side * Math.max(0, clearance - across * side) * Math.min(1, clearance * 2);
       x += dz * drift;
       z -= dx * drift;
-      matrix.makeRotationZ(0.117 * Math.cos(1.7 * t + i) - drift * 0.25).setPosition(x, waveHeight(x + shift.x, z + shift.z, t), z);
+      matrix.makeRotationZ(0.117 * Math.cos(1.7 * t + i) - drift * 0.25).setPosition(x, waveHeight(x, z, t), z);
       mesh.setMatrixAt(i, matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -289,4 +279,79 @@ export function createGulls(sites) {
     p.needsUpdate = true;
   };
   return flock;
+}
+
+// A pod of dolphins that leaps now and then, out in the open sea. One
+// instanced mesh; between leaps they are under water and nothing is drawn.
+export function createDolphins(pods) {
+  const count = 3;
+  const g = new BufferGeometry();
+  // A folded silhouette: rings along the body, then the fins.
+  const rings = [
+    [-0.62, 0.02, 0.0],
+    [-0.4, 0.075, 0.02],
+    [-0.1, 0.15, 0.03],
+    [0.2, 0.15, 0.02],
+    [0.42, 0.09, 0],
+    [0.62, 0.025, -0.03]
+  ];
+  const xyz = [],
+    rgb = [],
+    back = new Color('#4a7396'),
+    belly = new Color('#d9e8ee');
+  const tri = (color, ...points) => {
+    for (const p of points) {
+      xyz.push(...p);
+      rgb.push(...color.toArray());
+    }
+  };
+  const at = ([z, r, y], k) => [r * Math.cos((k * Math.PI) / 3), y + r * Math.sin((k * Math.PI) / 3), z];
+  for (let i = 1; i < rings.length; i++)
+    for (let k = 0; k < 6; k++) {
+      const a = at(rings[i - 1], k),
+        b = at(rings[i - 1], k + 1),
+        c = at(rings[i], k),
+        d = at(rings[i], k + 1);
+      tri(k < 3 ? back : belly, a, b, c, c, b, d);
+    }
+  tri(back, [0, 0.14, 0.12], [0, 0.34, -0.12], [0, 0.14, -0.14]);
+  for (const s of [-1, 1]) {
+    tri(back, [0, 0.02, -0.56], [s * 0.24, 0.02, -0.78], [0, 0.02, -0.68]);
+    tri(back, [s * 0.11, -0.02, 0.24], [s * 0.34, -0.12, 0.02], [s * 0.11, -0.04, 0.06]);
+  }
+  g.setAttribute('position', new Float32BufferAttribute(xyz, 3));
+  g.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+  const mesh = new InstancedMesh(g, new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide }), count);
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  mesh.castShadow = true;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  const matrix = new Matrix4(),
+    q = new Quaternion(),
+    e = new Euler(),
+    p = new Vector3(),
+    one = new Vector3(1.25, 1.25, 1.25);
+  const PERIOD = 6.5;
+  mesh.userData.update = (t, boat) => {
+    // Only the pod nearest to the boat leaps.
+    let pod = pods[0];
+    for (const o of pods) if (Math.hypot(o.x - boat.x, o.z - boat.z) < Math.hypot(pod.x - boat.x, pod.z - boat.z)) pod = o;
+    const phase = t % PERIOD;
+    mesh.visible = t > 0 && phase < 2.3 && Math.hypot(pod.x - boat.x, pod.z - boat.z) < 24;
+    if (!mesh.visible) return;
+    for (let i = 0; i < count; i++) {
+      const k = (phase - i * 0.34) / 1.35; // 0 to 1 along the leap
+      const u = Math.min(1.1, Math.max(-0.1, k));
+      const run = (u - 0.5) * 3.6;
+      p.set(
+        pod.x + Math.sin(pod.heading) * run + Math.cos(pod.heading) * (i - 1) * 0.8,
+        4 * u * (1 - u) * 1.35 - 0.25,
+        pod.z + Math.cos(pod.heading) * run - Math.sin(pod.heading) * (i - 1) * 0.8
+      );
+      e.set(-Math.atan((1 - 2 * u) * 1.5), pod.heading, 0, 'YXZ');
+      mesh.setMatrixAt(i, matrix.compose(p, q.setFromEuler(e), one));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return mesh;
 }

@@ -11,9 +11,9 @@ applyStatic(); // texts in the chosen language before anything shows
 
 // Pages, chosen from the top menu. Two ways to read the portfolio, plus a
 // contacts page:
-// - 3D (default): sail a boat between islands. Each island has a floating
-//   label; reaching it opens its card, sailing away closes it. The big
-//   island in the south is the shipyard, with the projects.
+// - 3D (default): sail a boat along the Portuguese coast, from the Algarve
+//   to Lisbon. Each stop has a floating label; reaching it opens its card,
+//   sailing away closes it. A small chart shows the way and sails anywhere.
 // - 2D: a plain logbook with every chapter on one page. A second row under
 //   the menu switches between the journey and the projects.
 // - Contactos: professional networks and contacts.
@@ -32,7 +32,7 @@ let queued = null; // a page asked for during a transition, opened right after i
 let entering = 0; // which enter3D call is current; an older one must stop
 const visited = new Set();
 
-// --- 3D interface: island labels and the voyage indicator -------------------
+// --- 3D interface: labels and the voyage indicator -------------------
 const PORT = milestones.length; // dock index of the harbour
 const labels = milestones.map((milestone, index) => {
   const label = document.createElement('span');
@@ -55,6 +55,8 @@ yardLabel.className = 'island-label island-label--yard is-hidden';
 yardLabel.style.setProperty('--cat-color', 'var(--cat-project)');
 yardLabel.innerHTML = '<b>✦&#xFE0E;</b><span></span>';
 labels.push(yardLabel);
+// A click on a label sails there (the chart does the same from the keyboard).
+labels.forEach((label, i) => (label.dataset.sail = i));
 document.querySelector('.island-labels').append(...labels);
 
 function updateLabels() {
@@ -63,6 +65,8 @@ function updateLabels() {
       i === PORT ? t('port.label') : i === PROJECTS ? t('projects.label') : L(milestones[i].title);
   });
 }
+
+const stopName = (i) => (i === PORT ? t('port.title') : i === PROJECTS ? t('projects.title') : L(milestones[i].short ?? milestones[i].title)).replace(/\.$/, '');
 
 const dots = milestones.map((milestone) => {
   const dot = document.createElement('li');
@@ -111,7 +115,9 @@ function updateVoyage(dockedIndex = docked) {
     !hasMoved && reducedMotion === false && window.matchMedia('(hover: hover)').matches
       ? `${found} · ${t('voyage.keys')}`
       : !hasMoved
-        ? `${found} · ${t('voyage.touch')}`
+        ? narrow
+          ? t('voyage.touch')
+          : `${found} · ${t('voyage.touch')}`
         : visited.size === milestones.length
           ? t('voyage.done')
           : found;
@@ -128,9 +134,72 @@ function onDock(index) {
     visited.add(index);
     renderCard(card, milestones[index], index);
   }
+  addNext(index);
   root.classList.toggle('card-open', index >= 0);
   updateVoyage(index);
+  chart?.update({ visited, docked: index });
   scene?.refreshFocus();
+}
+
+// At the end of each card, the way on: one click sails to the next stop. The
+// harbour, where every visit starts, also has a short cut to the projects.
+function addNext(index) {
+  if (index < 0 || index === PROJECTS) return;
+  const next = index === PORT ? 0 : index === PORT - 1 ? PROJECTS : index + 1;
+  const row = document.createElement('div');
+  row.className = 'card-next';
+  const add = (stop, text) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.sail = stop;
+    button.textContent = text;
+    row.append(button);
+  };
+  add(next, index === PORT ? t('next.start') : t('next.go', stopName(next)));
+  if (index === PORT) add(PROJECTS, t('next.projects'));
+  card.append(row);
+}
+
+// Sails straight to a stop (from the chart, a label or a card).
+function sailTo(index) {
+  if (!scene) return;
+  if (!hasMoved) {
+    hasMoved = true;
+    updateVoyage();
+  }
+  hidePilotHint();
+  scene.autopilot.goTo(index);
+}
+
+let chart = null; // arrives with the 3D world (see enter3D)
+
+document.querySelector('.world').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-sail]');
+  if (button) sailTo(Number(button.dataset.sail));
+  else if (event.target.closest('[data-chart]')) chart?.toggle();
+});
+
+// The region's name, for a moment, when the boat enters it.
+const regionEl = document.querySelector('.region');
+let region = null;
+let regionTimer = 0;
+
+function onSail(x, z, heading) {
+  chart?.move(x, z, heading);
+  // Between regions nothing changes, so the edges don't flicker.
+  const now = z < -34 && x > -27.5 ? 'lisbon' : x < -21 && z < 9 ? 'cape' : z > -6 && x > -14 ? 'algarve' : region;
+  if (now === region) return;
+  region = now;
+  showRegion();
+  regionEl.classList.add('is-shown');
+  clearTimeout(regionTimer);
+  regionTimer = setTimeout(() => regionEl.classList.remove('is-shown'), 3200);
+}
+
+function showRegion() {
+  if (!region) return;
+  regionEl.querySelector('b').textContent = t(`region.${region}`);
+  regionEl.querySelector('span').textContent = t(`region.${region}Text`);
 }
 
 window.addEventListener(
@@ -162,12 +231,13 @@ let pilotState = { active: false, paused: false, holding: false, holdMs: 0 };
 
 function onAutopilot(state) {
   pilotState = state;
+  chart?.update({ target: state.target ?? -1 });
   root.classList.toggle('pilot-on', state.active);
   root.classList.toggle('pilot-paused', state.paused);
   pilotToggle.setAttribute('aria-pressed', String(state.active));
   pilotControls.inert = !state.active;
   pilotPlay.setAttribute('aria-label', t(state.paused ? 'pilot.play' : 'pilot.pause'));
-  // The ring around pause fills while the boat waits at an island.
+  // The ring around pause fills while the boat waits at a stop.
   pilotRing.classList.remove('is-holding');
   if (state.holding) {
     pilotRing.style.setProperty('--hold', `${state.holdMs}ms`);
@@ -205,8 +275,10 @@ function focusArea() {
   const open = root.classList.contains('card-open');
   const box = card.getBoundingClientRect();
   const sidePanel = open && box.left > window.innerWidth / 2;
+  // The open chart covers the bottom left corner: lean a little to the right.
+  const charted = window.innerWidth >= 1100 && window.innerHeight >= 640 && root.classList.contains('chart-open');
   return {
-    left: 0,
+    left: charted ? 130 : 0,
     right: sidePanel ? box.left : window.innerWidth,
     top: menu.bottom,
     bottom: open && !sidePanel ? Math.min(voyage.top, box.top) : voyage.top
@@ -270,8 +342,15 @@ async function enter3D({ animate = true, after = null } = {}) {
       // that clears like haze once the world is drawn.
       root.classList.add('veil-sky');
     }
-    const { createScene } = await import('./scene.js');
+    const { createScene, createChart } = await import('./scene.js');
     if (dropped()) return;
+    chart ??= createChart(document.querySelector('#chart'), {
+      milestones,
+      name: stopName,
+      onPick: sailTo,
+      onToggle: () => scene?.refreshFocus()
+    });
+    region = 'algarve'; // no announcement at the start
     root.classList.add('has-3d');
     root.classList.remove('want-3d', 'is-2d', 'view-contacts', 'view-projects', 'card-open');
     updateMenu('3d');
@@ -283,6 +362,7 @@ async function enter3D({ animate = true, after = null } = {}) {
       focusArea,
       onDock,
       onAutopilot,
+      onSail,
       reducedMotion,
       night: root.classList.contains('night'),
       startAltitude: animate || after ? CAMERA_HIGH : 1.35,
@@ -395,11 +475,14 @@ function showPage(view, { focus = false } = {}) {
 // sailing and the reader keeps their scroll position.
 onLangChange(() => {
   updateLabels();
+  chart?.translate();
+  showRegion();
   pilotPlay.setAttribute('aria-label', t(pilotState.paused ? 'pilot.play' : 'pilot.pause'));
   if (root.classList.contains('has-3d')) {
     if (docked === PORT) renderAboutCard(card);
     else if (docked === PROJECTS) renderProjectsCard(card);
     else if (docked >= 0) renderCard(card, milestones[docked], docked);
+    addNext(docked);
     updateVoyage();
   } else if (root.classList.contains('view-contacts')) renderContacts();
   else if (root.classList.contains('view-projects')) renderProjects();

@@ -1,6 +1,6 @@
 # Sailing Through My Journey
 
-An interactive personal portfolio. Visitors sail a small boat across a 3D sea and, island by island, discover my education, experience, projects and achievements. The same content can also be read as a plain 2D logbook.
+An interactive personal portfolio. Visitors sail a small boat along the Portuguese coast, from the Algarve to Lisbon, and stop by stop discover my education, experience, projects and achievements. The same content can also be read as a plain 2D logbook.
 
 **Live site:** <https://bicho26.github.io/My_Portfolio/>
 
@@ -18,17 +18,18 @@ The idea of telling a story through a small interactive world is inspired by [Br
 - The language (PT/EN) and night mode buttons already work here.
 
 ### 3D world
-- A top-down sea with one island per chapter of the timeline, plus a departure harbour (the "About me" card) with a lighthouse, houses and a pier.
-- **The shipyard:** a big island in the south of the map with the projects. Two sheds, an office, a hull taking shape on the slipway under a gantry crane, timber and crates. A buoyed channel leaves the route at its southern bend and rounds the island to the landing on its south shore. Its card lists every project, with a button to the full Projects page.
-- **Free sailing:** WASD or the arrow keys, or press and hold on the sea (touch or mouse) to sail towards that point.
-- **Autopilot:** sails from island to island along the buoy channel (the shipyard is the last stop before home) and waits a few seconds at each stop. Previous, pause/resume and next buttons slide out when it is on. On the first visit, a speech bubble beside the button invites the visitor to press it.
-- **Endless sea:** sailing off one edge brings the boat back in on the other, like a map on a globe.
-- Reaching an island opens its card (on the right on desktop, as a bottom sheet on mobile). Sailing away closes it. Floating labels name each island, and dots at the bottom show the chapters discovered.
-- Water with waves, foam, caustics and reflections, soft shadows, gulls, buoys and the boat's wake.
+- **The map is my real journey:** a stylised south-west corner of Portugal. The voyage starts in the Algarve (home port, school, repair shop and the Benagil cave), rounds Cabo de São Vicente, follows the west coast north and goes up the Tagus, under the red bridge, to Lisbon (Técnico, JunctionX and Security Team Técnico).
+- **The shipyard**, at the end of the Tagus, has the projects: a hull taking shape on the slipway under a gantry crane. Its card lists every project, with a button to the full Projects page.
+- **The chart:** a small map of the whole coast, with the boat on it. Click a stop and the boat sails there on its own. It is open on large screens and one tap away on phones. The floating labels work the same way.
+- **The way on:** each card ends with a button to the next stop. The first one also has a short cut to the projects.
+- **Free sailing:** WASD or the arrow keys, or press and hold on the sea (touch or mouse) to sail towards that point. Far out at sea, a current brings the boat back.
+- **Autopilot:** a guided tour of every stop, with a few seconds at each one and previous, pause/resume and next buttons. It finds its own way around land and rocks from anywhere, and long legs take about eight seconds. On the first visit, a speech bubble invites the visitor to press it.
+- Reaching a stop opens its card (on the right on desktop, as a bottom sheet on mobile). Sailing away closes it. Dots at the bottom show the chapters discovered, and the region's name appears when the boat enters it.
+- Water with waves, foam, caustics and reflections, soft shadows, gulls, buoys, a pod of dolphins, turning windmills, Lisbon's yellow tram and the boat's wake.
 
 ### Night mode
 - A button at the top right, on every page and on the welcome screen. The choice is remembered on the device and applied before the first paint, so there is no white flash.
-- In 3D, the sky, lights, sea and wake fade to moonlight over about a second. The lighthouse shines brighter, and the channel buoys blink with flashes that run along the route.
+- In 3D, the sky, lights, sea and wake fade to moonlight over about a second. The lighthouses shine brighter, windows and street lamps light up, and the channel buoys blink with flashes that run along the route.
 - The 2D pages switch to a deep navy theme with a short cross-fade.
 
 ### 2D reading and contacts
@@ -52,13 +53,14 @@ The idea of telling a story through a small interactive world is inspired by [Br
 The 3D world is built to stay fluid on ordinary phones:
 
 - **Light assets:** no downloaded models or image textures. Everything is low-poly geometry with vertex colours, and the few small textures (noise, caustics, the shore map) are generated in code.
-- **Few draw calls:** islands are merged meshes, the buoys share one instanced mesh, and the gulls are a single mesh. That makes about 10 to 13 draw calls per frame while sailing.
+- **Few draw calls:** everything that stands still is merged into one mesh per square of map, and the squares out of view cost nothing. The buoys share one instanced mesh, and the gulls are a single mesh. That makes about 14 to 26 draw calls per frame.
+- **Land is cheaper than water:** the ground uses the simplest lit material and hides the sea below it, so most frames cost less than they did with open sea everywhere.
 - **A cheaper sea shader** (about 75% of each frame): pixels lost in the haze return the sky colour at once, caustics are drawn only in shallow water, the finest ripples only near the camera, and shadow-map reads only near islands, rocks and the boat.
 - **Shadows** are redrawn every frame only while something big moves. At rest they are redrawn every other frame.
 - **Adaptive quality:** below about 42 fps, the reflection turns off first, then the shadows, and only then the render resolution drops. If fewer pixels don't help (an iPhone in Low Power Mode is capped at 30 fps), the full resolution comes back.
 - **Capped resolution:** at most 1.65x pixel ratio (1.5x on phones and tablets). Antialiasing is used only on standard screens.
-- **Endless-sea copies** share geometry and materials, and are drawn only when that side of the world is on screen.
-- **Night mode** only changes colours and light. The blinking buoys are a few lines added to the buoys' own material, so night adds no draw calls.
+- **One map for everything:** the ground, the surf, collisions, the autopilot and the 2D chart all read `src/scene/layout.js`. The shoreline is measured once, on a small grid. The chart is a static SVG where only the boat's arrow moves.
+- **Night mode** only changes colours and light. The blinking buoys and lit windows are a few lines added to their own materials, so night adds no draw calls.
 - **Loading:** the 2D page and the welcome screen are plain HTML/CSS and appear at once. Three.js is a separate chunk, loaded afterwards. The world is built in short steps, so the page keeps answering meanwhile. Shaders are compiled before the world is shown, and the loop stops when the tab is hidden, or behind the welcome screen once the right quality is known.
 
 ## Quick start
@@ -76,7 +78,7 @@ Every push to `main` builds the site and deploys it to GitHub Pages (`.github/wo
 
 ## Editing the content
 
-- **Timeline:** [`src/data/milestones.js`](src/data/milestones.js). Each chapter has a short text for the 3D card (`summary`, `tags3d`) and a longer one for the 2D logbook (`description`, `tags`), all as `{ pt, en }`. `progress` (from 0 to 1) places its island along the route. Logos go in `public/logos/`.
+- **Timeline:** [`src/data/milestones.js`](src/data/milestones.js). Each chapter has a short text for the 3D card (`summary`, `tags3d`) and a longer one for the 2D logbook (`description`, `tags`), all as `{ pt, en }`. `short` is its name on the chart. Its place on the map, by `id`, is in [`src/scene/layout.js`](src/scene/layout.js); a new chapter without one gets a spare place. Logos go in `public/logos/`.
 - **About me:** the `about` array at the end of the same file. The portrait is `profile.photo` (square WebP in `public/photos/`, 192 and 384 px).
 - **Chapter photos:** an optional `photo` on a chapter (`{ small, large }`, 16:10 WebP at 640 and 1200 px) shows in the 2D logbook. Pictures load only when they come into view.
 - **Projects:** [`src/data/projects.js`](src/data/projects.js). Most relevant first. `summary` is for the shipyard card in 3D, `description` for the Projects page. An optional `image` goes in `public/projects/` (WebP, about 1200 × 750 px, under 120 KB). An optional `result` (one line) and `gallery` (captures with a `caption`, 640 and 1200 px) show on the Projects page only.
@@ -99,12 +101,19 @@ My_Portfolio/
 │   │   ├── projects.js            # projects (Projects page and shipyard)
 │   │   ├── grades.js              # grades and their national context
 │   │   └── contacts.js            # contacts page
-│   ├── scene.js                   # 3D world: camera, controls, autopilot, endless sea, day/night, adaptive quality
+│   ├── scene.js                   # 3D world: camera, controls, autopilot, day/night, adaptive quality
 │   ├── scene/
+│   │   ├── layout.js              # the map: coastline, stops, channel, heights (no Three.js)
+│   │   ├── nav.js                 # finds the autopilot's way over water
+│   │   ├── country.js             # the mainland: ground, villages, bridge, Lisbon, windmills
+│   │   ├── landmarks.js           # the stops: harbour, school, cave, Técnico, shipyard…
+│   │   ├── props.js               # houses, trees, lighthouse, parasols
+│   │   ├── build.js               # merges coloured shapes into one mesh
+│   │   ├── coast.js               # puts all of it together, islets and rocks
 │   │   ├── sea.js                 # water shader, shore map, reflections
-│   │   ├── coast.js               # islands, harbour, lighthouse, shipyard, reefs
 │   │   ├── boat.js                # the sailing boat
-│   │   └── life.js                # buoys (and their night lights), wake, gulls
+│   │   └── life.js                # buoys (and their night lights), wake, gulls, dolphins
+│   ├── chart.js                   # the clickable 2D map
 │   ├── main.js                    # pages (3D, 2D, contacts), transitions, labels, night mode, autopilot tip
 │   ├── intro.js                   # welcome screen
 │   ├── card.js                    # chapter and "About me" cards
@@ -139,5 +148,6 @@ My_Portfolio/
 6. **Night and an endless sea:** night mode on every page, the wrap-around world, and language and night buttons on the welcome screen.
 7. **Polish:** a lighter sea shader, the autopilot tip, a brighter night with blinking buoys, and new welcome and "About me" texts.
 8. **Projects:** the shipyard island in the south of the 3D world, and a Projects page in the 2D reading.
+9. **The Portuguese coast:** the archipelago became a map of the real journey, from the Algarve to Lisbon, with a clickable chart and an autopilot that sails to any stop.
 
 Changes are made on a branch, reviewed in a pull request, and merged into `main`, which deploys the site.

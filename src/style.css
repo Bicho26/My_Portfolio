@@ -2810,3 +2810,327 @@ h2 {
     grid-template-columns: 1fr;
   }
 }
+
+/* The chart (3D): the whole coast in small, above the autopilot. Every stop is
+   a button. It is drawn once; only the boat's arrow moves. ---------------- */
+.chart {
+  --sea: #2f9fc4;
+  --shelf: #7fd6d2;
+  --land: #f6e3b0;
+  position: fixed;
+  left: 1.25rem;
+  bottom: calc(1.25rem + 56px);
+  z-index: 4;
+  width: 232px;
+  padding: 6px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.97);
+  transform-origin: 20% 100%;
+  transition: opacity 0.25s var(--ease), transform 0.3s var(--ease), visibility 0.3s;
+}
+
+.chart-open .chart {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.chart-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 15px;
+  background: var(--sea);
+}
+
+.chart-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-shelf {
+  fill: var(--shelf);
+  stroke: var(--shelf);
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+.chart-land {
+  fill: var(--land);
+}
+
+.chart-route {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 2.4;
+}
+
+.chart text {
+  fill: #8a6d3b;
+  font-size: 5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+.chart-boat {
+  fill: #ee4231;
+  stroke: #fff;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
+.chart-stop {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--cat-color);
+  color: #fff;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  transition: transform 0.2s var(--ease);
+}
+
+.chart-stop:hover,
+.chart-stop:focus-visible,
+.chart-stop.is-target,
+.chart-stop[aria-current] {
+  z-index: 1;
+  transform: scale(1.22);
+}
+
+.chart-stop[aria-current] {
+  border-color: #ffbf27;
+}
+
+.chart-stop.is-target {
+  animation: chart-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes chart-pulse {
+  to {
+    transform: scale(1.4);
+  }
+}
+
+.chart-caption {
+  margin: 0;
+  padding: 0.4rem 0.5rem 0.25rem;
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-toggle[aria-expanded='true'] {
+  background: rgb(255 255 255 / 0.2);
+}
+
+/* Small screens: the chart opens over the world, large enough for a thumb. */
+@media (max-width: 1099px), (max-height: 639px) {
+  .chart {
+    z-index: 12;
+    background: #fff;
+  }
+
+  .night .chart {
+    background: #131c2e;
+  }
+}
+
+@media (max-width: 800px) {
+  .chart {
+    left: 0.75rem;
+    width: min(100vw - 1.5rem, 26rem, 62vh);
+  }
+
+  .chart-stop {
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    font-size: 0.85rem;
+  }
+
+  .chart-stop:hover,
+  .chart-stop[aria-current] {
+    transform: scale(1.1);
+  }
+
+  .chart-caption {
+    font-size: 0.88rem;
+  }
+}
+
+/* The first-visit tip stands above the chart when it is open. */
+@media (min-width: 1100px) and (min-height: 640px) {
+  .chart-open .pilot-hint {
+    left: calc(100% + 12px);
+    bottom: 0;
+  }
+
+  .chart-open .pilot-hint::after {
+    left: -13px;
+    top: calc(50% - 7px);
+    border: 7px solid transparent;
+    border-right-color: #fff;
+  }
+}
+
+/* Region names: a quiet title at the top, for a moment. */
+.region {
+  position: fixed;
+  top: 6rem;
+  left: 0;
+  right: 0;
+  margin: 0;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 2px 16px rgb(5 40 70 / 0.6);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+}
+
+.region.is-shown {
+  opacity: 1;
+  transform: none;
+}
+
+.region b {
+  display: block;
+  font-size: clamp(1.9rem, 5vw, 3.2rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.region span {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* Labels sail to their stop. */
+.island-label:not(.is-hidden) {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* The way on, always in view at the foot of the card. */
+.card-next {
+  position: sticky;
+  bottom: -1.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.2rem -1.75rem -1.6rem;
+  padding: 0.8rem 1.75rem 1.2rem;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0), #fff 0.8rem);
+}
+
+.card-next button {
+  flex: 1 1 auto;
+  min-height: 42px;
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #0b2545;
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease);
+}
+
+.card-next button::after {
+  content: ' →';
+}
+
+.card-next button:hover {
+  background: #17406f;
+}
+
+.card-next button + button {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.card-next button + button:hover {
+  background: #e5e5ea;
+}
+
+@media (max-width: 800px) {
+  .world .card:has(.card-next) {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .card-next {
+    bottom: -1.75rem;
+    margin: 0.9rem -1.3rem -1.75rem;
+    padding: 0.7rem 1.3rem 0.9rem;
+  }
+
+  .card-next {
+    flex-wrap: nowrap;
+  }
+
+  .card-next button {
+    flex: 1 1 0;
+    padding-inline: 0.4rem;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+}
+
+.night .chart {
+  --sea: #14365e;
+  --shelf: #2a6480;
+  --land: #46587a;
+  background: rgb(19 28 46 / 0.96);
+}
+
+.night .chart text {
+  fill: #c3d0e6;
+}
+
+.night .chart-stop {
+  border-color: #dbe6f6;
+}
+
+.night .card-next {
+  background: linear-gradient(to bottom, rgb(19 28 46 / 0), #131c2e 0.8rem);
+}
+
+.night .card-next button {
+  background: #dbe6f6;
+  color: #0b1220;
+}
+
+.night .card-next button + button {
+  background: #22304a;
+  color: var(--text);
+}

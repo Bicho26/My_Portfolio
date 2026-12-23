@@ -63,7 +63,7 @@
               <svg class="intro-choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2 3H6zM12 17V4M12.5 5.5V15H18zM11.5 7v8H7z" /></svg>
               <span class="intro-choice-text">
                 <b data-i18n="intro.go3d">Explorar a viagem em 3D</b>
-                <span data-i18n="intro.go3dText">Navega de ilha em ilha pelo meu percurso e projetos.</span>
+                <span data-i18n="intro.go3dText">Navega do Algarve a Lisboa pelo meu percurso e projetos.</span>
               </span>
               <svg class="intro-choice-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
             </button>
@@ -149,7 +149,7 @@
 
     <section class="logbook" id="logbook" aria-label="Capítulos" data-i18n-aria="logbook.label"></section>
 
-    <!-- Projects page: what I have built (the shipyard island in 3D). -->
+    <!-- Projects page: what I have built (the shipyard in 3D). -->
     <section class="projects" id="projects" aria-labelledby="projects-title">
       <header class="projects-header">
         <p class="eyebrow" data-i18n="projects.eyebrow">Estaleiro</p>
@@ -174,8 +174,8 @@
       <ul class="contact-list" id="contacts-list"></ul>
     </section>
 
-    <!-- 3D mode: the world, floating island labels, a card that opens when the
-         boat reaches an island, and a small voyage indicator. -->
+    <!-- 3D mode: the world, floating labels, a card that opens when the
+         boat reaches a stop, and a small voyage indicator. -->
     <main class="world">
       <!-- The Three.js canvas is added here (src/scene.js). -->
       <div id="scene" aria-hidden="true"></div>
@@ -188,8 +188,15 @@
         <p class="voyage-text"></p>
       </div>
 
-      <!-- Autopilot: sails from island to island on its own. When on, three
-           more buttons slide out: previous island, pause/resume, next. -->
+      <!-- The chart: the whole map, with the boat and every stop. A click on a
+           stop sails there (filled by src/chart.js). -->
+      <nav class="chart" id="chart" aria-label="Mapa" data-i18n-aria="chart.label"></nav>
+
+      <!-- The region's name, shown for a moment when the boat enters it. -->
+      <p class="region" aria-hidden="true"><b></b><span></span></p>
+
+      <!-- Autopilot: sails from stop to stop on its own. When on, three
+           more buttons slide out: previous stop, pause/resume, next. -->
       <div class="pilot" role="group" aria-label="Piloto automático" data-i18n-aria="pilot.label">
         <!-- A first-visit tip above the button; clicking it starts the autopilot too. -->
         <div class="pilot-hint" data-pilot="toggle" aria-hidden="true" data-i18n="pilot.hint">Carrega aqui para navegar com o piloto automático.</div>
@@ -201,17 +208,20 @@
           </svg>
           <span class="label-long" data-i18n="pilot.label">Piloto automático</span>
         </button>
+        <button type="button" class="pilot-btn chart-toggle" data-chart="toggle" aria-expanded="false" aria-controls="chart" aria-label="Mapa" data-i18n-aria="chart.label">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5 7.5 3l5 2 5-2v12l-5 2-5-2-5 2zM7.5 3v12M12.5 5v12" /></svg>
+        </button>
         <div class="pilot-controls" inert>
           <div class="pilot-controls-inner">
-            <button type="button" class="pilot-btn" data-pilot="prev" aria-label="Ilha anterior" data-i18n-aria="pilot.prev">
+            <button type="button" class="pilot-btn" data-pilot="prev" aria-label="Paragem anterior" data-i18n-aria="pilot.prev">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
             </button>
-            <button type="button" class="pilot-btn pilot-play" data-pilot="pause" aria-label="Pausar nesta ilha">
+            <button type="button" class="pilot-btn pilot-play" data-pilot="pause" aria-label="Ficar nesta paragem">
               <svg class="pilot-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" pathLength="1" /></svg>
               <svg class="icon-pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5v10M12.5 5v10" /></svg>
               <svg class="icon-play" viewBox="0 0 20 20" aria-hidden="true"><path class="fill" d="M7 4.8v10.4L15 10z" /></svg>
             </button>
-            <button type="button" class="pilot-btn" data-pilot="next" aria-label="Ilha seguinte" data-i18n-aria="pilot.next">
+            <button type="button" class="pilot-btn" data-pilot="next" aria-label="Paragem seguinte" data-i18n-aria="pilot.next">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
             </button>
           </div>

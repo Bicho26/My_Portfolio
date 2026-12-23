@@ -1,13 +1,9 @@
 import {
-  Box3,
   CatmullRomCurve3,
   Color,
   DirectionalLight,
   Fog,
-  Frustum,
-  Group,
   HemisphereLight,
-  Matrix4,
   PCFShadowMap,
   PerspectiveCamera,
   Plane,
@@ -19,9 +15,14 @@ import {
 } from 'three';
 import { categoryOf } from './data/milestones.js';
 import { createBoat } from './scene/boat.js';
-import { createCoast, random } from './scene/coast.js';
+import { random } from './scene/build.js';
+import { createCoast } from './scene/coast.js';
+import { BOUNDS, BRIDGE, CHANNEL, ISLETS, LIMITS, STACKS, TOWER, createLand, createStops } from './scene/layout.js';
+import { createNavigator } from './scene/nav.js';
 import { createSea, waveHeight } from './scene/sea.js';
-import { createBuoys, createWake, createGulls } from './scene/life.js';
+import { createBuoys, createDolphins, createGulls, createWake } from './scene/life.js';
+
+export { createChart } from './chart.js'; // travels in the same file as the world
 
 // Day and night: the same world under the sun or under the moon. Night is
 // only a change of colours and light (no extra lights, textures or passes),
@@ -35,32 +36,19 @@ const NIGHT_MS = 1200; // how long the sky takes to change
 // crisp there and draws about a fifth fewer pixels than 1.65.
 const MAX_PIXEL_RATIO = window.matchMedia?.('(pointer: coarse)').matches ? 1.5 : 1.65;
 const MIN_PIXEL_RATIO = 0.85;
-const MAX_ISLANDS = 18;
-const YARD_U = 0.45; // where the shipyard's channel leaves the route
 
 // Lets the browser handle taps and draw between two heavy steps.
 const breathe = () => new Promise((resolve) => setTimeout(resolve));
-
-function createRoute(count) {
-  const length = Math.max(1, count - 1) * 16;
-  const steps = Math.max(4, (count - 1) * 2 + 1);
-  const points = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    points.push(new Vector3(t * length, 0, Math.sin(t * Math.PI * (count - 0.5)) * 5));
-  }
-  return new CatmullRomCurve3(points, false, 'catmullrom', 0.5);
-}
 
 /**
  * Mounts the 3D world inside `container`.
  *
  * Options:
- * - `milestones`: the timeline data (uses `progress` and `category`).
- * - `onDock(index)`: called when the boat arrives at a milestone's island
+ * - `milestones`: the timeline data (each `id` has a place in scene/layout.js).
+ * - `onDock(index)`: called when the boat arrives at a milestone's stop
  *   (its index) or sails away from it (-1).
  * - `labels`: optional HTML elements, one per milestone, kept floating
- *   above each island.
+ *   above each stop.
  * - `focusArea()`: returns the part of the screen not covered by the
  *   interface, `{ left, top, right, bottom }` in pixels; the camera frames
  *   the yacht and the current landmark inside it.
@@ -70,7 +58,9 @@ function createRoute(count) {
  * - `startAltitude`: camera height multiplier to start from (used by the
  *   3D/2D transition; `fly(1)` then brings the camera down).
  * - `onAutopilot(state)`: called when the autopilot changes, with
- *   `{ active, paused, holding, holdMs }`.
+ *   `{ active, paused, holding, holdMs, target }`. `active` is the guided
+ *   tour; `target` is the stop it is sailing to (also on a single trip), or -1.
+ * - `onSail(x, z, heading)`: the boat's position, a few times a second.
  *
  * - `covered`: the world starts hidden behind the welcome screen. It draws
  *   only until it knows which quality suits the device, then rests until
@@ -86,6 +76,7 @@ export async function createScene(
     milestones,
     onDock,
     onAutopilot,
+    onSail,
     labels = [],
     focusArea,
     reducedMotion = false,
@@ -129,130 +120,57 @@ export async function createScene(
   renderer.shadowMap.autoUpdate = false;
   scene.add(sun, sun.target);
 
-  // The navigable corridor and the timeline use the same arc length.
-  const route = createRoute(milestones.length);
-  const length = route.getLength();
+  // The map: the mainland, the stops and what floats around them.
+  const stops = createStops(milestones);
+  // The pennant at each stop has its category's colour.
+  for (const s of stops) s.color = s.yard ? '#3a5ccc' : !s.port && categoryOf(milestones[s.index]).color;
+  const land = createLand([...stops, TOWER]);
+  const PORT_STOP = milestones.length;
+  const YARD_STOP = PORT_STOP + 1;
+  const port = stops[PORT_STOP];
+  const obstacles = [
+    ...STACKS.map(([x, z, radius]) => ({ x, z, radius })),
+    ...ISLETS.map(({ x, z, radius }) => ({ x, z, radius: radius * 1.12 })),
+    ...BRIDGE.towers.map((z) => ({ x: BRIDGE.x, z, radius: 1 })),
+    ...[3.71, 4.76, 5.71].map((dx) => ({ x: port.x + dx, z: port.z, radius: 0.52 })) // the pier
+  ];
+  const channel = new CatmullRomCurve3(CHANNEL.map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal');
+  const channelLength = channel.getLength();
+  const buoyAt = channel.getSpacedPoints(Math.round(channelLength / 3.4));
+
+  // Lone rocks in the open sea, clear of the channel and of every stop.
   const rand = random(713);
-  const obstacles = [];
-  const routeU = milestones.map((m, i) =>
-    Math.max(0, Math.min(1, m.progress ?? i / Math.max(1, milestones.length - 1)))
-  );
-  const stops = milestones.map((milestone, index) => {
-    const u = routeU[index];
-    const point = route.getPointAt(u);
-    const tangent = route.getTangentAt(u);
-    const offset = index % 2 ? 5 : -5;
-    return {
-      x: point.x - tangent.z * offset,
-      z: point.z + tangent.x * offset,
-      radius: 2.4,
-      index,
-      id: milestone.id,
-      color: categoryOf(milestone).color
-    };
-  });
-  const start = route.getPointAt(0);
-  const port = { x: start.x - 12, z: start.z + 1, radius: 3.3, port: true };
-  stops.push(port);
-  const mooring = new Vector3(port.x + 6.99, 0, port.z + 2.52);
-  for (const px of [3.71, 4.76, 5.71]) obstacles.push({ x: port.x + px, z: port.z, radius: 0.52, rock: true });
-
-  // The shipyard (projects): a big island in the south, reached by a short
-  // buoyed channel that leaves the route at its southernmost bend and rounds
-  // the island's west side to the landing on its south shore, so the boat
-  // is moored between the island and the camera.
-  const junction = route.getPointAt(YARD_U);
-  const yard = { x: junction.x, z: junction.z + 15, radius: 6, yard: true, id: 'shipyard', color: '#3a5ccc' };
-  stops.push(yard);
-  const yardLanding = new Vector3(yard.x + 2.2, 0, yard.z + 8.1);
-  const yardApproach = [
-    [-7.5, -8],
-    [-9.5, 0],
-    [-7, 7.5],
-    [-4, 9.5]
-  ].map(([dx, dz]) => new Vector3(yard.x + dx, 0, yard.z + dz));
-  const yardChannel = new CatmullRomCurve3([junction.clone(), ...yardApproach, yardLanding.clone()]);
-
-  const islands = stops.slice();
-  const routeSamples = route
-    .getSpacedPoints(Math.ceil(length / 1.35))
-    .concat(yardChannel.getSpacedPoints(Math.ceil(yardChannel.getLength() / 1.35)));
-  const isClear = (x, z, gap) =>
-    islands.every((i) => Math.hypot(i.x - x, i.z - z) > i.radius + gap) &&
-    routeSamples.every((p) => Math.hypot(p.x - x, p.z - z) > gap + 2.1) &&
-    obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.radius + gap) &&
-    Math.hypot(mooring.x - x, mooring.z - z) > gap + 5.6 &&
-    Math.hypot(-3 - x, 2 - z) > gap + 3.4;
-
-  // A few hand-placed headlands frame the first and last views.
-  for (const [x, z, radius] of [
-    [-3.14, -11.89, 2.08],
-    [-20, 7.88, 1.9],
-    [5.3, 13.2, 2.66],
-    [stops[0].x + 8.8, -13.7, 2.24]
-  ]) {
-    if (isClear(x, z, radius + 2)) islands.push({ x, z, radius });
-  }
-  for (let i = 0; i < 110 && islands.length < MAX_ISLANDS; i++) {
-    const x = -19 + rand() * (length + 28),
-      z = (rand() - 0.5) * 43,
-      radius = 1.35 + rand() * 1.62;
-    if (isClear(x, z, radius + 3) && !(x < -8 && z < -4 && z > -19)) islands.push({ x, z, radius });
-  }
   const reefs = [];
-  for (let i = 0; i < 83; i++) {
-    const x = -19 + rand() * (length + 28),
-      z = (rand() - 0.5) * 39,
-      radius = 0.297 + rand() * 0.65;
-    if (!isClear(x, z, radius + 1.6)) continue;
-    const reef = { x, z, radius, rock: true };
-    obstacles.push(reef);
-    reefs.push(reef);
+  for (let i = 0; i < 400 && reefs.length < 26; i++) {
+    const x = LIMITS.minX + rand() * (LIMITS.maxX - LIMITS.minX),
+      z = -30 + rand() * (LIMITS.maxZ + 32),
+      radius = 0.3 + rand() * 0.6;
+    const clear =
+      land.distance(x, z) < -radius - 2.6 &&
+      obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.radius + radius + 2.6) &&
+      stops.every((s) => Math.hypot(s.berth.x - x, s.berth.z - z) > radius + 5) &&
+      buoyAt.every((p) => Math.hypot(p.x - x, p.z - z) > radius + 3);
+    if (!clear) continue;
+    obstacles.push({ x, z, radius });
+    reefs.push({ x, z, radius });
   }
-  const bounds = { minX: -32, maxX: length + 30, minZ: -40, maxZ: 40 };
-  const coast = createCoast(islands, reefs);
   await breathe();
-  const sea = createSea(coast.shores, bounds, SKY);
+  const coast = await createCoast(land, stops, reefs, breathe);
+  await breathe();
+  const sea = createSea(coast.shores, BOUNDS, land, SKY);
   await breathe();
   const boat = createBoat();
-  const buoys = createBuoys(route, port, yardChannel);
+  const buoys = createBuoys(buoyAt);
   const wake = createWake(sea.noise);
   const gulls = createGulls(stops);
-  const colliders = islands.concat(obstacles);
-
-  // --- An endless sea ---------------------------------------------------------
-  // The world repeats like a map on a globe: sail off one edge and you come
-  // back in on the other. The game logic (boat, islands, autopilot) stays
-  // in one tile, from bounds.min to bounds.max; `shift` is how many whole
-  // tiles the boat has crossed, and everything is drawn at logic + shift,
-  // so the water, the wake and the camera never jump. Near an edge, copies
-  // of the world (sharing geometry and materials, so no extra memory) are
-  // shown on the other side; elsewhere they are hidden and cost nothing.
-  const tileW = bounds.maxX - bounds.minX,
-    tileH = bounds.maxZ - bounds.minZ;
-  const shift = new Vector3();
-  const content = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
-  for (const o of islands.concat(reefs)) {
-    content.minX = Math.min(content.minX, o.x - o.radius - 2);
-    content.maxX = Math.max(content.maxX, o.x + o.radius + 2);
-    content.minZ = Math.min(content.minZ, o.z - o.radius - 2);
-    content.maxZ = Math.max(content.maxZ, o.z + o.radius + 2);
-  }
-  const world = new Group();
-  world.add(coast.group, buoys, gulls);
-  const moving = coast.group.children.filter((child) => child.userData.spins);
-  const ghosts = [0, 1, 2].map(() => {
-    const ghost = new Group();
-    const ghostCoast = coast.group.clone();
-    const ghostBuoys = buoys.clone();
-    ghostBuoys.instanceMatrix = buoys.instanceMatrix; // share the bobbing
-    ghost.add(ghostCoast, ghostBuoys, gulls.clone());
-    ghost.userData.spins = moving.map((m) => [m, ghostCoast.children[coast.group.children.indexOf(m)]]);
-    ghost.visible = false;
-    return ghost;
-  });
-  scene.add(world, ...ghosts, sea.mesh, boat, wake);
-  const boatView = new Vector3(); // the boat where it is drawn (logic + shift)
+  const dolphins = createDolphins([
+    { x: -34, z: -13, heading: 3 },
+    { x: 7, z: 14.5, heading: -1.4 }
+  ]);
+  const navigator = createNavigator(land, obstacles);
+  await breathe();
+  navigator.prepare();
+  scene.add(coast.group, buoys, gulls, dolphins, sea.mesh, boat, wake);
 
   // --- Day and night ------------------------------------------------------------
   const looks = {};
@@ -288,65 +206,16 @@ export async function createScene(
     applyNight(nightLevel * nightLevel * (3 - 2 * nightLevel));
   }
 
-  // Is the world's content, offset by whole tiles, in front of the camera
-  // and closer than the fog? (A few units of margin cover the shadows.)
-  const frustum = new Frustum(),
-    viewProjection = new Matrix4(),
-    contentBox = new Box3();
-  function inView(fx, fz, ox, oz, viewRange) {
-    const x = Math.max(content.minX + ox - fx, 0, fx - content.maxX - ox);
-    const z = Math.max(content.minZ + oz - fz, 0, fz - content.maxZ - oz);
-    if (Math.hypot(x, z) > viewRange) return false;
-    contentBox.min.set(content.minX + ox + shift.x - 4, -1, content.minZ + oz + shift.z - 4);
-    contentBox.max.set(content.maxX + ox + shift.x + 4, 7, content.maxZ + oz + shift.z + 4);
-    return frustum.intersectsBox(contentBox);
-  }
-
-  function wrapWorld(viewRange) {
-    // The boat crossed an edge: move it to the other side of its tile.
-    if (boatPos.x >= bounds.maxX || boatPos.x < bounds.minX) {
-      const k = Math.floor((boatPos.x - bounds.minX) / tileW);
-      boatPos.x -= k * tileW;
-      shift.x += k * tileW;
-    }
-    if (boatPos.z >= bounds.maxZ || boatPos.z < bounds.minZ) {
-      const k = Math.floor((boatPos.z - bounds.minZ) / tileH);
-      boatPos.z -= k * tileH;
-      shift.z += k * tileH;
-    }
-    world.position.copy(shift);
-    // The copy that is needed, if any, on each side of the camera's focus.
-    const fx = lookTarget.x - shift.x,
-      fz = lookTarget.z - shift.z;
-    camera.updateMatrixWorld();
-    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const sx = fx < (bounds.minX + bounds.maxX) / 2 ? -1 : 1;
-    const sz = fz < (bounds.minZ + bounds.maxZ) / 2 ? -1 : 1;
-    const offsets = [
-      [sx * tileW, 0],
-      [0, sz * tileH],
-      [sx * tileW, sz * tileH]
-    ];
-    offsets.forEach(([ox, oz], i) => {
-      const ghost = ghosts[i];
-      ghost.visible = inView(fx, fz, ox, oz, viewRange);
-      if (!ghost.visible) return;
-      ghost.position.set(shift.x + ox, 0, shift.z + oz);
-      for (const [from, to] of ghost.userData.spins) to.rotation.copy(from.rotation);
-    });
-  }
-
   // --- Boat physics (arcade, not realistic) --------------------------------
   const MAX_SPEED = 9;
   const MAX_REVERSE = 3;
   const ACCELERATION = 7;
   const DRAG = 1.2; // how fast the boat slows down on its own
   const TURN_RATE = 1.9; // radians per second at speed
-  const PILOT_CLEARANCE = 1.9;
-  const ARRIVAL_DISTANCE = 4.2; // how close to an island to open its milestone
+  const ARRIVAL_DISTANCE = 4.2; // how close to a stop to open its card
 
   // The boat starts moored alongside the harbour's pier, facing the route.
-  const boatPos = mooring.clone();
+  const boatPos = new Vector3(port.berth.x, 0, port.berth.z);
   let heading = Math.PI / 2;
   let speed = 0;
   let turnVelocity = 0;
@@ -385,6 +254,7 @@ export async function createScene(
   let reflections = true;
   let shadows = true;
   let shadowFrame = 0;
+  let sailFrame = 0;
   const lastSunTarget = new Vector3(Infinity, 0, 0);
   const sunOffset = new Vector3(-17, 21, 7);
 
@@ -429,7 +299,6 @@ export async function createScene(
   }
 
   function input() {
-    if (pilot.active) return pilotInput();
     let throttle = 0;
     let steer = 0;
     if (keys.has('KeyW') || keys.has('ArrowUp')) throttle += 1;
@@ -438,9 +307,8 @@ export async function createScene(
     if (keys.has('KeyD') || keys.has('ArrowRight')) steer -= 1;
 
     if (pointerSteering) {
-      // The target is where it is drawn; the boat is in its tile.
-      const dx = pointerTarget.x - shift.x - boatPos.x;
-      const dz = pointerTarget.z - shift.z - boatPos.z;
+      const dx = pointerTarget.x - boatPos.x;
+      const dz = pointerTarget.z - boatPos.z;
       const distance = Math.hypot(dx, dz);
       const angle = Math.atan2(Math.sin(Math.atan2(dx, dz) - heading), Math.cos(Math.atan2(dx, dz) - heading));
       steer = Math.max(-1, Math.min(1, angle * 2));
@@ -461,23 +329,40 @@ export async function createScene(
     const facingX = Math.sin(heading),
       facingZ = Math.cos(heading);
     let bump = false;
-    for (const o of colliders) {
-      const radius = o.rock ? o.radius : o.radius * 1.15;
-      if (Math.abs(boatPos.x - o.x) > radius + 2 || Math.abs(boatPos.z - o.z) > radius + 2) continue;
+    const push = (dx, dz, overlap) => {
+      boatPos.x += dx * overlap;
+      boatPos.z += dz * overlap;
+      bump = true;
+    };
+    for (const o of obstacles) {
+      if (Math.abs(boatPos.x - o.x) > o.radius + 2 || Math.abs(boatPos.z - o.z) > o.radius + 2) continue;
       for (const [offset, beam] of hullContacts) {
         const dx = boatPos.x + offset * facingX - o.x,
           dz = boatPos.z + offset * facingZ - o.z;
         const distance = Math.hypot(dx, dz);
-        const overlap = radius + beam - distance;
-        if (overlap <= 0 || distance < 1e-5) continue;
-        boatPos.x += (dx * overlap) / distance;
-        boatPos.z += (dz * overlap) / distance;
-        bump = true;
+        const overlap = o.radius + beam - distance;
+        if (overlap > 0 && distance > 1e-5) push(dx / distance, dz / distance, overlap);
       }
     }
+    // The mainland: away from the shore, along the slope of its distance.
+    for (const [offset, beam] of land.distance(boatPos.x, boatPos.z) > -2 ? hullContacts : []) {
+      const x = boatPos.x + offset * facingX,
+        z = boatPos.z + offset * facingZ;
+      const d = land.distance(x, z);
+      if (d + beam <= 0) continue;
+      const gx = land.distance(x + 0.1, z) - d,
+        gz = land.distance(x, z + 0.1) - d;
+      const slope = Math.hypot(gx, gz) || 1;
+      push(-gx / slope, -gz / slope, Math.min(0.5, d + beam));
+    }
     if (bump) speed *= 0.5;
-    // No edges: past one side of the world, the boat sails in on the other
-    // (see wrapWorld).
+  }
+
+  // Far out at sea, a current brings the boat back towards the coast.
+  function drift(dt) {
+    const k = Math.min(1, dt * 1.6);
+    boatPos.x += (Math.max(LIMITS.minX, Math.min(LIMITS.maxX, boatPos.x)) - boatPos.x) * k;
+    boatPos.z += (Math.max(LIMITS.minZ, Math.min(LIMITS.maxZ, boatPos.z)) - boatPos.z) * k;
   }
 
   function distanceToStop(stop) {
@@ -489,8 +374,8 @@ export async function createScene(
     let closest = -1;
     let best = Infinity;
     stops.forEach((s, i) => {
-      // Passing another chapter on the return voyage shouldn't reopen its card.
-      if (pilot.active && i !== tour[pilot.step] && i !== dockedIndex) return;
+      // Passing another stop on the way shouldn't open its card.
+      if (pilot.course && i !== pilot.target && i !== dockedIndex) return;
       const d = distanceToStop(s);
       if (d < best) {
         best = d;
@@ -515,18 +400,20 @@ export async function createScene(
   }
 
   // --- Autopilot ---------------------------------------------------------------
-  // Sails from stop to stop along the buoy route (kept clear of islands and
-  // rocks), waits a few seconds at each one, then carries on. The tour is a
-  // loop: harbour, chapter 1 … chapter N, and back to the harbour.
+  // Sails to any stop, from anywhere, on a course from the navigator (kept
+  // clear of land and rocks). Either a single trip, or the guided tour: every
+  // stop in order, with a few seconds at each one.
   const HOLD_MS = 6000; // pause at each stop
-  const PORT_STOP = stops.indexOf(port);
-  const YARD_STOP = stops.indexOf(yard);
+  const CRUISE = 6.4; // calm speed between neighbours
+  const EXPRESS = 21; // the most it does on a long leg
   const tour = [PORT_STOP, ...milestones.map((_, i) => i), YARD_STOP];
   const pilot = {
-    active: false,
+    active: false, // the guided tour is on
     paused: false,
-    step: 0, // position in `tour` of the current (or last) destination
-    path: [], // waypoints still to sail through
+    target: -1, // the stop it is sailing to, or waiting at
+    course: null,
+    sailed: 0, // how far along the course
+    top: CRUISE,
     arrived: false,
     holdUntil: 0
   };
@@ -536,114 +423,53 @@ export async function createScene(
       active: pilot.active,
       paused: pilot.paused,
       holding: pilot.active && pilot.arrived && !pilot.paused,
-      holdMs: Math.max(0, pilot.holdUntil - performance.now())
+      holdMs: Math.max(0, pilot.holdUntil - performance.now()),
+      target: pilot.course ? pilot.target : -1
     });
   }
 
-  function nearestRouteU(x, z) {
-    let best = 0;
-    let bestDistance = Infinity;
-    for (let i = 0; i <= 200; i++) {
-      const p = route.getPointAt(i / 200);
-      const d = Math.hypot(p.x - x, p.z - z);
-      if (d < bestDistance) {
-        bestDistance = d;
-        best = i / 200;
-      }
-    }
-    return best;
-  }
-
-  // Waypoints from the boat to a stop: join the route, follow it, then
-  // the last stretch (the harbour's mooring, or the route point beside a
-  // chapter's island).
-  function planPath(stopIndex) {
-    const atPort = Math.hypot(boatPos.x - mooring.x, boatPos.z - mooring.z) < 4;
-    // Near the shipyard, the way back to the route is its channel.
-    const atYard = Math.hypot(boatPos.x - yard.x, boatPos.z - yard.z) < yard.radius + 6;
-    const from = atPort ? 0 : atYard ? YARD_U : nearestRouteU(boatPos.x, boatPos.z);
-    const to = stopIndex === PORT_STOP ? 0 : stopIndex === YARD_STOP ? YARD_U : routeU[stopIndex];
-    const path = [];
-    if (atPort) path.push(new Vector3(mooring.x + 2.5, 0, mooring.z));
-    if (atYard && stopIndex !== YARD_STOP) path.push(...yardApproach.slice().reverse());
-    const stepU = 1.6 / route.getLength();
-    const direction = Math.sign(to - from);
-    for (let u = from; direction !== 0 && (to - u) * direction > stepU / 2; u += stepU * direction) {
-      const p = route.getPointAt(u);
-      if (Math.hypot(p.x - boatPos.x, p.z - boatPos.z) > 2) path.push(p);
-    }
-    if (stopIndex === PORT_STOP) {
-      path.push(route.getPointAt(0), new Vector3(mooring.x + 3, 0, mooring.z), mooring.clone());
-    } else if (stopIndex === YARD_STOP) {
-      if (!atYard) path.push(junction.clone(), ...yardApproach);
-      path.push(yardLanding.clone());
-    } else {
-      path.push(route.getPointAt(to));
-    }
-    return path;
-  }
-
-  function sailTo(step) {
-    pilot.step = (step + tour.length) % tour.length;
-    pilot.path = planPath(tour[pilot.step]);
+  function sailTo(stopIndex) {
+    pilot.target = stopIndex;
+    pilot.course = navigator.plan(boatPos, stops[stopIndex].berth, stopIndex === PORT_STOP ? 1 : 0);
+    pilot.sailed = 0;
+    // Long legs (round the cape) are sailed fast: about eight seconds.
+    pilot.top = Math.max(CRUISE, Math.min(EXPRESS, pilot.course.length / 6.5));
     pilot.arrived = false;
     notifyPilot();
     startLoop();
   }
+  const sailBy = (steps) => sailTo(tour[(tour.indexOf(pilot.target) + steps + tour.length) % tour.length]);
 
-  function pilotInput() {
+  // Follows the course: speed and position along it, bow into the bends.
+  function followCourse(dt) {
     const now = performance.now();
-    if (pilot.arrived) {
-      if (!pilot.paused && now >= pilot.holdUntil) sailTo(pilot.step + 1);
-      return { throttle: speed > 0.05 ? -0.6 : 0, steer: 0 };
+    if (pilot.arrived || !pilot.course) {
+      if (pilot.active && pilot.arrived && !pilot.paused && now >= pilot.holdUntil) sailBy(1);
+      return;
     }
-    const target = pilot.path[0];
-    if (!target) return { throttle: 0, steer: 0 };
-    const last = pilot.path.length === 1;
-    let dx = target.x - boatPos.x;
-    let dz = target.z - boatPos.z;
-    const distance = Math.hypot(dx, dz);
-    if (!last && distance < 2) {
-      pilot.path.shift();
-      return pilotInput();
-    }
-    if (last && distance < 0.6) {
-      pilot.path.length = 0;
-      pilot.arrived = true;
-      pilot.holdUntil = now + HOLD_MS;
-      notifyPilot();
-      return { throttle: -1, steer: 0 };
-    }
-    // Keep a little distance from islands and rocks on the way (not on the
-    // last few metres, so the boat can come alongside).
-    dx /= distance;
-    dz /= distance;
-    for (const o of last && distance < 3 ? [] : colliders) {
-      const ox = boatPos.x - o.x;
-      const oz = boatPos.z - o.z;
-      const d = Math.hypot(ox, oz);
-      const range = (o.rock ? o.radius : o.radius * 1.15) + PILOT_CLEARANCE;
-      if (d < range && d > 1e-4) {
-        const push = ((range - d) / range) * 1.5;
-        dx += (ox / d) * push;
-        dz += (oz / d) * push;
-      }
-    }
-    const angle = Math.atan2(Math.sin(Math.atan2(dx, dz) - heading), Math.cos(Math.atan2(dx, dz) - heading));
-    const steer = Math.max(-1, Math.min(1, angle * 2));
-    // Cruise at a calm speed, slowing for sharp turns and the arrival.
-    const remaining = last ? distance : distance + 8;
-    const wanted = Math.min(MAX_SPEED * 0.7, remaining * 1.1) * Math.max(0.3, Math.cos(angle));
-    const throttle = Math.max(-1, Math.min(1, (wanted - speed) * 0.6));
-    return { throttle, steer };
+    const { course } = pilot;
+    const ahead = course.at(Math.min(course.length, pilot.sailed + 0.5 + speed * 0.12)).heading;
+    const angle = Math.atan2(Math.sin(ahead - heading), Math.cos(ahead - heading));
+    const wanted = Math.min(pilot.top, course.limit(pilot.sailed)) * Math.max(0.06, Math.cos(angle));
+    speed += Math.max(-14 * dt, Math.min((4 + pilot.top * 0.35) * dt, wanted - speed));
+    speed = Math.max(0, speed);
+    const turn = Math.max(-2.7, Math.min(2.7, angle * 4.5));
+    turnVelocity += (turn - turnVelocity) * (1 - Math.exp(-dt * 9));
+    heading += turnVelocity * dt;
+    pilot.sailed = Math.min(course.length, pilot.sailed + speed * dt);
+    const { x, z } = course.at(pilot.sailed);
+    boatPos.set(x, 0, z);
+    if (pilot.sailed < course.length - 0.04) return;
+    pilot.course = null;
+    pilot.arrived = true;
+    pilot.holdUntil = now + HOLD_MS;
+    notifyPilot();
   }
 
+  // The visitor takes the helm, or the tour ends.
   function stopPilot() {
-    if (!pilot.active) return;
-    pilot.active = false;
-    pilot.paused = false;
-    pilot.path.length = 0;
-    pilot.arrived = false;
+    if (!pilot.active && !pilot.course) return;
+    Object.assign(pilot, { active: false, paused: false, course: null, arrived: false });
     notifyPilot();
   }
 
@@ -651,23 +477,21 @@ export async function createScene(
     if (pilot.active) return;
     pilot.active = true;
     pilot.paused = false;
-    // Docked somewhere: go on to the next stop. At sea: the nearest one.
-    let from = tour.indexOf(dockedIndex);
-    if (from < 0) {
-      let best = Infinity;
-      tour.forEach((stopIndex, step) => {
-        const s = stops[stopIndex];
-        const d = Math.hypot(s.x - boatPos.x, s.z - boatPos.z);
-        if (d < best) {
-          best = d;
-          from = step - 1;
-        }
-      });
+    if (pilot.course) return void notifyPilot(); // already on the way: go on from there
+    // At a stop: on to the next one. At sea: the nearest.
+    if (dockedIndex >= 0) {
+      pilot.target = dockedIndex;
+      return void sailBy(1);
     }
-    sailTo(from + 1);
+    const far = (i) => Math.hypot(stops[i].berth.x - boatPos.x, stops[i].berth.z - boatPos.z);
+    sailTo(tour.reduce((best, i) => (far(i) < far(best) ? i : best)));
   }
 
   function update(dt) {
+    if (pilot.course || pilot.arrived) {
+      followCourse(dt);
+      if (pilot.course) return checkArrival();
+    }
     const { throttle, steer } = input();
 
     // Speed: accelerate with throttle, otherwise drift to a stop.
@@ -686,6 +510,7 @@ export async function createScene(
     boatPos.x += Math.sin(heading) * speed * dt;
     boatPos.z += Math.cos(heading) * speed * dt;
     collide();
+    drift(dt);
     checkArrival();
   }
 
@@ -704,18 +529,14 @@ export async function createScene(
 
     // Probe fore/aft and port/starboard in *boat* coordinates as the bow
     // turns. The visual waterline and the physics share the same swell.
-    // Waves are sampled where things are drawn (logic + shift).
     const { x, z } = boatPos;
-    const vx = x + shift.x,
-      vz = z + shift.z;
     const dx = Math.sin(heading),
       dz = Math.cos(heading);
-    const fore = waveHeight(vx + dx, vz + dz, t),
-      aft = waveHeight(vx - dx, vz - dz, t);
-    const right = waveHeight(vx + dz * 0.55, vz - dx * 0.55, t),
-      left = waveHeight(vx - dz * 0.55, vz + dx * 0.55, t);
-    boatView.set(vx, 0, vz);
-    boat.position.set(vx, waveHeight(vx, vz, t) + 0.024, vz);
+    const fore = waveHeight(x + dx, z + dz, t),
+      aft = waveHeight(x - dx, z - dz, t);
+    const right = waveHeight(x + dz * 0.55, z - dx * 0.55, t),
+      left = waveHeight(x - dz * 0.55, z + dx * 0.55, t);
+    boat.position.set(x, waveHeight(x, z, t) + 0.024, z);
     boat.rotation.set(
       (aft - fore) * 0.51 - speed * 0.006,
       heading,
@@ -723,10 +544,12 @@ export async function createScene(
       'YXZ'
     );
     boat.userData.update(t, speed, turnVelocity);
-    buoys.userData.update(t, boatPos, heading, shift);
+    buoys.userData.update(t, boatPos, heading);
     coast.update(t);
     gulls.userData.update(t);
-    if (!reducedMotion) wake.userData.update(t, boatView, heading, speed);
+    dolphins.userData.update(t, boatPos);
+    if (++sailFrame % 4 === 0) onSail?.(x, z, heading);
+    if (!reducedMotion) wake.userData.update(t, boatPos, heading, speed);
 
     // Camera altitude, animated during the 3D/2D transition.
     if (altitudeTween) {
@@ -758,15 +581,13 @@ export async function createScene(
     lead.x += dx * speed * 0.27;
     lead.z += dz * speed * 0.27;
     lead.y = stop ? (harbor ? 2.39 : big ? 1.05 : 1.157 - 0.431 * facing) : 0.59;
-    lead.x += shift.x;
-    lead.z += shift.z;
     lookTarget.lerp(lead, ease(3.35));
     const zoomFactor = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     const spanX = harbor ? 14.14 : big ? 17.5 : stop ? 11.42 : 10.05;
     const spanY = harbor ? 10.84 : big ? 13.4 : stop ? 9.96 : 10.6;
     const fit = Math.max(spanX / frameWidth, spanY / Math.max(frameHeight, height * 0.29));
     const desiredRange =
-      Math.max(harbor ? 20.81 : big ? 23.5 : 18.9, Math.min(64, zoomFactor * fit)) + (stop ? 1.45 : 5.7) * cruise;
+      Math.max(harbor ? 20.81 : big ? 23.5 : 18.9, Math.min(64, zoomFactor * fit)) + (stop ? 1.45 : 5.7) * cruise + (stop ? 0 : Math.max(0, speed - 8) * 0.75);
     range += (desiredRange - range) * ease(3.15);
     yaw += ((harbor ? 0.207 : 0.144 - 0.333 * facing) - yaw) * ease(2.4);
     const travelPitch = (harbor ? 0.619 : stop ? 0.644 : 0.798) + 0.41 * obscured;
@@ -787,8 +608,7 @@ export async function createScene(
     // Snap the light rig to small increments to limit shadow shimmer.
     sun.target.position.set(Math.round(lookTarget.x * 16) / 16, 0, Math.round(lookTarget.z * 16) / 16);
     sun.position.copy(sun.target.position).add(sunOffset);
-    wrapWorld(scene.fog.far + 4);
-    sea.update(t, boatView, heading, speed, lookTarget, scene.fog, pointerSteering ? pointerTarget : null);
+    sea.update(t, boatPos, heading, speed, lookTarget, scene.fog, pointerSteering ? pointerTarget : null);
     sea.reflect(
       renderer,
       scene,
@@ -816,7 +636,7 @@ export async function createScene(
     labels.forEach((label, i) => {
       const s = stops[i];
       if (!label || !s) return;
-      labelPoint.set(s.x + shift.x, s.port ? 6.42 : s.yard ? 5.1 : s.id === 'stt-glacierctf' ? 4.49 : 3.98, s.z + shift.z).project(camera);
+      labelPoint.set(s.x, s.port ? 6.42 : s.yard ? 5.1 : s.id === 'stt-glacierctf' ? 4.49 : 3.98, s.z).project(camera);
       const anchorX = (labelPoint.x * 0.5 + 0.5) * width;
       const y = (-labelPoint.y * 0.5 + 0.5) * height;
       const edge = width > 800 ? 126 : 92;
@@ -904,7 +724,8 @@ export async function createScene(
     return (
       !altitudeTween &&
       nightLevel === nightTarget &&
-      !(pilot.active && !(pilot.arrived && pilot.paused)) &&
+      !pilot.course &&
+      !(pilot.active && !pilot.paused) &&
       keys.size === 0 &&
       !pointerSteering &&
       speed === 0 &&
@@ -1058,12 +879,18 @@ export async function createScene(
       start: startPilot,
       stop: stopPilot,
       toggle: () => (pilot.active ? stopPilot() : startPilot()),
-      next: () => pilot.active && sailTo(pilot.step + 1),
-      prev: () => pilot.active && sailTo(pilot.step - 1),
+      next: () => pilot.active && sailBy(1),
+      prev: () => pilot.active && sailBy(-1),
+      // Straight to one stop. The tour, if it is on, goes on from there.
+      goTo(stopIndex) {
+        if (!stops[stopIndex] || (stopIndex === dockedIndex && !pilot.course)) return;
+        pilot.paused = false;
+        sailTo(stopIndex);
+      },
       pause(paused = !pilot.paused) {
         if (!pilot.active) return;
         pilot.paused = paused;
-        // Resuming at an island waits a moment before leaving.
+        // Resuming at a stop waits a moment before leaving.
         if (!paused && pilot.arrived) pilot.holdUntil = performance.now() + 1500;
         notifyPilot();
         startLoop();

@@ -18,7 +18,7 @@ import {
   Vector4,
   WebGLRenderTarget
 } from 'three';
-import { random } from './coast.js';
+import { random } from './build.js';
 
 const waves = [
   // kx, kz, angular frequency, height
@@ -37,15 +37,37 @@ export function waveHeight(x, z, t) {
 const swell = waves.map(([x, z, w, a]) => `h += ${a} * sin(dot(p,vec2(${x},${z})) + ${w}*uTime);`).join('\n');
 
 const REACH = 6;
-function surfMap(shores, bounds) {
-  // Rasterise only the neighbourhood of each feature. R = distance to
-  // a beach, G = distance to rock. Pixels outside the region stay deep.
+function surfMap(shores, bounds, land) {
+  // R = distance to a beach, G = distance to rock; 255 is open, deep sea.
+  // The mainland comes from its own distance function, read on a coarse grid
+  // and interpolated; islets and rocks are drawn around their place.
   const sx = bounds.maxX - bounds.minX,
     sz = bounds.maxZ - bounds.minZ;
-  const density = Math.min(11, 3072 / sx);
-  const w = Math.ceil(sx * density),
-    h = Math.ceil(sz * density);
+  const density = 6,
+    coarse = 4; // texels per unit, and per point of the coarse grid
+  const w = Math.ceil((sx * density) / coarse) * coarse,
+    h = Math.ceil((sz * density) / coarse) * coarse;
   const data = new Uint8Array(2 * w * h).fill(255);
+  const cw = w / coarse + 1,
+    ch = h / coarse + 1;
+  const offshore = new Float32Array(cw * ch);
+  for (let j = 0; j < ch; j++)
+    for (let i = 0; i < cw; i++)
+      offshore[j * cw + i] = -land.distance(bounds.minX + (i * coarse * sx) / w, bounds.minZ + (j * coarse * sz) / h);
+  for (let j = 0; j < h; j++) {
+    const v = (j + 0.5) / coarse,
+      cj = Math.floor(v),
+      fv = v - cj;
+    for (let i = 0; i < w; i++) {
+      const u = (i + 0.5) / coarse,
+        ci = Math.floor(u),
+        fu = u - ci,
+        k = cj * cw + ci;
+      const d =
+        (offshore[k] * (1 - fu) + offshore[k + 1] * fu) * (1 - fv) + (offshore[k + cw] * (1 - fu) + offshore[k + cw + 1] * fu) * fv;
+      data[(j * w + i) * 2] = Math.round(255 * Math.min(1, Math.max(0, d / REACH)));
+    }
+  }
   for (const { x, z, ring, r, rock } of shores) {
     const reach = rock ? 1.55 : REACH;
     const radius = ring ? Math.max(...ring.map((p) => Math.hypot(...p))) : r;
@@ -198,8 +220,7 @@ const fragmentShader = /*glsl*/ `
     float near=1.-smoothstep(uFog.x,uFog.x+8.,vDepth);
     if(near>0.) fine=mix(fine,noise(p*vec2(6.7,17.4)+mid+vec2(-.62,.83)*t),near);
     vec2 ripples=(mid-.5)*.51+(chop-.5)*.72+(fine-.5)*.36;
-    // fract: the map repeats with the endless world (see scene.js).
-    vec2 d=texture2D(uCoast,fract((p-uBounds.xy)/uBounds.zw)).rg;
+    vec2 d=texture2D(uCoast,(p-uBounds.xy)/uBounds.zw).rg;
     float beach=d.r*${REACH.toFixed(1)};
     float reef=d.g*1.55;
     float depth=min(beach,reef*3.86+1.23);
@@ -220,8 +241,8 @@ const fragmentShader = /*glsl*/ `
       col+=vec3(.097,.132,.107)*caustic*shallow;
     }
 
-    // Shadows fall on the water only near islands, rocks and the yacht
-    // (gulls circle the islands). Open water skips the shadow-map taps.
+    // Shadows fall on the water only near land, rocks and the yacht
+    // (gulls circle the stops). Open water skips the shadow-map taps.
     vec2 rel=p-uHull.xy;
     float shadow=1.;
     if(d.r<1.||d.g<1.||dot(rel,rel)<36.) shadow=getShadowMask();
@@ -271,8 +292,8 @@ const fragmentShader = /*glsl*/ `
   }
 `;
 
-export function createSea(shores, bounds, sky) {
-  const map = surfMap(shores, bounds),
+export function createSea(shores, bounds, land, sky) {
+  const map = surfMap(shores, bounds, land),
     light = caustics(),
     noise = noiseTile();
   const mirror = new PerspectiveCamera(),

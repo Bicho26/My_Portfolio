@@ -4,13 +4,15 @@
 // - `summary` and `tags3d`: short, for the card in the 3D world;
 // - `description` and `tags`: longer, for the 2D logbook.
 // Text fields are { pt, en }. `logos` are files in public/logos/.
-// `progress` (0 to 1) places each milestone's island along the route.
+// `short` is its name on the chart and on the button that sails there. Its
+// place on the map, by `id`, is in src/scene/layout.js.
 //
 // TODO before publishing (marked below with "CONFIRMAR"):
 // - exact role after the promotion at Taruga Benagil Tours.
 export const milestones = [
   {
     id: 'secondary-school',
+    short: { pt: 'Escola secundária', en: 'Secondary school' },
     date: { pt: '2023/24 – 2025/26', en: '2023/24 – 2025/26' },
     category: 'education',
     title: { pt: 'Ensino secundário. Concluído.', en: 'Secondary school. Done.' },
@@ -31,11 +33,11 @@ export const milestones = [
       en: ['Science and Technology', 'Logical reasoning', 'Starting point']
     },
     logos: [{ src: 'logos/aepaa.webp', name: 'Agrupamento de Escolas Poeta António Aleixo' }],
-    links: [{ label: 'aepaa.pt', url: 'https://portal.aepaa.pt/wp2025/' }],
-    progress: 0
+    links: [{ label: 'aepaa.pt', url: 'https://portal.aepaa.pt/wp2025/' }]
   },
   {
     id: 'repair-shop',
+    short: { pt: 'Reparação Mobile', en: 'Reparação Mobile' },
     date: { pt: 'Verão 2024', en: 'Summer 2024' },
     category: 'experience',
     title: { pt: 'Da teoria ao hardware.', en: 'From theory to hardware.' },
@@ -53,11 +55,11 @@ export const milestones = [
       en: ['Diagnosis & repair', 'Custom builds', 'Customer support']
     },
     logos: [{ src: 'logos/reparacao-mobile.webp', name: 'Reparação Mobile' }],
-    links: [{ label: 'reparacaomobile.pt', url: 'https://www.reparacaomobile.pt/en/' }],
-    progress: 0.2
+    links: [{ label: 'reparacaomobile.pt', url: 'https://www.reparacaomobile.pt/en/' }]
   },
   {
     id: 'taruga',
+    short: { pt: 'Taruga Benagil', en: 'Taruga Benagil' },
     date: { pt: 'Verões 2025 – 2026', en: 'Summers 2025 – 2026' },
     category: 'experience',
     title: { pt: 'Promoção a bordo.', en: 'Promoted on board.' },
@@ -85,11 +87,11 @@ export const milestones = [
         label: 'Tripadvisor',
         url: 'https://www.tripadvisor.com/Attraction_Review-g12741809-d7590403-Reviews-Taruga_Benagil_Tours-Benagil_Lagoa_Faro_District_Algarve.html'
       }
-    ],
-    progress: 0.4
+    ]
   },
   {
     id: 'ist',
+    short: { pt: 'Técnico', en: 'Técnico' },
     date: { pt: '2026 – presente', en: '2026 – present' },
     category: 'education',
     title: { pt: 'Engenharia Informática.', en: 'Computer Science and Engineering.' },
@@ -112,11 +114,11 @@ export const milestones = [
       en: ['LEIC · 1st year', 'Programming', 'Problem solving']
     },
     logos: [{ src: 'logos/ist.webp', name: 'Instituto Superior Técnico' }],
-    links: [{ label: 'tecnico.ulisboa.pt', url: { pt: 'https://tecnico.ulisboa.pt/pt/', en: 'https://tecnico.ulisboa.pt/en/' } }],
-    progress: 0.6
+    links: [{ label: 'tecnico.ulisboa.pt', url: { pt: 'https://tecnico.ulisboa.pt/pt/', en: 'https://tecnico.ulisboa.pt/en/' } }]
   },
   {
     id: 'junctionx',
+    short: { pt: 'JunctionX Lisbon', en: 'JunctionX Lisbon' },
     date: { pt: 'Outubro 2026', en: 'October 2026' },
     category: 'hackathon',
     title: { pt: 'Construir sob pressão.', en: 'Building under pressure.' },
@@ -144,11 +146,11 @@ export const milestones = [
       pt: 'Dezenas de participantes a programar ao ar livre no JunctionX Lisbon 26.',
       en: 'Dozens of participants coding outdoors at JunctionX Lisbon 26.'
     },
-    links: [{ label: 'lisbon.hackjunction.com', url: 'https://lisbon.hackjunction.com/' }],
-    progress: 0.8
+    links: [{ label: 'lisbon.hackjunction.com', url: 'https://lisbon.hackjunction.com/' }]
   },
   {
     id: 'stt-glacierctf',
+    short: { pt: 'STT e GlacierCTF', en: 'STT and GlacierCTF' },
     date: { pt: 'Setembro 2026 – presente', en: 'September 2026 – present' },
     category: 'security',
     title: { pt: 'Primeiro CTF com a STT.', en: 'First CTF with STT.' },
@@ -173,8 +175,7 @@ export const milestones = [
     links: [
       { label: 'Security Team Técnico', url: 'https://sectt.github.io/' },
       { label: 'GlacierCTF', url: 'https://glacierctf.com/' }
-    ],
-    progress: 1
+    ]
   }
 ];
 
