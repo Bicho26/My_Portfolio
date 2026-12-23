@@ -467,6 +467,45 @@ h2 {
   max-width: 36rem;
 }
 
+.project-result {
+  font-weight: 600;
+}
+
+/* Captures of the project working: the first one wide, the others in pairs. */
+.project-gallery {
+  list-style: none;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem 1rem;
+}
+
+.project-gallery li:first-child {
+  grid-column: 1 / -1;
+}
+
+.project-gallery figure {
+  margin: 0;
+}
+
+.project-gallery a {
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.project-gallery .project-image {
+  background: #000;
+}
+
+.project-gallery figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
 .project .tags li {
   background: var(--surface);
 }
@@ -486,6 +525,10 @@ h2 {
 @media (max-width: 600px) {
   .project-body {
     padding: 1.4rem 1.4rem 1.6rem;
+  }
+
+  .project-gallery {
+    grid-template-columns: 1fr;
   }
 
   .project--more {

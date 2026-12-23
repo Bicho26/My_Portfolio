@@ -12,6 +12,31 @@ function meta(project, className) {
   return line;
 }
 
+// Captures of a project working, each with a caption. The picture links to
+// its large file, so that small text can be read on a phone.
+function gallery(captures = []) {
+  if (!captures.length) return null;
+  const list = document.createElement('ul');
+  list.className = 'project-gallery';
+  captures.forEach((capture, index) => {
+    const caption = L(capture.caption);
+    const item = document.createElement('li');
+    const figure = document.createElement('figure');
+    const link = document.createElement('a');
+    link.href = import.meta.env.BASE_URL + capture.large;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    const sizes = index ? '(max-width: 600px) 86vw, 320px' : '(max-width: 760px) 86vw, 656px';
+    link.append(widePicture(capture, t('projects.enlarge', caption), sizes, 'project-image'));
+    const text = document.createElement('figcaption');
+    text.textContent = caption;
+    figure.append(link, text);
+    item.append(figure);
+    list.append(item);
+  });
+  return list;
+}
+
 // "Projetos" page (2D): one card per project, then a note that more are
 // on the way. Rendered when first needed, and again when the language
 // changes.
@@ -31,6 +56,14 @@ export function renderProjects() {
     text.className = 'project-text';
     text.textContent = L(project.description ?? project.summary);
     body.append(meta(project, 'project-meta'), title, text);
+    if (project.result) {
+      const result = document.createElement('p');
+      result.className = 'project-text project-result';
+      result.textContent = L(project.result);
+      body.append(result);
+    }
+    const captures = gallery(project.gallery);
+    if (captures) body.append(captures);
     const tags = tagList(L(project.tags));
     if (tags) body.append(tags);
     const links = linkList(project.links);

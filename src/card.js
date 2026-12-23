@@ -34,13 +34,14 @@ export function widePicture(image, alt, sizes, className) {
   frame.className = className;
   const img = document.createElement('img');
   const base = import.meta.env.BASE_URL;
+  // Before `src`, or the browser may start the download straight away.
+  img.loading = 'lazy';
   img.src = base + image.small;
   if (image.large) img.srcset = `${base}${image.small} 640w, ${base}${image.large} 1200w`;
   img.sizes = sizes;
   img.alt = alt || '';
   img.width = 1200;
   img.height = 750;
-  img.loading = 'lazy';
   img.decoding = 'async';
   frame.append(img);
   return frame;

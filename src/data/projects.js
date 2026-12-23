@@ -9,7 +9,10 @@
 // - `links`: { label, url } (`url` can be { pt, en });
 // - `image` (optional): a 16:10 picture in public/projects/, as WebP in two
 //   widths, { small: 640 px, large: 1200 px }, with `imageAlt` describing
-//   it. Pictures are loaded only when they come into view.
+//   it. Pictures are loaded only when they come into view;
+// - `result` (optional): one line with what it achieved, as { pt, en };
+// - `gallery` (optional, 2D page only): captures of it working, in the same
+//   format as `image`, each with a `caption`. The first one is shown wide.
 //
 // The most relevant one (cybersecurity) first.
 export const projects = [
@@ -19,13 +22,43 @@ export const projects = [
     kind: { pt: 'Hackathon · Cibersegurança', en: 'Hackathon · Cybersecurity' },
     title: { pt: 'QuantumTrace.', en: 'QuantumTrace.' },
     summary: {
-      pt: 'Feito no JunctionX Lisbon 26 com a equipa mdm tagus: encontra criptografia vulnerável a computadores quânticos em tráfego de rede, código e configurações de cloud, e sugere alternativas seguras. Fui eu quem o apresentou ao júri.',
-      en: 'Built at JunctionX Lisbon 26 with team mdm tagus: it finds quantum-vulnerable cryptography in network traffic, source code and cloud configurations, and suggests safe alternatives. I presented it to the jury.'
+      pt: 'Feito no JunctionX Lisbon 26 com a equipa mdm tagus: encontra criptografia vulnerável a computadores quânticos em tráfego de rede, código e configurações de cloud, e sugere alternativas seguras. Nos dados de exemplo encontrou 325 usos de criptografia, 123 deles de risco crítico. Fui eu quem o apresentou ao júri.',
+      en: 'Built at JunctionX Lisbon 26 with team mdm tagus: it finds quantum-vulnerable cryptography in network traffic, source code and cloud configurations, and suggests safe alternatives. On the sample data it found 325 uses of cryptography, 123 of them critical. I presented it to the jury.'
     },
     description: {
       pt: 'Criado para o desafio QuantumTrace do JunctionX Lisbon 26, com a equipa mdm tagus. A ferramenta procura criptografia vulnerável a computadores quânticos em capturas de tráfego TLS, em código Python, Java e Go, e em exportações de configuração da AWS. Classifica cada algoritmo por risco, recomenda alternativas pós-quânticas segundo as normas NIST FIPS 203, 204 e 205, e junta tudo num relatório interativo em Streamlit, com exportação CBOM (CycloneDX). Fiquei responsável, com o Enzo, pela análise de código e de configurações, e fui eu quem apresentou o projeto ao júri.',
       en: 'Built for the QuantumTrace challenge at JunctionX Lisbon 26, with team mdm tagus. The tool looks for quantum-vulnerable cryptography in captured TLS traffic, in Python, Java and Go source code, and in AWS configuration exports. It rates each algorithm by risk, recommends post-quantum alternatives based on NIST FIPS 203, 204 and 205, and brings it all together in an interactive Streamlit report, with CBOM (CycloneDX) export. Together with Enzo, I was responsible for the code and configuration scanning, and I was the one who presented the project to the jury.'
     },
+    result: {
+      pt: 'Nos dados de exemplo encontrou 325 usos de criptografia: 123 de risco crítico, que um computador quântico potente quebraria, 160 de risco médio e 42 seguros.',
+      en: 'On the sample data it found 325 uses of cryptography: 123 critical, which a powerful quantum computer would break, 160 medium risk and 42 safe.'
+    },
+    gallery: [
+      {
+        small: 'projects/quantumtrace-report-640.webp',
+        large: 'projects/quantumtrace-report-1200.webp',
+        caption: {
+          pt: 'O relatório, com o índice de risco e o que foi encontrado nos dados de exemplo.',
+          en: 'The report, with the risk score and what was found in the sample data.'
+        }
+      },
+      {
+        small: 'projects/quantumtrace-risk-640.webp',
+        large: 'projects/quantumtrace-risk-1200.webp',
+        caption: {
+          pt: 'O risco por gravidade e por origem: código, rede e configurações.',
+          en: 'Risk by severity and by source: code, network and configuration.'
+        }
+      },
+      {
+        small: 'projects/quantumtrace-cbom-640.webp',
+        large: 'projects/quantumtrace-cbom-1200.webp',
+        caption: {
+          pt: 'O inventário exportado na norma CycloneDX 1.6, para auditorias.',
+          en: 'The inventory exported in the CycloneDX 1.6 standard, for audits.'
+        }
+      }
+    ],
     tags: {
       pt: ['Python', 'Criptografia pós-quântica', 'Streamlit', 'Docker', 'Análise de código'],
       en: ['Python', 'Post-quantum cryptography', 'Streamlit', 'Docker', 'Code scanning']
