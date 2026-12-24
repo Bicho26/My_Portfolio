@@ -93,6 +93,10 @@ measure();
 remember();
 follow();
 
+// Addresses of the previous site, still out there.
+const moved = { '#percurso': '#secundario', '#contactos': '#contacto' }[location.hash];
+if (moved) location.replace(moved);
+
 // --- Language: the other page opens at the same place ------------------------------
 document.querySelector('.lang').addEventListener('click', (event) => {
   try {
