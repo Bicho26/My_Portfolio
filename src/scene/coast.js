@@ -91,8 +91,11 @@ export async function createCoast(land, stops, reefs, breathe = () => {}) {
   for (const [i, site] of stops.entries()) {
     const b = tile(site.x, site.z),
       rand = random(5564 + i * 113);
-    if (site.port) portTown(b, rand);
-    else if (site.yard) shipyard(b, rand, site);
+    if (site.port) {
+      b.mirror(true); // its pier points west, the way the voyage goes
+      portTown(b, rand);
+      b.mirror(false);
+    } else if (site.yard) shipyard(b, rand, site);
     else chapter(b, rand, site);
   }
   const rand = random(78);
@@ -107,7 +110,7 @@ export async function createCoast(land, stops, reefs, breathe = () => {}) {
   // What moves: the windmills' sails, the tram and the two lighthouses' lamps.
   const port = stops.find((s) => s.port);
   const lamps = [
-    lantern(port.x - 1.23, 5.106, port.z - 0.58),
+    lantern(port.x + 1.23, 5.106, port.z - 0.58),
     lantern(CAPE.x, land.height(CAPE.x, CAPE.z) + 2.5, CAPE.z - 0.1)
   ];
   const rotor = sails().finish(material);

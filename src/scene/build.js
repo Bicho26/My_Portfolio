@@ -43,7 +43,8 @@ export function batch() {
   let ox = 0,
     oy = 0,
     oz = 0,
-    lamp = 0;
+    lamp = 0,
+    side = 1; // -1 draws mirrored, east for west
   const shapes = new Map(),
     matrix = new Matrix4(),
     q = new Quaternion();
@@ -63,7 +64,7 @@ export function batch() {
     const p = shape.attributes.position;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(matrix);
-      positions.push(v.x + ox, v.y + oy, v.z + oz);
+      positions.push(v.x * side + ox, v.y + oy, v.z + oz);
       lamps.push(lamp);
       // Gentle baked bounce shading carries into the smallest silhouettes.
       const shade = Math.min(1, Math.max(0, 0.51 - (v.y - y) / Math.max(0.05, h)));
@@ -97,7 +98,7 @@ export function batch() {
     c.set(color);
     const base = positions.length / 3;
     for (const p of points) {
-      positions.push(p[0] + ox, p[1] + oy, p[2] + oz);
+      positions.push(p[0] * side + ox, p[1] + oy, p[2] + oz);
       lamps.push(lamp);
       colors.push(c.r, c.g, c.b);
     }
@@ -107,6 +108,9 @@ export function batch() {
     ox = x;
     oy = y;
     oz = z;
+  }
+  function mirror(on) {
+    side = on ? -1 : 1;
   }
   function light(level) {
     lamp = level;
@@ -123,5 +127,5 @@ export function batch() {
     for (const shape of [...shapes.values(), boxShape, ico, rock]) shape.dispose();
     return mesh;
   }
-  return { box, blob, drum, beam, face, at, light, finish };
+  return { box, blob, drum, beam, face, at, mirror, light, finish };
 }

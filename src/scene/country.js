@@ -513,12 +513,13 @@ export function createCountry(tile, land, stops, shores) {
   // --- Algarve: white villages with coloured trims, palms and parasols -------
   const trims = [blue, '#f0b52d', blue, '#0a8f8c'];
   for (const [cx, cz, n] of [
-    [-8.5, -6.4, 9],
-    [9.5, -6.4, 10],
-    [16.8, -5.4, 7],
-    [24, -6.6, 9],
-    [45, -5.5, 8],
-    [55, -5, 7]
+    [38.5, -6.4, 9],
+    [20.5, -6.4, 10],
+    [13, -5.6, 7],
+    [5.5, -6.8, 8],
+    [-9.5, -6.4, 5],
+    [47, -5.5, 7],
+    [56, -5, 7]
   ]) {
     const placed = [];
     for (let i = 0; i < n * 4 && placed.length < n; i++) {

@@ -126,9 +126,9 @@ export async function createScene(
     // Too narrow for the yacht: behind the bridge's towers and up the creek.
     { x: BRIDGE.x, z: BRIDGE.towers[0] - 2, radius: 1.8 },
     { x: BRIDGE.x, z: BRIDGE.towers[1] + 2, radius: 1.8 },
-    { x: 2.6, z: -5.4, radius: 2.6 },
+    { x: 27.4, z: -5.4, radius: 2.6 },
     { x: -16.2, z: -29.3, radius: 2.2 },
-    ...[3.71, 4.76, 5.71].map((dx) => ({ x: port.x + dx, z: port.z, radius: 0.52 })) // the pier
+    ...[3.71, 4.76, 5.71].map((dx) => ({ x: port.x - dx, z: port.z, radius: 0.52 })) // the pier
   ];
   const channel = new CatmullRomCurve3(CHANNEL.map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal');
   const channelLength = channel.getLength();
@@ -227,7 +227,7 @@ export async function createScene(
 
   // The boat starts moored alongside the harbour's pier, facing the route.
   const boatPos = new Vector3(port.berth.x, 0, port.berth.z);
-  let heading = Math.PI / 2;
+  let heading = -Math.PI / 2;
   let speed = 0;
   let turnVelocity = 0;
   let dockedIndex = -1;
@@ -378,7 +378,8 @@ export async function createScene(
       push(-gx / slope, -gz / slope, Math.min(0.5, d + beam));
     }
     if (turned) heading += slide * dt * 2;
-    if (bump) speed *= Math.exp(-dt * 4);
+    // Heading in, it loses way; once the bow points clear, it may leave.
+    if (bump) speed *= Math.exp(-dt * (turned || speed < 0 ? 4 : 1));
     sinceBump = bump ? 0 : sinceBump + dt;
     if (sinceBump > 0.6) slide = 0;
   }
@@ -457,7 +458,7 @@ export async function createScene(
 
   function sailTo(stopIndex) {
     pilot.target = stopIndex;
-    pilot.course = navigator.plan(boatPos, stops[stopIndex].berth, stopIndex === PORT_STOP ? 1 : 0);
+    pilot.course = navigator.plan(boatPos, stops[stopIndex].berth, stopIndex === PORT_STOP ? -1 : 0);
     pilot.sailed = 0;
     // Long legs (round the cape) are sailed faster.
     pilot.top = Math.max(CRUISE, Math.min(EXPRESS, pilot.course.length / 6.5));
