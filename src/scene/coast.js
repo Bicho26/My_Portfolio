@@ -1,58 +1,7 @@
 import { AdditiveBlending, DoubleSide, Group, Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial } from 'three';
-import { TAU, batch, cream, random, stones } from './build.js';
-import { palm, shrub } from './props.js';
+import { batch, random, stones } from './build.js';
 import { chapter, portTown, shipyard } from './landmarks.js';
 import { CAPE, MILLS, createCountry, sails, tram } from './country.js';
-import { ISLETS } from './layout.js';
-
-// A palm island out at sea. Its exact shoreline is reused for the surf.
-function islet(b, rand, { x, z, radius }, shores) {
-  const n = 21,
-    ring = [];
-  const phase = rand() * TAU;
-  for (let i = 0; i < n; i++) {
-    const a = (TAU * i) / n;
-    const r = radius * (1.025 + 0.065 * Math.cos(3 * a + phase) + 0.045 * Math.sin(5 * a + phase) + rand() * 0.06);
-    ring.push([r * Math.cos(a), r * Math.sin(a)]);
-  }
-  shores.push({ x, z, ring });
-  const layers = [
-    [1.06, -0.36],
-    [1, 0],
-    [0.967, 0.105],
-    [0.88, 0.26],
-    [0.76, 0.32]
-  ];
-  const palette = ['#bc7f55', '#f6ba65', '#ffdb8d', '#ffe7a7'];
-  const point = (i, j) => [ring[i][0] * layers[j][0], layers[j][1], ring[i][1] * layers[j][0]];
-  for (let i = 0; i < n; i++) {
-    const k = (i + 1) % n;
-    for (let j = 0; j < 4; j++) b.face(palette[j], point(i, j), point(i, j + 1), point(k, j + 1), point(k, j));
-    b.face('#ffe7a7', point(i, 4), [0, 0.32, 0], point(k, 4));
-  }
-  // An uneven group of wave-worn stones, with occasional offshore stacks.
-  const start = phase;
-  for (let i = 0; i < 14; i++) {
-    const a = start + rand() * 1.85 + (i > 10 ? 2.95 : 0);
-    const s = radius * (0.045 + rand() * 0.11),
-      d = radius * (0.86 + rand() * 0.28);
-    const px = Math.cos(a) * d,
-      pz = Math.sin(a) * d;
-    b.blob(stones[i % 4], px, s * 0.36, pz, s * 1.35, s, s * 1.1, a, true);
-    shores.push({ x: x + px, z: z + pz, r: s * 0.95, rock: true });
-  }
-  for (let i = 0; i < 38; i++) {
-    const p = ring[Math.floor(rand() * n)],
-      s = 0.023 + rand() * 0.047;
-    b.blob(i % 3 ? '#e5aa66' : cream, p[0] * 0.89, 0.24, p[1] * 0.89, s, 0.04, s * 0.8, i);
-  }
-  const r = radius;
-  b.blob('#aed151', -0.08, 0.22, 0, r * 0.88, 0.45, r * 0.77, phase, true);
-  b.blob('#74b442', -0.12, 0.33, -0.1, r * 0.67, r * 0.5, r * 0.62, phase, true);
-  palm(b, rand, r * 0.32, 0.4, r * 0.27, r * 0.87, 1);
-  palm(b, rand, -r * 0.26, 0.43, -r * 0.22, r * 1.03, -1);
-  for (let i = 0; i < 7; i++) shrub(b, rand, (rand() - 0.5) * r, 0.43, (rand() - 0.5) * r, 0.25 + rand() * 0.32);
-}
 
 // Clusters of weathered ochre skerries instead of isolated grey spheres.
 function reef(b, rand, o, shores) {
@@ -146,7 +95,6 @@ export async function createCoast(land, stops, reefs, breathe = () => {}) {
     else if (site.yard) shipyard(b, rand, site);
     else chapter(b, rand, site);
   }
-  for (const [i, site] of ISLETS.entries()) islet(tile(site.x, site.z), random(977 + i * 131), site, shores);
   const rand = random(78);
   for (const site of reefs) {
     const b = tile(site.x, site.z);
@@ -175,6 +123,7 @@ export async function createCoast(land, stops, reefs, breathe = () => {}) {
   let glow = 1; // the lighthouses shine brighter at night
   return {
     group,
+    material,
     shores,
     setNight(k) {
       glow = 1 + 3.2 * k;

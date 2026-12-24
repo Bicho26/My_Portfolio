@@ -1,10 +1,10 @@
 // Portfolio content, in chronological order, in Portuguese and English.
 //
 // Each milestone has two texts:
-// - `summary` and `tags3d`: short, for the card in the 3D world;
+// - `summary`: short, for the card in the 3D world;
 // - `description` and `tags`: longer, for the 2D logbook.
 // Text fields are { pt, en }. `logos` are files in public/logos/.
-// `short` is its name on the chart and on the button that sails there. Its
+// `short` is its name on the helm, on the button that sails there. Its
 // place on the map, by `id`, is in src/scene/layout.js.
 //
 // TODO before publishing (marked below with "CONFIRMAR"):
@@ -73,10 +73,6 @@ export const milestones = [
       pt: 'Uma experiência literal no mar que encaixa na perfeição neste diário de bordo. Iniciei funções no Algarve como guia de caiaque e, no segundo verão, fui promovido após obter a Carta de Marinheiro. Fui responsável por conduzir visitas às grutas e aconselhar clientes em português, inglês e espanhol, desenvolvendo resiliência, coordenação de grupo e capacidade de resposta em ambientes de ritmo acelerado.',
       en: "A job at sea, which fits this captain's log perfectly. I started in the Algarve as a kayak guide and, in my second summer, was promoted after earning my boating licence (Carta de Marinheiro). I led tours to the sea caves and advised customers in Portuguese, English and Spanish, building resilience, group coordination and quick thinking in a fast-paced environment."
     },
-    tags3d: {
-      pt: ['Carta de Marinheiro', 'PT · EN · ES'],
-      en: ['Boating licence', 'PT · EN · ES']
-    },
     tags: {
       pt: ['Carta de Marinheiro', 'PT · EN · ES', 'Liderança & equipa', 'Gestão sob pressão'],
       en: ['Boating licence', 'PT · EN · ES', 'Leadership & teamwork', 'Working under pressure']
@@ -105,10 +101,6 @@ export const milestones = [
       en: "Currently in my first year of the BSc in Computer Science and Engineering (LEIC) at Instituto Superior Técnico, in Lisbon. I'm building solid foundations in programming, algorithmic reasoning and structured thinking, while making the most of extracurricular initiatives, student teams and hands-on competitions to apply technology to real problems. I was admitted with an average of 18.2 out of 20, scoring 18.9 out of 20 in the National Mathematics Exam (first round, 2026) and 19.7 out of 20 in the National Descriptive Geometry Exam (first round, 2025)."
     },
     grades: true, // the 3D card shows src/data/grades.js
-    tags3d: {
-      pt: ['LEIC · 1.º ano'],
-      en: ['LEIC · 1st year']
-    },
     tags: {
       pt: ['LEIC · 1.º ano', 'Programação', 'Resolução de problemas'],
       en: ['LEIC · 1st year', 'Programming', 'Problem solving']
@@ -134,7 +126,6 @@ export const milestones = [
       pt: 'Em outubro de 2026, juntei-me a colegas do Instituto Superior Técnico para competir no hackathon JunctionX Lisbon 26 na equipa mdm tagus. Foi uma experiência intensa de transformação de ideias em protótipos num curto espaço de tempo, exigindo comunicação constante, gestão de prioridades sob pressão e capacidade de pôr em prática o lado mais criativo e pragmático da engenharia. Fui eu quem apresentou o projeto da equipa, o QuantumTrace, ao júri.',
       en: 'In October 2026, I teamed up with fellow students from Instituto Superior Técnico to compete in the JunctionX Lisbon 26 hackathon as team mdm tagus. It was an intense experience of turning ideas into prototypes in a short time, demanding constant communication, prioritising under pressure and putting the most creative and pragmatic side of engineering into practice. I was the one who presented the team’s project, QuantumTrace, to the jury.'
     },
-    tags3d: { pt: ['Hackathon', 'mdm tagus'], en: ['Hackathon', 'mdm tagus'] },
     tags: {
       pt: ['Hackathon', 'mdm tagus', 'Equipa IST', 'Execução sob pressão'],
       en: ['Hackathon', 'mdm tagus', 'IST team', 'Delivering under pressure']
@@ -163,7 +154,6 @@ export const milestones = [
       pt: 'Em setembro de 2026, juntei-me à STT (Security Team Técnico), um passo decisivo para entrar no universo prático da cibersegurança. Todas as semanas temos reuniões que funcionam como aulas sobre red teaming e segurança ofensiva, cada uma dedicada a um tema diferente, e aprendo lado a lado com colegas do Técnico. Em novembro de 2026, participei com a equipa no meu primeiro Capture The Flag, o GlacierCTF 26: uma estreia intensa marcada pela curiosidade, investigação, persistência e colaboração. Espero que seja apenas o primeiro de muitos.',
       en: 'In September 2026, I joined STT (Security Team Técnico), a decisive step into hands-on cybersecurity. Every week we hold meetings that work as classes on red teaming and offensive security, each on a different topic, and I learn side by side with fellow Técnico students. In November 2026, I competed with the team in my first Capture The Flag, GlacierCTF 26: an intense debut driven by curiosity, research, persistence and collaboration. I hope it is only the first of many.'
     },
-    tags3d: { pt: ['Cibersegurança', 'GlacierCTF 26'], en: ['Cybersecurity', 'GlacierCTF 26'] },
     tags: {
       pt: ['Cibersegurança', 'Red teaming', 'Segurança ofensiva', 'GlacierCTF 26', 'Trabalho em equipa'],
       en: ['Cybersecurity', 'Red teaming', 'Offensive security', 'GlacierCTF 26', 'Teamwork']

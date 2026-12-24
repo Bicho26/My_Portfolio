@@ -17,21 +17,12 @@ import { categoryOf } from './data/milestones.js';
 import { createBoat } from './scene/boat.js';
 import { random } from './scene/build.js';
 import { createCoast } from './scene/coast.js';
-import { BOUNDS, BRIDGE, CHANNEL, ISLETS, LIMITS, STACKS, TOWER, createLand, createStops } from './scene/layout.js';
+import { LOOKS, createSky } from './scene/sky.js';
+import { BOUNDS, BRIDGE, CHANNEL, LIMITS, MOORED, ROAM, STACKS, TOWER, createLand, createStops, lightAt, viewAt } from './scene/layout.js';
 import { createNavigator } from './scene/nav.js';
 import { createSea, waveHeight } from './scene/sea.js';
-import { createBuoys, createDolphins, createGulls, createWake } from './scene/life.js';
+import { createBuoys, createDolphins, createGulls, createTraffic, createWake } from './scene/life.js';
 
-export { createChart } from './chart.js'; // travels in the same file as the world
-
-// Day and night: the same world under the sun or under the moon. Night is
-// only a change of colours and light (no extra lights, textures or passes),
-// so it costs nothing to draw.
-const LOOKS = {
-  day: { sky: '#9cdeeb', hemiSky: '#eef7ff', hemiGround: '#adc3f3', hemi: 1.81, sun: '#fff0d4', sunPower: 2.4 },
-  night: { sky: '#0f2142', hemiSky: '#8ea4e2', hemiGround: '#212c4f', hemi: 1.2, sun: '#c6d3ff', sunPower: 1.05 }
-};
-const NIGHT_MS = 1200; // how long the sky takes to change
 // Phones and tablets have very sharp screens but small GPUs: 1.5 is still
 // crisp there and draws about a fifth fewer pixels than 1.65.
 const MAX_PIXEL_RATIO = window.matchMedia?.('(pointer: coarse)').matches ? 1.5 : 1.65;
@@ -57,10 +48,9 @@ const breathe = () => new Promise((resolve) => setTimeout(resolve));
  *
  * - `startAltitude`: camera height multiplier to start from (used by the
  *   3D/2D transition; `fly(1)` then brings the camera down).
- * - `onAutopilot(state)`: called when the autopilot changes, with
- *   `{ active, paused, holding, holdMs, target }`. `active` is the guided
- *   tour; `target` is the stop it is sailing to (also on a single trip), or -1.
- * - `onSail(x, z, heading)`: the boat's position, a few times a second.
+ * - `onCourse(stop)`: called when the boat sets off to a stop on its own (its
+ *   index) and when it arrives or someone takes the helm (-1).
+ * - `onSail(x, z)`: the boat's position, a few times a second.
  *
  * - `covered`: the world starts hidden behind the welcome screen. It draws
  *   only until it knows which quality suits the device, then rests until
@@ -75,17 +65,16 @@ export async function createScene(
   {
     milestones,
     onDock,
-    onAutopilot,
+    onCourse,
     onSail,
     labels = [],
     focusArea,
     reducedMotion = false,
     startAltitude = 1,
-    covered = false,
-    night: startNight = false
+    covered = false
   }
 ) {
-  const SKY = new Color(LOOKS.day.sky); // changed in place by applyNight
+  const SKY = new Color(LOOKS.day.horizon); // changed in place by applyLight
   const renderer = new WebGLRenderer({
     // Antialiasing only on standard screens; on sharp screens it costs more
     // than it shows.
@@ -99,9 +88,9 @@ export async function createScene(
   await breathe();
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(35, 1, 0.35, 150);
+  const camera = new PerspectiveCamera(35, 1, 0.5, 240);
   camera.layers.enable(1); // Water and foam are excluded from the mirror pass.
-  scene.fog = new Fog(SKY, 24, 50);
+  scene.fog = new Fog(SKY, 24, 90);
   const hemi = new HemisphereLight('#eef7ff', '#adc3f3', 1.81);
   scene.add(hemi);
   const sun = new DirectionalLight('#fff0d4', 2.4);
@@ -130,8 +119,12 @@ export async function createScene(
   const port = stops[PORT_STOP];
   const obstacles = [
     ...STACKS.map(([x, z, radius]) => ({ x, z, radius })),
-    ...ISLETS.map(({ x, z, radius }) => ({ x, z, radius: radius * 1.12 })),
+    ...MOORED.map(([x, z]) => ({ x, z, radius: 0.85 })),
     ...BRIDGE.towers.map((z) => ({ x: BRIDGE.x, z, radius: 1 })),
+    // Too narrow for the yacht: behind the bridge's towers and up the creek.
+    { x: BRIDGE.x, z: BRIDGE.towers[0] - 2, radius: 1.8 },
+    { x: BRIDGE.x, z: BRIDGE.towers[1] + 2, radius: 1.8 },
+    { x: 2.6, z: -5.4, radius: 2.6 },
     ...[3.71, 4.76, 5.71].map((dx) => ({ x: port.x + dx, z: port.z, radius: 0.52 })) // the pier
   ];
   const channel = new CatmullRomCurve3(CHANNEL.map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal');
@@ -167,43 +160,49 @@ export async function createScene(
     { x: -34, z: -13, heading: 3 },
     { x: 7, z: 14.5, heading: -1.4 }
   ]);
+  const traffic = createTraffic(coast.material);
   const navigator = createNavigator(land, obstacles);
   await breathe();
   navigator.prepare();
-  scene.add(coast.group, buoys, gulls, dolphins, sea.mesh, boat, wake);
+  scene.add(coast.group, buoys, gulls, dolphins, traffic, sea.mesh, boat, wake);
 
-  // --- Day and night ------------------------------------------------------------
-  const looks = {};
-  for (const [name, look] of Object.entries(LOOKS)) {
-    looks[name] = {};
-    for (const [key, value] of Object.entries(look)) looks[name][key] = typeof value === 'string' ? new Color(value) : value;
-  }
-  let nightLevel = startNight ? 1 : 0; // 0 = day, 1 = night, in between while it changes
-  let nightTarget = nightLevel;
-  const mixColor = (target, key, k) => target.lerpColors(looks.day[key], looks.night[key], k);
-  function applyNight(k) {
-    mixColor(SKY, 'sky', k);
+  // --- The light of each place ------------------------------------------------
+  const sky = createSky();
+  scene.add(sky.dome, sky.clouds);
+  const looks = [LOOKS.day, LOOKS.gold, LOOKS.dusk].map((look) => {
+    const o = {};
+    for (const [key, value] of Object.entries(look))
+      o[key] = typeof value === 'string' ? new Color(value) : Array.isArray(value) ? new Vector3(...value) : value;
+    return o;
+  });
+  const sunOffset = new Vector3(),
+    tint = new Color();
+  let light = -1; // the one being shown; see LOOKS
+  function applyLight(level) {
+    light = level;
+    const i = Math.min(1, Math.floor(level)),
+      k = level - i,
+      a = looks[i],
+      b = looks[i + 1];
+    const mix = (key) => a[key] + (b[key] - a[key]) * k;
+    SKY.lerpColors(a.horizon, b.horizon, k);
     renderer.setClearColor(SKY);
     scene.fog.color.copy(SKY);
-    mixColor(hemi.color, 'hemiSky', k);
-    mixColor(hemi.groundColor, 'hemiGround', k);
-    hemi.intensity = looks.day.hemi + (looks.night.hemi - looks.day.hemi) * k;
-    mixColor(sun.color, 'sun', k);
-    sun.intensity = looks.day.sunPower + (looks.night.sunPower - looks.day.sunPower) * k;
-    sea.setNight(k, SKY);
-    wake.userData.setNight(k);
-    coast.setNight(k);
-    buoys.userData.setNight(k);
-  }
-  applyNight(nightLevel);
-
-  function stepNight(dt) {
-    if (nightLevel === nightTarget) return;
-    const step = reducedMotion ? 1 : (dt * 1000) / NIGHT_MS;
-    nightLevel =
-      nightTarget > nightLevel ? Math.min(nightTarget, nightLevel + step) : Math.max(nightTarget, nightLevel - step);
-    // Ease in and out, so the dusk starts and ends softly.
-    applyNight(nightLevel * nightLevel * (3 - 2 * nightLevel));
+    sky.uniforms.uHorizon.value.copy(SKY);
+    sky.clouds.material.emissive.copy(SKY).multiplyScalar(0.5);
+    sky.uniforms.uZenith.value.lerpColors(a.zenith, b.zenith, k);
+    sky.uniforms.uGlow.value.lerpColors(a.glow, b.glow, k);
+    hemi.color.lerpColors(a.hemiSky, b.hemiSky, k);
+    hemi.groundColor.lerpColors(a.hemiGround, b.hemiGround, k);
+    hemi.intensity = mix('hemi');
+    sun.color.lerpColors(a.sun, b.sun, k);
+    sun.intensity = mix('power');
+    sunOffset.lerpVectors(a.from, b.from, k);
+    sea.setLight(tint.lerpColors(a.sea, b.sea, k), SKY);
+    const lamps = mix('lamps');
+    wake.userData.setNight(lamps * 0.35);
+    coast.setNight(lamps);
+    buoys.userData.setNight(lamps);
   }
 
   // --- Boat physics (arcade, not realistic) --------------------------------
@@ -243,8 +242,8 @@ export async function createScene(
   let frameWidth = 1,
     frameHeight = 1,
     range = 20,
-    yaw = 0.32,
-    pitch = 0.65;
+    yaw = 0.2,
+    pitch = 0.3;
   let frameRight = 0,
     frameBottom = 0,
     settleAt = 0;
@@ -256,7 +255,6 @@ export async function createScene(
   let shadowFrame = 0;
   let sailFrame = 0;
   const lastSunTarget = new Vector3(Infinity, 0, 0);
-  const sunOffset = new Vector3(-17, 21, 7);
 
   // Measure only when layout changes. The card can change height after
   // a translation, and its CSS slide can outlast the resize notification.
@@ -325,13 +323,25 @@ export async function createScene(
     [0, 0.74],
     [-0.91, 0.59]
   ];
-  function collide() {
+  let slide = 0, // the side the bow is turning to, while it touches something
+    sinceBump = 1,
+    homeward = null; // the way back, when the current is on (see drift)
+  function collide(dt) {
     const facingX = Math.sin(heading),
       facingZ = Math.cos(heading);
-    let bump = false;
+    let bump = false,
+      turned = false;
     const push = (dx, dz, overlap) => {
       boatPos.x += dx * overlap;
       boatPos.z += dz * overlap;
+      // Under way, the bow slides along whatever it touches instead of
+      // running aground: it turns to the side it already leans to.
+      const facing = Math.sin(heading) * dx + Math.cos(heading) * dz;
+      if (speed > 0 && facing < 0.1) {
+        // One side only until it is free, or a corner would hold it forever.
+        slide ||= Math.sign(Math.sin((homeward ?? Math.atan2(dx, dz)) - heading)) || 1;
+        turned = true;
+      }
       bump = true;
     };
     for (const o of obstacles) {
@@ -355,14 +365,36 @@ export async function createScene(
       const slope = Math.hypot(gx, gz) || 1;
       push(-gx / slope, -gz / slope, Math.min(0.5, d + beam));
     }
-    if (bump) speed *= 0.5;
+    if (turned) heading += slide * dt * 2;
+    if (bump) speed *= Math.exp(-dt * 4);
+    sinceBump = bump ? 0 : sinceBump + dt;
+    if (sinceBump > 0.6) slide = 0;
   }
 
-  // Far out at sea, a current brings the boat back towards the coast.
+  // Far from the coast, a current brings the boat back and turns its bow, so
+  // the way on is never lost and the world never ends.
+  const anchors = [...buoyAt, ...stops.map((s) => new Vector3(s.berth.x, 0, s.berth.z))];
   function drift(dt) {
-    const k = Math.min(1, dt * 1.6);
-    boatPos.x += (Math.max(LIMITS.minX, Math.min(LIMITS.maxX, boatPos.x)) - boatPos.x) * k;
-    boatPos.z += (Math.max(LIMITS.minZ, Math.min(LIMITS.maxZ, boatPos.z)) - boatPos.z) * k;
+    let near = anchors[0],
+      best = Infinity;
+    for (const p of anchors) {
+      const d = (p.x - boatPos.x) ** 2 + (p.z - boatPos.z) ** 2;
+      if (d < best) {
+        best = d;
+        near = p;
+      }
+    }
+    const away = Math.sqrt(best) - ROAM;
+    homeward = null;
+    if (away <= 0) return;
+    const dx = (near.x - boatPos.x) / (away + ROAM),
+      dz = (near.z - boatPos.z) / (away + ROAM);
+    boatPos.x += dx * away * Math.min(1, dt * 2.4);
+    boatPos.z += dz * away * Math.min(1, dt * 2.4);
+    homeward = Math.atan2(dx, dz);
+    if (speed <= 0 || slide) return;
+    const turn = homeward - heading;
+    heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * Math.min(1.6, away * 1.2));
   }
 
   function distanceToStop(stop) {
@@ -401,52 +433,27 @@ export async function createScene(
 
   // --- Autopilot ---------------------------------------------------------------
   // Sails to any stop, from anywhere, on a course from the navigator (kept
-  // clear of land and rocks). Either a single trip, or the guided tour: every
-  // stop in order, with a few seconds at each one.
-  const HOLD_MS = 6000; // pause at each stop
+  // clear of land and rocks).
   const CRUISE = 6.4; // calm speed between neighbours
-  const EXPRESS = 21; // the most it does on a long leg
-  const tour = [PORT_STOP, ...milestones.map((_, i) => i), YARD_STOP];
+  const EXPRESS = 15; // the most it does on a long leg
   const pilot = {
-    active: false, // the guided tour is on
-    paused: false,
-    target: -1, // the stop it is sailing to, or waiting at
+    target: -1, // the stop it is sailing to
     course: null,
     sailed: 0, // how far along the course
-    top: CRUISE,
-    arrived: false,
-    holdUntil: 0
+    top: CRUISE
   };
-
-  function notifyPilot() {
-    onAutopilot?.({
-      active: pilot.active,
-      paused: pilot.paused,
-      holding: pilot.active && pilot.arrived && !pilot.paused,
-      holdMs: Math.max(0, pilot.holdUntil - performance.now()),
-      target: pilot.course ? pilot.target : -1
-    });
-  }
 
   function sailTo(stopIndex) {
     pilot.target = stopIndex;
     pilot.course = navigator.plan(boatPos, stops[stopIndex].berth, stopIndex === PORT_STOP ? 1 : 0);
     pilot.sailed = 0;
-    // Long legs (round the cape) are sailed fast: about eight seconds.
+    // Long legs (round the cape) are sailed faster.
     pilot.top = Math.max(CRUISE, Math.min(EXPRESS, pilot.course.length / 6.5));
-    pilot.arrived = false;
-    notifyPilot();
+    onCourse?.(stopIndex);
     startLoop();
   }
-  const sailBy = (steps) => sailTo(tour[(tour.indexOf(pilot.target) + steps + tour.length) % tour.length]);
-
   // Follows the course: speed and position along it, bow into the bends.
   function followCourse(dt) {
-    const now = performance.now();
-    if (pilot.arrived || !pilot.course) {
-      if (pilot.active && pilot.arrived && !pilot.paused && now >= pilot.holdUntil) sailBy(1);
-      return;
-    }
     const { course } = pilot;
     const ahead = course.at(Math.min(course.length, pilot.sailed + 0.5 + speed * 0.12)).heading;
     const angle = Math.atan2(Math.sin(ahead - heading), Math.cos(ahead - heading));
@@ -460,35 +467,18 @@ export async function createScene(
     const { x, z } = course.at(pilot.sailed);
     boatPos.set(x, 0, z);
     if (pilot.sailed < course.length - 0.04) return;
+    endCourse();
+  }
+
+  // The boat arrived, or the visitor took the helm.
+  function endCourse() {
+    if (!pilot.course) return;
     pilot.course = null;
-    pilot.arrived = true;
-    pilot.holdUntil = now + HOLD_MS;
-    notifyPilot();
-  }
-
-  // The visitor takes the helm, or the tour ends.
-  function stopPilot() {
-    if (!pilot.active && !pilot.course) return;
-    Object.assign(pilot, { active: false, paused: false, course: null, arrived: false });
-    notifyPilot();
-  }
-
-  function startPilot() {
-    if (pilot.active) return;
-    pilot.active = true;
-    pilot.paused = false;
-    if (pilot.course) return void notifyPilot(); // already on the way: go on from there
-    // At a stop: on to the next one. At sea: the nearest.
-    if (dockedIndex >= 0) {
-      pilot.target = dockedIndex;
-      return void sailBy(1);
-    }
-    const far = (i) => Math.hypot(stops[i].berth.x - boatPos.x, stops[i].berth.z - boatPos.z);
-    sailTo(tour.reduce((best, i) => (far(i) < far(best) ? i : best)));
+    onCourse?.(-1);
   }
 
   function update(dt) {
-    if (pilot.course || pilot.arrived) {
+    if (pilot.course) {
       followCourse(dt);
       if (pilot.course) return checkArrival();
     }
@@ -509,8 +499,8 @@ export async function createScene(
 
     boatPos.x += Math.sin(heading) * speed * dt;
     boatPos.z += Math.cos(heading) * speed * dt;
-    collide();
     drift(dt);
+    collide(dt);
     checkArrival();
   }
 
@@ -521,7 +511,6 @@ export async function createScene(
     lastTime = now;
     const ease = (rate) => (snapCamera || reducedMotion ? 1 : 1 - Math.exp(-dt * rate));
     update(dt);
-    stepNight(dt);
     if (settleAt && now >= settleAt) {
       updateFocus();
       settleAt = 0;
@@ -548,7 +537,8 @@ export async function createScene(
     coast.update(t);
     gulls.userData.update(t);
     dolphins.userData.update(t, boatPos);
-    if (++sailFrame % 4 === 0) onSail?.(x, z, heading);
+    traffic.userData.update(t, boatPos);
+    if (++sailFrame % 4 === 0) onSail?.(x, z);
     if (!reducedMotion) wake.userData.update(t, boatPos, heading, speed);
 
     // Camera altitude, animated during the 3D/2D transition.
@@ -568,10 +558,6 @@ export async function createScene(
     const harbor = stop?.port;
     const big = stop?.yard;
     const cruise = Math.min(1, Math.abs(speed) / 7);
-    // Tilt up over a nearby headland when sailing behind it. This keeps
-    // the hull visible even if the visitor circles around the lighthouse.
-    const facing = stop ? Math.min(1, Math.max(0, 0.5 + (stop.z - z) * 0.22)) : 0;
-    const obscured = stop ? facing * Math.max(0, 1 - Math.abs(stop.x - x) / 3.7) : 0;
     const berthWeight = stop ? (harbor ? 0.512 : big ? 0.42 : 0.492) * (1 - 0.57 * cruise) : 0;
     lead.set(x, 0, z);
     if (stop) {
@@ -580,17 +566,20 @@ export async function createScene(
     }
     lead.x += dx * speed * 0.27;
     lead.z += dz * speed * 0.27;
-    lead.y = stop ? (harbor ? 2.39 : big ? 1.05 : 1.157 - 0.431 * facing) : 0.59;
+    lead.y = harbor ? 3 : big ? 2.6 : stop ? 2.4 : 2.7;
     lookTarget.lerp(lead, ease(3.35));
+    const view = viewAt(x, z);
     const zoomFactor = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     const spanX = harbor ? 14.14 : big ? 17.5 : stop ? 11.42 : 10.05;
     const spanY = harbor ? 10.84 : big ? 13.4 : stop ? 9.96 : 10.6;
     const fit = Math.max(spanX / frameWidth, spanY / Math.max(frameHeight, height * 0.29));
     const desiredRange =
-      Math.max(harbor ? 20.81 : big ? 23.5 : 18.9, Math.min(64, zoomFactor * fit)) + (stop ? 1.45 : 5.7) * cruise + (stop ? 0 : Math.max(0, speed - 8) * 0.75);
+      Math.max(harbor ? 20.81 : big ? 23.5 : 18.9, Math.min(64, zoomFactor * fit)) * view.reach + (stop ? 1.45 : 5.7) * cruise + (stop ? 0 : Math.max(0, speed - 8) * 0.75);
     range += (desiredRange - range) * ease(3.15);
-    yaw += ((harbor ? 0.207 : 0.144 - 0.333 * facing) - yaw) * ease(2.4);
-    const travelPitch = (harbor ? 0.619 : stop ? 0.644 : 0.798) + 0.41 * obscured;
+    yaw += (view.yaw - yaw) * ease(1.6);
+    const travelPitch = stop ? 0.25 : view.pitch;
+    const target = lightAt(x, z);
+    if (Math.abs(target - light) > 0.002) applyLight(light < 0 || reducedMotion || snapCamera ? target : light + (target - light) * ease(1.5));
     const overhead = Math.max(0, Math.min(1, (altitude - 1) / 2.2));
     pitch += (travelPitch - pitch) * ease(2.67);
     const distance = range * altitude;
@@ -599,12 +588,13 @@ export async function createScene(
     cameraPosition.set(Math.sin(yaw) * horizontal, distance * Math.sin(angle), Math.cos(yaw) * horizontal);
     camera.position.copy(lookTarget).add(cameraPosition);
     camera.lookAt(lookTarget);
-    camera.far = Math.max(128, distance * 3.4);
+    camera.far = 260 + distance;
     viewOffset.lerp(viewOffsetTarget, ease(5));
     camera.setViewOffset(width, height, viewOffset.x, viewOffset.y, width, height);
     snapCamera = false;
-    scene.fog.near = distance + 3.1 * altitude;
-    scene.fog.far = distance + 27 * altitude;
+    scene.fog.near = distance + 8;
+    scene.fog.far = distance + 56 + 20 * Math.min(1, light);
+    sky.clouds.position.set(camera.position.x, 0, camera.position.z);
     // Snap the light rig to small increments to limit shadow shimmer.
     sun.target.position.set(Math.round(lookTarget.x * 16) / 16, 0, Math.round(lookTarget.z * 16) / 16);
     sun.position.copy(sun.target.position).add(sunOffset);
@@ -614,7 +604,7 @@ export async function createScene(
       scene,
       camera,
       lookTarget,
-      reflections ? Math.max(0, Math.min(1, (1.59 - altitude) * 2.65)) : 0
+      reflections ? Math.max(0, Math.min(1, (1.9 - altitude) * 2.65)) : 0
     );
     // Shadows: the boat, the camera rig or a transition is moving, so the
     // shadows must follow every frame. At rest, only the bobbing hull,
@@ -643,6 +633,7 @@ export async function createScene(
       const x = Math.max(edge, Math.min(frameRight - edge, anchorX));
       const onScreen =
         labelPoint.z < 1 &&
+        Math.hypot(s.x - boatPos.x, s.z - boatPos.z) < 21 &&
         anchorX > edge * 0.45 &&
         anchorX < frameRight - edge * 0.45 &&
         y > 112 &&
@@ -723,9 +714,7 @@ export async function createScene(
   function isIdle() {
     return (
       !altitudeTween &&
-      nightLevel === nightTarget &&
       !pilot.course &&
-      !(pilot.active && !pilot.paused) &&
       keys.size === 0 &&
       !pointerSteering &&
       speed === 0 &&
@@ -785,7 +774,7 @@ export async function createScene(
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     event.preventDefault();
     keys.add(event.code);
-    stopPilot(); // the visitor takes the helm
+    endCourse(); // the visitor takes the helm
     startLoop();
   };
   const onKeyUp = (event) => keys.delete(event.code);
@@ -818,7 +807,7 @@ export async function createScene(
     if (activePointer !== null || event.button !== 0) return;
     activePointer = event.pointerId;
     renderer.domElement.setPointerCapture(event.pointerId);
-    stopPilot();
+    endCourse();
     aimAt(event);
     startLoop();
   };
@@ -875,34 +864,12 @@ export async function createScene(
         startLoop();
       });
     },
-    autopilot: {
-      start: startPilot,
-      stop: stopPilot,
-      toggle: () => (pilot.active ? stopPilot() : startPilot()),
-      next: () => pilot.active && sailBy(1),
-      prev: () => pilot.active && sailBy(-1),
-      // Straight to one stop. The tour, if it is on, goes on from there.
-      goTo(stopIndex) {
-        if (!stops[stopIndex] || (stopIndex === dockedIndex && !pilot.course)) return;
-        pilot.paused = false;
-        sailTo(stopIndex);
-      },
-      pause(paused = !pilot.paused) {
-        if (!pilot.active) return;
-        pilot.paused = paused;
-        // Resuming at a stop waits a moment before leaving.
-        if (!paused && pilot.arrived) pilot.holdUntil = performance.now() + 1500;
-        notifyPilot();
-        startLoop();
-      }
+    // Straight to one stop, on its own.
+    sailTo(stopIndex) {
+      if (!stops[stopIndex] || (stopIndex === dockedIndex && !pilot.course)) return;
+      sailTo(stopIndex);
     },
     refreshFocus,
-    // Day (false) or night (true); the sky changes over about a second.
-    setNight(on) {
-      nightTarget = on ? 1 : 0;
-      if (compiled && !running && reducedMotion) render(performance.now());
-      else startLoop();
-    },
     dispose() {
       disposed = true;
       altitudeTween?.resolve();

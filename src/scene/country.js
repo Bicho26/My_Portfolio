@@ -5,13 +5,14 @@ import { BRIDGE, STACKS, TOWER, smooth } from './layout.js';
 // The mainland between the stops: its ground, and what gives each region its
 // look. White villages and golden cliffs in the Algarve, cork oaks and wheat
 // inland, windmills on the west coast, and Lisbon's hills, bridge and tram.
-const AREA = { minX: -28, maxX: 72, minZ: -78, maxZ: 5 };
+const AREA = { minX: -36, maxX: 84, minZ: -78, maxZ: 5 };
 const CELL = 0.95;
 
 const GRASS = ['#a9c84a', '#9bbd3f', '#b7d058'];
 const WHEAT = ['#e6c35f', '#dcb350', '#edcf74', '#c9b04e'];
 const OLIVE = ['#a5b04a', '#b4b952', '#98a645'];
 const CITY = ['#e9dfc8', '#e0d4ba', '#efe6d2'];
+const QUAY = ['#e8dcc4', '#ddd0b6', '#efe5d0'];
 const ROAD = ['#b9b3a8', '#b1aa9e'];
 
 // Ground: a jittered grid whose points snap to the shoreline and to the edge of
@@ -50,8 +51,10 @@ function ground(tile, land) {
     if (d < 0.02) return '#e2ae6c';
     // Cliffs: golden strata, from rust at the foot to pale sandstone.
     if (steep > 0.62 && land.cliff(x, z) > 0.4 && d < 2.4) return stones[Math.min(3, Math.floor(y * 1.35 + rand() * 1.1))];
-    if (d < 1.2) return rand() < 0.5 ? '#ffe2a0' : '#fbdb95';
     const pick = (colors) => colors[Math.floor(rand() * colors.length)];
+    // Lisbon meets the river on a stone quay, not on a beach.
+    if (z < -48 && x > -28 && x < 37.5 && d < 2.2) return pick(QUAY);
+    if (d < 1.2) return rand() < 0.5 ? '#ffe2a0' : '#fbdb95';
     if (z < -52 && x < 36) {
       if (Math.abs(z + 55.6) < 0.75) return pick(ROAD);
       // Lawns along the river and in the gardens between the houses.
@@ -174,17 +177,23 @@ function bridge(tile) {
   const b = tile(x, (north + south) / 2, 0);
   b.at(x, 0, 0);
   const length = south - north;
-  b.box(paint, 0, deck, (north + south) / 2, 1.05, 0.2, length);
+  b.box(paint, 0, deck, (north + south) / 2, 1.05, 0.22, length);
   b.box('#4b4f5c', 0, deck + 0.105, (north + south) / 2, 0.82, 0.03, length);
-  for (const s of [-1, 1]) b.box(dark, s * 0.5, deck - 0.2, (north + south) / 2, 0.08, 0.24, length);
+  // The truss under the deck.
+  for (const s of [-1, 1]) {
+    b.box(dark, s * 0.46, deck - 0.62, (north + south) / 2, 0.08, 0.08, length);
+    for (let z = towers[0] - 7, i = 0; z < towers[1] + 7; z += 0.75, i++)
+      b.beam(dark, [s * 0.46, deck - (i % 2 ? 0.1 : 0.62), z], [s * 0.46, deck - (i % 2 ? 0.62 : 0.1), z + 0.75], 0.03, 4);
+  }
   for (const z of towers) {
     b.drum('#d9c7a4', 0, 0.2, z, 0.85, 1, 1.1, 10);
-    for (const s of [-1, 1]) b.box(paint, s * 0.6, top / 2 + 0.3, z, 0.2, top - 0.5, 0.3);
-    for (const y of [2.2, 3.7, 6.2, top - 0.25]) b.box(paint, 0, y, z, 1.3, 0.2, 0.22);
+    for (const s of [-1, 1]) b.box(paint, s * 0.6, top / 2 + 0.3, z, 0.26, top - 0.5, 0.38);
+    for (const y of [2.6, 5.2, 8, 13.2, top - 0.3]) b.box(paint, 0, y, z, 1.3, 0.2, 0.22);
     for (const [y0, y1] of [
-      [2.3, 3.6],
-      [4.95, 6.1],
-      [6.3, top - 0.35]
+      [2.8, 5],
+      [5.4, 7.8],
+      [10.8, 13],
+      [13.4, top - 0.5]
     ])
       for (const s of [-1, 1]) b.beam(paint, [-0.55 * s, y0, z], [0.55 * s, y1, z], 0.045);
     b.light(1);
@@ -194,13 +203,13 @@ function bridge(tile) {
   // Main cables, hangers and the lamps along the deck.
   const [tn, ts] = towers;
   const spans = [
-    [north, deck + 0.1, tn, top, 0.4],
-    [tn, top, ts, top, 3.2],
-    [ts, top, south, deck + 0.1, 0.4]
+    [tn - 10.5, deck + 0.1, tn, top, 0.5],
+    [tn, top, ts, top, 6.6],
+    [ts, top, ts + 10.5, deck + 0.1, 0.5]
   ];
   for (const s of [-1, 1])
     for (const [z0, y0, z1, y1, sag] of spans) {
-      const n = sag > 1 ? 12 : 6;
+      const n = sag > 1 ? 18 : 12;
       const p = (t) => [s * 0.6, y0 + (y1 - y0) * t - sag * 4 * t * (1 - t), z0 + (z1 - z0) * t];
       for (let i = 0; i < n; i++) {
         b.beam(paint, p(i / n), p((i + 1) / n), 0.05);
@@ -214,18 +223,18 @@ function bridge(tile) {
       }
     }
   // Its piers on both banks.
-  for (const z of [north + 1.2, south - 0.9]) b.box('#d9c7a4', 0, deck / 2 - 0.2, z, 0.7, deck - 0.2, 0.5);
+  for (const z of [north + 2, north + 5.5, north + 9, south - 2, south - 5, south - 8.4]) b.box('#d9c7a4', 0, deck / 2 - 0.3, z, 0.7, deck - 0.4, 0.5);
 }
 
 // Cristo Rei, on the south bank, facing the city.
 function christ(b) {
   const stone = '#f0dfba';
-  for (const x of [-0.34, 0.34]) for (const z of [-0.28, 0.28]) b.box(stone, x, 0.95, z, 0.2, 2.1, 0.2);
-  b.box(stone, 0, 2.02, 0, 1.1, 0.16, 0.96);
+  for (const x of [-0.34, 0.34]) for (const z of [-0.28, 0.28]) b.box(stone, x, 1.95, z, 0.22, 4.1, 0.22);
+  b.box(stone, 0, 4.02, 0, 1.1, 0.16, 0.96);
   b.box('#d9c193', 0, 0.02, 0, 1.5, 0.3, 1.3);
-  b.drum(white, 0, 2.62, 0, 0.13, 0.24, 1.05, 8);
-  b.box(white, 0, 2.98, 0, 1.36, 0.15, 0.16);
-  b.blob(white, 0, 3.27, 0, 0.12, 0.14, 0.12);
+  b.drum(white, 0, 4.8, 0, 0.17, 0.3, 1.4, 8);
+  b.box(white, 0, 5.25, 0, 0.2, 0.19, 1.8);
+  b.blob(white, 0, 5.66, 0, 0.16, 0.19, 0.16);
 }
 
 // Torre de Belém, on its own rock at the mouth of the Tagus.
@@ -253,6 +262,100 @@ function belem(b) {
   }
 }
 
+// Castelo de São Jorge, on its hill.
+function castle(b) {
+  const wall = '#dfb98a',
+    pale = '#f0d3a4';
+  b.box(wall, 0, 0.7, 0, 5.2, 2.6, 2.6);
+  for (const [x, z, h] of [[-2.6, 1.3, 3.2], [2.6, 1.3, 3.2], [-0.9, 1.35, 2.9], [0.9, 1.35, 2.9], [-2.6, -1.3, 3.6], [2.6, -1.3, 3.4], [0, -1, 4.4]]) {
+    b.box(pale, x, h / 2 - 0.2, z, 0.95, h + 0.6, 0.95);
+    for (const s of [-1, 1]) for (const t of [-1, 1]) b.box(pale, x + s * 0.34, h + 0.24, z + t * 0.34, 0.26, 0.3, 0.26);
+  }
+  for (let x = -2; x <= 2; x += 0.5) b.box(pale, x, 2.14, 1.25, 0.26, 0.3, 0.2);
+  b.light(1);
+  for (const x of [-1.75, 1.75]) b.box(ink, x, 1.2, 1.32, 0.18, 0.5, 0.04);
+  b.light(0);
+  b.box(wood, 0, 0.75, 1.33, 0.75, 1.3, 0.06);
+  b.drum(ink, 0, 5.3, -1, 0.025, 0.03, 1.6, 6);
+  b.face('#1f9d55', [0.02, 6.05, -1], [0.02, 5.5, -1], [0.4, 5.48, -0.95], [0.4, 6.03, -0.95]);
+  b.face(red, [0.4, 6.03, -0.95], [0.4, 5.48, -0.95], [1, 5.45, -0.9], [1, 6, -0.9]);
+}
+// A white basilica with a dome and two bell towers (Estrela).
+function basilica(b) {
+  b.box(white, 0, 1.2, 0, 2.9, 3.4, 2.4);
+  b.box(cream, 0, 2.95, 0, 3.05, 0.14, 2.55);
+  b.drum(white, 0, 3.4, -0.2, 0.92, 0.98, 1, 12);
+  b.drum(cream, 0, 3.95, -0.2, 1.06, 1.06, 0.12, 12);
+  b.blob('#f3e3c0', 0, 4.1, -0.2, 0.98, 1.15, 0.98, 0.2, true);
+  b.drum(white, 0, 5.3, -0.2, 0.16, 0.2, 0.5, 8);
+  for (const s of [-1, 1]) {
+    b.box(white, s * 1.3, 2.1, 1.05, 0.72, 4.4, 0.72);
+    b.drum(cream, s * 1.3, 4.6, 1.05, 0.04, 0.5, 0.7, 4, 0, Math.PI / 4);
+    b.light(1);
+    b.box(ink, s * 1.3, 3.75, 1.43, 0.24, 0.5, 0.03);
+    b.light(0);
+  }
+  b.light(1);
+  b.box(ink, 0, 1.9, 1.22, 0.5, 0.75, 0.04);
+  b.light(0);
+  b.box(wood, 0, 0.6, 1.22, 0.55, 1.1, 0.05);
+}
+// Praça do Comércio: yellow arcades on both sides of the triumphal arch.
+function square(b) {
+  const yellow = '#ffcf5c';
+  for (const s of [-1, 1]) {
+    b.box(yellow, s * 2.55, 0.9, 0, 3.3, 1.9, 1.3);
+    b.box(clay, s * 2.55, 1.93, 0, 3.45, 0.2, 1.45);
+    for (let i = 0; i < 6; i++) {
+      const x = s * (1.17 + i * 0.55);
+      b.box(white, x, 0.4, 0.67, 0.36, 0.72, 0.03);
+      b.box('#6d5a7a', x, 0.36, 0.685, 0.25, 0.6, 0.03);
+      b.light(i % 3 ? 0.9 : 0);
+      b.box(ink, x, 1.3, 0.67, 0.18, 0.36, 0.03);
+      b.light(0);
+    }
+  }
+  for (const s of [-1, 1]) b.box(white, s * 0.62, 1.1, 0, 0.46, 2.3, 1.1);
+  b.box(white, 0, 2.35, 0, 1.8, 0.62, 1.15);
+  b.box(cream, 0, 2.72, 0, 1.95, 0.12, 1.25);
+  b.blob(cream, 0, 3.05, 0.1, 0.42, 0.4, 0.26);
+  for (const s of [-1, 1]) b.blob(cream, s * 0.55, 2.92, 0.1, 0.22, 0.26, 0.2);
+}
+// The cathedral (Sé), with its two square towers.
+function cathedral(b) {
+  const stone = '#ead9b8';
+  b.box(stone, 0, 1.1, -0.7, 1.9, 3, 2.6);
+  for (const s of [-1, 1]) {
+    b.box(stone, s * 0.98, 1.7, 0.6, 0.95, 4.4, 0.95);
+    for (const t of [-1, 1]) for (const u of [-1, 1]) b.box(cream, s * 0.98 + t * 0.35, 4.05, 0.6 + u * 0.35, 0.22, 0.34, 0.22);
+    b.light(0.9);
+    b.box(ink, s * 0.98, 3.1, 1.08, 0.22, 0.55, 0.03);
+    b.light(0);
+  }
+  b.light(1);
+  b.drum('#ffd98a', 0, 2, 0.62, 0.4, 0.4, 0.05, 12, Math.PI / 2);
+  b.light(0);
+  b.box(wood, 0, 0.6, 0.62, 0.6, 1.2, 0.05);
+}
+// Padrão dos Descobrimentos: a stone prow over the river.
+function discoveries(b) {
+  const stone = '#f4ead6';
+  b.box(stone, 0, 1.9, -0.3, 0.75, 3.8, 1.2);
+  b.face(stone, [-0.37, 0, 0.3], [0.37, 0, 0.3], [0.05, 1.5, 1.6], [-0.05, 1.5, 1.6]);
+  for (const s of [-1, 1]) {
+    b.face('#e3d5ba', [s * 0.37, 3.4, 0.3], [s * 0.37, 0, 0.3], [s * 0.05, 1.5, 1.6]);
+    b.face(stone, [s * 0.38, 3.8, 0.31], [s * 0.38, 1.4, 0.31], [s * 0.1, 1.9, 1.2]);
+  }
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.box('#d8c6a4', s * 0.34, 0.5 + i * 0.22, 0.15 + i * 0.26, 0.12, 0.42, 0.14);
+}
+const MONUMENTS = [
+  [37.5, -65.5, 3.4, castle],
+  [6.5, -62.5, 2, basilica],
+  [26, -61, 1.8, cathedral],
+  [0, -53.2, 4.4, square],
+  [-20.5, -53.6, 1.3, discoveries]
+];
+
 // A golden sea stack: worn layers, narrower at the waterline, green on top.
 function stack(b, rand, x, z, r, h) {
   const layers = 5;
@@ -271,7 +374,8 @@ function stack(b, rand, x, z, r, h) {
 export function createCountry(tile, land, stops, shores) {
   ground(tile, land);
   const rand = random(90210);
-  const clear = (x, z, gap) => stops.every((s) => Math.hypot(s.x - x, s.z - z) > s.radius + gap);
+  const taken = [...stops, ...MONUMENTS.map(([x, z, radius]) => ({ x, z, radius }))];
+  const clear = (x, z, gap) => taken.every((s) => Math.hypot(s.x - x, s.z - z) > s.radius + gap);
   // Places something on land: skips it where there is no room.
   function plant(x, z, inland, gap, draw) {
     const d = land.distance(x, z);
@@ -330,13 +434,13 @@ export function createCountry(tile, land, stops, shores) {
 
   // --- Almada, on the south bank -----------------------------------------------
   scatter(34, 0, 52, -34, -30.5, 1.1, 0.6, (b) => cottage(b, 0, 0, 0, 0.9 + rand() * 0.3, 0.5 + rand() * 0.3, 0.75, rand() < 0.6 ? white : '#f7dfae', clay, rand));
-  christ(tile(-8.6, -32.4, land.height(-8.6, -32.4)));
+  christ(tile(-9.5, -32.4, land.height(-9.5, -32.4)));
 
   // --- Lisbon: pastel rows climbing the hills behind the river --------------------
   const pastel = [white, '#f9d9a0', '#f6b9a2', '#ffe9b8', '#a9d3dc', '#f3c6cf', '#fdf0d2', '#f2a65e'];
   for (let row = 0; row < 11; row++) {
     const z = -57.6 - row * 1.75;
-    for (let x = -21 + (row % 2) * 0.7; x < 64; x += 1.42) {
+    for (let x = -30 + (row % 2) * 0.7; x < 78; x += 1.42) {
       const chance = rand(),
         px = x + (rand() - 0.5) * 0.24;
       // Gardens with jacarandas between the houses.
@@ -351,7 +455,7 @@ export function createCountry(tile, land, stops, shores) {
     }
   }
   // Trees and lamps along the riverside.
-  for (let x = -12; x < 36; x += 1.9)
+  for (let x = -26; x < 60; x += 1.9)
     if (Math.abs(x - BRIDGE.x) > 1)
       plant(x, -54.2, 1.3, 0.25, (b) => {
         if (Math.round(x / 1.9) % 2) return jacaranda(b, rand, 0, 0, 0, 0.72);
@@ -361,7 +465,8 @@ export function createCountry(tile, land, stops, shores) {
         b.light(0);
       });
   // The tram's rails.
-  for (const s of [-1, 1]) for (let x = -12; x < 35; x += 5) tile(x + 2.5, -55.6, 0.54).box('#8d8274', 0, 0, s * 0.14, 5, 0.03, 0.035);
+  for (const s of [-1, 1]) for (let x = -24; x < 35; x += 5) tile(x + 2.5, -55.6, 0.54).box('#8d8274', 0, 0, s * 0.14, 5, 0.03, 0.035);
+  for (const [x, z, , draw] of MONUMENTS) draw(tile(x, z, land.height(x, z)));
   bridge(tile);
   belem(tile(TOWER.x, TOWER.z, 0));
 

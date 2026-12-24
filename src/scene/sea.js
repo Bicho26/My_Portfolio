@@ -185,7 +185,8 @@ const fragmentShader = /*glsl*/ `
   uniform vec4 uBounds, uHull, uAim;
   uniform vec3 uSky;
   uniform vec2 uFog;
-  uniform float uTime, uSpeed, uReflect, uNight;
+  uniform float uTime, uSpeed, uReflect;
+  uniform vec3 uTint;
   varying vec2 vWorld;
   varying float vHeight;
   varying float vDepth;
@@ -204,7 +205,7 @@ const fragmentShader = /*glsl*/ `
   void main(){
     // Lost in the haze: the sky colour, without any of the work below.
     float fog=smoothstep(uFog.x,uFog.y,vDepth);
-    if(fog>.995){
+    if(fog>.985){
       gl_FragColor=vec4(uSky,1.);
       #include <colorspace_fragment>
       return;
@@ -249,11 +250,14 @@ const fragmentShader = /*glsl*/ `
     col*=mix(vec3(.31,.52,.71),vec3(1.),shadow);
     // Ripple the image of the shoreline and sails independently of the
     // waves' vertical displacement. Target RGB is premultiplied by coverage.
+    float mirrored=0.;
     if(uReflect>.0){
       vec2 uvR=vReflect.xy/vReflect.w*.5+.5;
       vec4 ref=texture2D(uReflection,uvR+ripples*vec2(.028,.011)+vec2(.0,.004*mid.x));
-      float fresnel=uReflect*(.255+.113*(chop.g-.5));
-      col=col*(1.-ref.a*fresnel)+ref.rgb*fresnel*vec3(.62,.85,.96);
+      float low=1.-cameraPosition.y/length(cameraPosition-vec3(p.x,0.,p.y));
+      float fresnel=uReflect*(.255+.4*low*low+.113*(chop.g-.5));
+      mirrored=ref.a*uReflect;
+      col=col*(1.-ref.a*fresnel)+ref.rgb*fresnel*vec3(.72,.88,.96);
     }
 
     // Patchy, sliding bands of backwash and broken surf.
@@ -285,8 +289,12 @@ const fragmentShader = /*glsl*/ `
       float aim=length(p-uAim.xy);
       col=mix(col,vec3(1.),uAim.w*(line(aim-uAim.z,.027)*.92+.19*(1.-smoothstep(.12,.48,aim))));
     }
-    // Moonlight: the same sea, darker and bluer.
-    col*=mix(vec3(1.),vec3(.21,.3,.54),uNight);
+    // The light of the hour, and the sky on the water: the lower the view and
+    // the further away, the more of it.
+    col*=uTint;
+    float graze=1.-(cameraPosition.y)/length(cameraPosition-vec3(p.x,0.,p.y));
+    float sheen=pow(graze,4.)*.62*(.8+.4*(mid.y+chop.x-1.));
+    col=mix(col,uSky,clamp(sheen,0.,1.)*(1.-.75*mirrored));
     gl_FragColor=vec4(mix(col,uSky,fog),1.);
     #include <colorspace_fragment>
   }
@@ -314,7 +322,7 @@ export function createSea(shores, bounds, land, sky) {
     uReflection: { value: reflection.texture },
     uMirror: { value: new Matrix4() },
     uReflect: { value: 0 },
-    uNight: { value: 0 }
+    uTint: { value: new Color(1, 1, 1) }
   };
   // Keep the detail where the yacht is. Stretch the outer grid towards
   // the fog to cover ultra-wide displays and flyovers without a mesh swap.
@@ -337,9 +345,14 @@ export function createSea(shores, bounds, land, sky) {
     if (target) uniforms.uAim.value.set(target.x, target.z, 0.424 + 0.042 * Math.sin(time * 5), 1);
     else uniforms.uAim.value.w = 0;
   }
+  let frame = 0;
   function reflect(renderer, scene, camera, focus, amount) {
+    const fresh = uniforms.uReflect.value <= 0;
     uniforms.uReflect.value = amount;
     if (amount <= 0) return;
+    // Every other frame is enough: the image is looked up with the matrix it
+    // was drawn with, so it stays in place while the camera moves.
+    if (++frame % 2 && !fresh) return;
     // Looking up from the mirrored eye reverses the vertical screen axis,
     // including the principal point offset used to clear the portfolio card.
     mirror.position.copy(camera.position);
@@ -376,8 +389,8 @@ export function createSea(shores, bounds, land, sky) {
       const ratio = Math.min(0.46, 720 / w, 490 / h);
       reflection.setSize(Math.max(1, Math.ceil(w * ratio)), Math.max(1, Math.ceil(h * ratio)));
     },
-    setNight(k, sky) {
-      uniforms.uNight.value = k;
+    setLight(tint, sky) {
+      uniforms.uTint.value.copy(tint);
       uniforms.uSky.value.copy(sky);
     },
     dispose() {
