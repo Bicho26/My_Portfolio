@@ -6,7 +6,7 @@ import { renderContacts } from './contacts.js';
 import { renderProjects, renderProjectsCard } from './projects.js';
 import { setupIntro } from './intro.js';
 import { createHelm } from './helm.js';
-import { t, L, getLang, applyStatic, setLang, onLangChange } from './i18n.js';
+import { t, L, applyStatic, setLang, onLangChange } from './i18n.js';
 
 applyStatic(); // texts in the chosen language before anything shows
 
@@ -253,11 +253,13 @@ async function enter3D({ animate = true, after = null } = {}) {
       onCourse: (target) => helm.update({ target }),
       onSail,
       reducedMotion,
+      night: root.classList.contains('night'),
       startAltitude: animate || after ? CAMERA_HIGH : 1.35,
       covered: Boolean(after)
     });
     if (dropped()) return void created.dispose();
     scene = created;
+    scene.setNight(root.classList.contains('night')); // in case it changed meanwhile
     saveMode('3d');
 
     // Reveal only once the first frame is drawn (and, on a first visit,
@@ -389,6 +391,7 @@ function langTargets() {
 }
 
 async function switchLang(next) {
+  if (next === document.documentElement.lang) return;
   if (reducedMotion) return setLang(next);
   if (langBusy) return;
   langBusy = true;
@@ -412,8 +415,41 @@ async function switchLang(next) {
   langBusy = false;
 }
 
+// Dark mode: remembered on this device. In 3D, night falls in about a second; elsewhere the page cross-fades (one snapshot, cheap) where the
+// browser supports it, and switches at once where it doesn't.
+const themeButton = document.querySelector('[data-theme-toggle]');
+const themeColor = document.querySelector('meta[name="theme-color"]');
+
+function showTheme() {
+  const night = root.classList.contains('night');
+  themeButton.setAttribute('aria-pressed', String(night));
+  themeColor?.setAttribute('content', night ? '#0b1220' : '#ffffff');
+}
+showTheme();
+
+function toggleNight() {
+  const night = !root.classList.contains('night');
+  try {
+    localStorage.setItem('theme', night ? 'night' : 'day');
+  } catch {}
+  const apply = () => {
+    root.classList.toggle('night', night);
+    showTheme();
+  };
+  if (scene) {
+    apply();
+    scene.setNight(night);
+  } else if (document.startViewTransition && !reducedMotion) {
+    document.startViewTransition(apply);
+  } else {
+    apply();
+  }
+}
+
 document.addEventListener('click', (event) => {
-  if (event.target.closest('[data-lang-toggle]')) return void switchLang(getLang() === 'pt' ? 'en' : 'pt');
+  if (event.target.closest('[data-theme-toggle]')) return toggleNight();
+  const language = event.target.closest('[data-lang]');
+  if (language) return void switchLang(language.dataset.lang);
   const button = event.target.closest('[data-mode]');
   if (button) navigate(button.dataset.mode);
 });

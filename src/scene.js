@@ -43,6 +43,7 @@ const breathe = () => new Promise((resolve) => setTimeout(resolve));
  * - `focusArea()`: returns the part of the screen not covered by the
  *   interface, `{ left, top, right, bottom }` in pixels; the camera frames
  *   the yacht and the current landmark inside it.
+ * - `night`: starts in dark mode; `setNight(on)` changes it later.
  * - `reducedMotion`: no wave animation, and the loop only runs while the
  *   boat is moving.
  *
@@ -70,6 +71,7 @@ export async function createScene(
     labels = [],
     focusArea,
     reducedMotion = false,
+    night = false,
     startAltitude = 1,
     covered = false
   }
@@ -169,7 +171,7 @@ export async function createScene(
   // --- The light of each place ------------------------------------------------
   const sky = createSky();
   scene.add(sky.dome, sky.clouds);
-  const looks = [LOOKS.day, LOOKS.gold, LOOKS.dusk].map((look) => {
+  const looks = [LOOKS.day, LOOKS.gold, LOOKS.dusk, LOOKS.night].map((look) => {
     const o = {};
     for (const [key, value] of Object.entries(look))
       o[key] = typeof value === 'string' ? new Color(value) : Array.isArray(value) ? new Vector3(...value) : value;
@@ -178,29 +180,37 @@ export async function createScene(
   const sunOffset = new Vector3(),
     tint = new Color();
   let light = -1; // the one being shown; see LOOKS
+  let dark = night ? 1 : 0; // dark mode, from 0 to 1
+  let darkTarget = dark;
   function applyLight(level) {
     light = level;
     const i = Math.min(1, Math.floor(level)),
       k = level - i,
       a = looks[i],
-      b = looks[i + 1];
-    const mix = (key) => a[key] + (b[key] - a[key]) * k;
-    SKY.lerpColors(a.horizon, b.horizon, k);
+      b = looks[i + 1],
+      n = looks[3];
+    const mix = (key) => {
+      const v = a[key] + (b[key] - a[key]) * k;
+      return v + (n[key] - v) * dark;
+    };
+    const blend = (color, key) => color.lerpColors(a[key], b[key], k).lerp(n[key], dark);
+    blend(SKY, 'horizon');
     renderer.setClearColor(SKY);
     scene.fog.color.copy(SKY);
+    sky.setNight(dark);
     sky.uniforms.uHorizon.value.copy(SKY);
     sky.clouds.material.emissive.copy(SKY).multiplyScalar(0.5);
-    sky.uniforms.uZenith.value.lerpColors(a.zenith, b.zenith, k);
-    sky.uniforms.uGlow.value.lerpColors(a.glow, b.glow, k);
-    hemi.color.lerpColors(a.hemiSky, b.hemiSky, k);
-    hemi.groundColor.lerpColors(a.hemiGround, b.hemiGround, k);
+    blend(sky.uniforms.uZenith.value, 'zenith');
+    blend(sky.uniforms.uGlow.value, 'glow');
+    blend(hemi.color, 'hemiSky');
+    blend(hemi.groundColor, 'hemiGround');
     hemi.intensity = mix('hemi');
-    sun.color.lerpColors(a.sun, b.sun, k);
+    blend(sun.color, 'sun');
     sun.intensity = mix('power');
-    sunOffset.lerpVectors(a.from, b.from, k);
-    sea.setLight(tint.lerpColors(a.sea, b.sea, k), SKY);
+    sunOffset.lerpVectors(a.from, b.from, k).lerp(n.from, dark);
+    sea.setLight(blend(tint, 'sea'), SKY);
     const lamps = mix('lamps');
-    wake.userData.setNight(lamps * 0.35);
+    wake.userData.setNight(Math.max(lamps * 0.35, dark));
     coast.setNight(lamps);
     buoys.userData.setNight(lamps);
   }
@@ -579,7 +589,13 @@ export async function createScene(
     yaw += (view.yaw - yaw) * ease(1.6);
     const travelPitch = stop ? 0.25 : view.pitch;
     const target = lightAt(x, z);
-    if (Math.abs(target - light) > 0.002) applyLight(light < 0 || reducedMotion || snapCamera ? target : light + (target - light) * ease(1.5));
+    const fading = dark !== darkTarget;
+    if (fading) {
+      const step = reducedMotion ? 1 : dt / 0.9; // the sky darkens in about a second
+      dark = Math.max(0, Math.min(1, dark + Math.max(-step, Math.min(step, darkTarget - dark))));
+    }
+    if (fading || Math.abs(target - light) > 0.002)
+      applyLight(light < 0 || reducedMotion || snapCamera ? target : light + (target - light) * ease(1.5));
     const overhead = Math.max(0, Math.min(1, (altitude - 1) / 2.2));
     pitch += (travelPitch - pitch) * ease(2.67);
     const distance = range * altitude;
@@ -868,6 +884,11 @@ export async function createScene(
     sailTo(stopIndex) {
       if (!stops[stopIndex] || (stopIndex === dockedIndex && !pilot.course)) return;
       sailTo(stopIndex);
+    },
+    // Dark mode: night falls over the whole coast.
+    setNight(on) {
+      darkTarget = on ? 1 : 0;
+      if (compiled && !running) render(performance.now());
     },
     refreshFocus,
     dispose() {

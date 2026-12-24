@@ -24,12 +24,15 @@ The idea of telling a story through a small interactive world is inspired by [Br
 - Reaching a stop opens its card (on the right on desktop, as a bottom sheet on mobile). Sailing away closes it. On phones, a tap folds the card down to its title, and it stays folded until it is opened again. The region's name appears when the boat enters it.
 - Water with waves, foam, caustics and reflections, soft shadows, gulls, buoys, fishing boats, a pod of dolphins, a ferry, turning windmills, Lisbon's yellow tram and the boat's wake.
 
+### Light and dark mode
+- A button at the top right, on every page and on the welcome screen. It starts with the device's own setting; a choice is remembered on the device and applied before the first paint, so there is no white flash.
+- In 3D, dark mode brings a clear starry night to the whole coast in about a second: moonlight, brighter lighthouses, lit windows and blinking buoys. The other pages cross-fade to deep navy.
+
 ### Summary and contacts
 - **Resumo / Summary:** the essentials first, for someone in a hurry: who I am, my grades on their 0 to 20 scale, the projects in short, then every chapter from the newest (cybersecurity) to the oldest.
 - **Projetos / Projects:** one card per project (picture, text, tags, links), opened from the summary or the shipyard. Pictures are optional and lazy-loaded.
 - **Contacto / Contact:** a banner photo under the title, then email (with a copy button), the one-page CV as a PDF download (in Portuguese or English, following the site), LinkedIn and GitHub.
 - Leaving the 3D world raises the camera into the haze; coming back brings it down to the sea. Outside it, the 3D world is shut down completely, and if a visit starts on another page it is never downloaded.
-- These pages follow the device's light or dark setting, applied before the first paint so there is no white flash.
 
 ### Links and sharing
 - Each page has its own address, and the browser's Back button moves between them: [`#projetos`](https://bicho26.github.io/My_Portfolio/#projetos), [`#percurso`](https://bicho26.github.io/My_Portfolio/#percurso) and [`#contactos`](https://bicho26.github.io/My_Portfolio/#contactos) open straight away, without the welcome screen or the 3D world. Handy on a CV.
@@ -105,7 +108,7 @@ My_Portfolio/
 │   │   ├── coast.js               # puts all of it together, with stacks and rocks
 │   │   ├── sea.js                 # water shader, shore map, reflections
 │   │   ├── boat.js                # the sailing boat
-│   │   ├── sky.js                 # sky, clouds and the three lights: day, gold, dusk
+│   │   ├── sky.js                 # sky, clouds, stars and the lights: day, gold, dusk, night
 │   │   └── life.js                # buoys, wake, gulls, dolphins, fishing boats, ferry
 │   ├── helm.js                    # the helm: next stop, and a dot for each one
 │   ├── main.js                    # pages (3D, summary, projects, contacts), transitions, labels
@@ -143,6 +146,6 @@ My_Portfolio/
 7. **Polish:** a lighter sea shader, the autopilot tip, a brighter night with blinking buoys, and new welcome and "About me" texts.
 8. **Projects:** the shipyard island in the south of the 3D world, and a Projects page in the 2D reading.
 9. **The Portuguese coast:** the archipelago became a map of the real journey, from the Algarve to Lisbon, with a clickable chart and an autopilot that sails to any stop.
-10. **One continuous voyage:** the whole coast rebuilt without gaps or edges, a low camera that always faces land, midday to dusk on the way to Lisbon, the whole 25 de Abril bridge, and a single control instead of the chart, tour, tips and night button.
+10. **One continuous voyage:** the whole coast rebuilt without gaps or edges, a low camera that always faces land, midday to dusk on the way to Lisbon, the whole 25 de Abril bridge, and a single control instead of the chart, tour and tips.
 
 Changes are made on a branch, reviewed in a pull request, and merged into `main`, which deploys the site.

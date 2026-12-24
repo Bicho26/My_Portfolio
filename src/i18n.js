@@ -48,7 +48,9 @@ export const strings = {
     'helm.end': 'Falar comigo',
     'helm.keys': 'Ou navega tu: WASD, setas ou o rato no mar',
     'helm.touch': 'Ou navega tu: carrega no mar',
-    'menu.other': 'English',
+    'menu.language': 'Idioma',
+    'menu.theme': 'Aparência',
+    'theme.night': 'Modo escuro',
     'card.fold': 'Recolher o cartão',
     'card.unfold': 'Abrir o cartão',
     'region.algarve': 'Algarve',
@@ -105,7 +107,9 @@ export const strings = {
     'helm.end': 'Get in touch',
     'helm.keys': 'Or steer yourself: WASD, arrows or the mouse on the sea',
     'helm.touch': 'Or steer yourself: press on the sea',
-    'menu.other': 'Português',
+    'menu.language': 'Language',
+    'menu.theme': 'Appearance',
+    'theme.night': 'Dark mode',
     'card.fold': 'Fold the card',
     'card.unfold': 'Open the card',
     'region.algarve': 'Algarve',
@@ -155,11 +159,8 @@ export function applyStatic(root = document) {
   document.querySelector('meta[name="description"]')?.setAttribute('content', t('meta.description'));
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of root.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
-  const other = root.querySelector('[data-lang-toggle]');
-  if (other) {
-    other.textContent = lang === 'pt' ? 'EN' : 'PT';
-    other.lang = lang === 'pt' ? 'en' : 'pt';
-    other.setAttribute('aria-label', t('menu.other'));
+  for (const button of document.querySelectorAll('[data-lang]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
   }
 }
 

@@ -17,15 +17,22 @@ export const LOOKS = {
   dusk: {
     horizon: '#f2a58e', zenith: '#40509f', glow: '#ffd39a', hemiSky: '#b9bdf6', hemiGround: '#6a5aa6', hemi: 1.75,
     sun: '#ffb59a', power: 1.5, sea: '#9a93cf', from: [-18, 15, 11], lamps: 1
+  },
+  // Dark mode: a clear moonlit night, the same along the whole coast.
+  night: {
+    horizon: '#27437f', zenith: '#050a24', glow: '#dfe9ff', hemiSky: '#8aa9ee', hemiGround: '#343a78', hemi: 1.1,
+    sun: '#bcd0ff', power: 1.3, sea: '#4a63a0', from: [-17, 19, 10], lamps: 1.35
   }
 };
+const SUN = new Vector3(-0.8, 0.12, -0.6).normalize(),
+  MOON = new Vector3(-0.3, 0.23, -0.9).normalize();
 
 export function createSky() {
   const uniforms = {
     uHorizon: { value: new Color() },
     uZenith: { value: new Color() },
     uGlow: { value: new Color() },
-    uSun: { value: new Vector3(-0.8, 0.12, -0.6).normalize() },
+    uSun: { value: SUN.clone() },
     uStars: { value: 0 }
   };
   const dome = new Mesh(
@@ -43,6 +50,7 @@ export function createSky() {
         }`,
       fragmentShader: /*glsl*/ `
         uniform vec3 uHorizon,uZenith,uGlow,uSun;
+        uniform float uStars;
         varying vec3 vDir;
         void main(){
           vec3 d=normalize(vDir);
@@ -50,7 +58,13 @@ export function createSky() {
           vec3 col=mix(uHorizon,uZenith,1.-pow(1.-min(1.,up*2.6),2.));
           float s=max(dot(d,uSun),0.);
           // The glow starts above the horizon, where the haze must match the sea.
-          col=mix(col,uGlow,(pow(s,10.)*.55+smoothstep(.9975,.9985,s))*smoothstep(.0,.07,d.y));
+          col=mix(col,uGlow,(pow(s,10.+50.*uStars)*(.55-.3*uStars)+smoothstep(.9975,.9985,s))*smoothstep(.0,.07,d.y));
+          if(uStars>0.){
+            vec2 p=vec2(atan(d.x,-d.z)*34.,d.y*38.),cell=floor(p);
+            vec3 r=fract(sin(vec3(dot(cell,vec2(127.1,311.7)),dot(cell,vec2(269.5,183.3)),dot(cell,vec2(419.2,371.9))))*43758.5);
+            float star=1.-smoothstep(.02,.02+.07*r.z,length(fract(p)-.15-.7*r.xy));
+            col+=star*step(.45,r.z)*r.z*uStars*smoothstep(.03,.2,d.y);
+          }
           gl_FragColor=vec4(col,1.);
           #include <colorspace_fragment>
         }`
@@ -83,5 +97,12 @@ export function createSky() {
   clouds.frustumCulled = false;
   clouds.renderOrder = 2;
 
-  return { dome, clouds, uniforms };
+  // From day (0) to the night of dark mode (1): the stars, and the moon in
+  // place of the sun.
+  function setNight(k) {
+    uniforms.uStars.value = k;
+    uniforms.uSun.value.lerpVectors(SUN, MOON, k).normalize();
+  }
+
+  return { dome, clouds, uniforms, setNight };
 }
