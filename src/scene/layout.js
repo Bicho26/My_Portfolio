@@ -56,7 +56,13 @@ export const STACKS = [
 
 // The red suspension bridge: it crosses the Tagus along z, at this x.
 // Tall enough for the camera to follow the boat under it.
-export const BRIDGE = { x: -16, north: -71, south: -21.5, towers: [-49.8, -37], deck: 8.6, top: 15 };
+export const BRIDGE = { x: -16, north: -70.5, south: -20.5, towers: [-49.8, -37], deck: 8.6, top: 15 };
+// The road at each end of the bridge, [x, z, height]: the hills are shaped to
+// meet it. South, it winds down to Almada; north, it goes on over the hills.
+export const ROADS = [
+  [[-16, -21, 8.6], [-15.7, -17.4, 8.3], [-13.2, -13.8, 7.3], [-8.8, -12.6, 5.3], [-4.2, -14.2, 3.2], [-1.4, -18.4, 1.6], [1.4, -23.6, 0.8], [5.4, -28.6, 0.55]],
+  [[-16, -70, 8.6], [-16, -82, 8.6]]
+];
 
 // Fishing boats at anchor near the beaches and the quays: [x, z, heading].
 export const MOORED = [
@@ -187,6 +193,27 @@ export function createLand(stops) {
     return Math.max(cape, west, gold, barlavento);
   }
 
+  // The nearest point of a road: how far it is, and how high.
+  function road(x, z) {
+    let best = 36,
+      y = 0;
+    if (x < 12 && (z < -64 || z > -36))
+      for (const line of ROADS)
+        for (let i = 1; i < line.length; i++) {
+          const [ax, az, ay] = line[i - 1],
+            [bx, bz, by] = line[i];
+          const ex = bx - ax,
+            ez = bz - az,
+            t = clamp01(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez));
+          const d = (x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2;
+          if (d < best) {
+            best = d;
+            y = ay + (by - ay) * t;
+          }
+        }
+    return { away: Math.sqrt(best), y };
+  }
+
   function height(x, z, d = distance(x, z)) {
     if (d < 0) return Math.max(-0.42, d * 0.42);
     const roll =
@@ -200,11 +227,13 @@ export function createLand(stops) {
     // The riverside avenue in Lisbon, where the tram runs, is level.
     const avenue = smooth(-Math.abs(z + 55.6), -1.5, -0.7) * smooth(x, -16, -13);
     h += (0.5 - h) * avenue;
+    const { away, y } = road(x, z);
+    if (away < 5) h += (y - 0.06 - h) * (1 - smooth(away, 1.1, 5)) * smooth(d, 0.4, 2.6);
     for (const s of stops) {
       const r = Math.hypot(x - s.x, z - s.z);
       if (r < s.radius + 1.3) h += (Math.min(h, 0.32) - h) * (1 - smooth(r, s.radius - 0.1, s.radius + 1.3));
     }
     return h;
   }
-  return { distance, height, cliff };
+  return { distance, height, cliff, road };
 }

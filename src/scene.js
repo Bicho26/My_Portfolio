@@ -608,8 +608,8 @@ export async function createScene(
     viewOffset.lerp(viewOffsetTarget, ease(5));
     camera.setViewOffset(width, height, viewOffset.x, viewOffset.y, width, height);
     snapCamera = false;
-    scene.fog.near = distance + 8;
-    scene.fog.far = distance + 56 + 20 * Math.min(1, light);
+    scene.fog.near = distance + 34;
+    scene.fog.far = distance + 112;
     sky.clouds.position.set(camera.position.x, 0, camera.position.z);
     // Snap the light rig to small increments to limit shadow shimmer.
     sun.target.position.set(Math.round(lookTarget.x * 16) / 16, 0, Math.round(lookTarget.z * 16) / 16);

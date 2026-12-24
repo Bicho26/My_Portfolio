@@ -1,6 +1,7 @@
+import { CatmullRomCurve3, Vector3 } from 'three';
 import { TAU, batch, blue, clay, cream, darkWood, ink, leaves, random, red, stones, white, wood } from './build.js';
 import { cypress, house, palm, parasol, shrub } from './props.js';
-import { BRIDGE, STACKS, TOWER, smooth } from './layout.js';
+import { BRIDGE, ROADS, STACKS, TOWER, smooth } from './layout.js';
 
 // The mainland between the stops: its ground, and what gives each region its
 // look. White villages and golden cliffs in the Algarve, cork oaks and wheat
@@ -134,8 +135,8 @@ function windmill(b) {
 }
 export const MILLS = [
   [-15.8, -8.5],
-  [-14.6, -15.5],
-  [-15.4, -23]
+  [-11.6, -17.6],
+  [-18.4, -12.4]
 ];
 export function sails() {
   const b = batch();
@@ -179,10 +180,10 @@ function bridge(tile) {
   const length = south - north;
   b.box(paint, 0, deck, (north + south) / 2, 1.05, 0.22, length);
   b.box('#4b4f5c', 0, deck + 0.105, (north + south) / 2, 0.82, 0.03, length);
-  // The truss under the deck.
+  // The truss under the deck, from one bank to the other.
   for (const s of [-1, 1]) {
     b.box(dark, s * 0.46, deck - 0.62, (north + south) / 2, 0.08, 0.08, length);
-    for (let z = towers[0] - 7, i = 0; z < towers[1] + 7; z += 0.75, i++)
+    for (let z = north, i = 0; z < south - 0.5; z += 0.75, i++)
       b.beam(dark, [s * 0.46, deck - (i % 2 ? 0.1 : 0.62), z], [s * 0.46, deck - (i % 2 ? 0.62 : 0.1), z + 0.75], 0.03, 4);
   }
   for (const z of towers) {
@@ -222,8 +223,35 @@ function bridge(tile) {
         }
       }
     }
-  // Its piers on both banks.
-  for (const z of [north + 2, north + 5.5, north + 9, south - 2, south - 5, south - 8.4]) b.box('#d9c7a4', 0, deck / 2 - 0.3, z, 0.7, deck - 0.4, 0.5);
+  // Its piers on both banks: a heavy one where the cables are anchored, and an
+  // abutment where the deck meets the hill.
+  const pale = '#d9c7a4';
+  for (const z of [north + 3, north + 6.6, tn - 7, ts + 7, south - 3])
+    for (const side of [-1, 1]) b.box(pale, side * 0.34, deck / 2 - 0.45, z, 0.26, deck - 0.7, 0.42);
+  for (const z of [tn - 10.5, ts + 10.5]) {
+    b.box(pale, 0, deck / 2 - 0.35, z, 1.5, deck - 0.5, 1.1);
+    b.box('#efe0bf', 0, deck - 0.05, z, 1.62, 0.34, 1.2);
+  }
+  for (const z of [north, south]) b.box(pale, 0, deck - 2.1, z, 1.5, 4, 1.3);
+  // The road goes on over the hills, with its white edges and lamps.
+  for (const line of ROADS) {
+    const bends = new CatmullRomCurve3(line.map(([rx, rz, ry]) => new Vector3(rx, ry, rz)), false, 'centripetal');
+    const points = bends.getSpacedPoints(Math.round(bends.getLength() / 0.8));
+    for (let i = 1; i < points.length; i++) {
+      const p = points[i - 1],
+        q = points[i];
+      const turn = Math.atan2(q.x - p.x, q.z - p.z),
+        far = p.distanceTo(q),
+        slope = -Math.asin((q.y - p.y) / far);
+      const c = tile((p.x + q.x) / 2, (p.z + q.z) / 2, (p.y + q.y) / 2);
+      c.box('#e9dfc8', 0, -0.06, 0, 1.06, 0.3, far + 0.12, slope, turn);
+      c.box('#4b4f5c', 0, 0.1, 0, 0.84, 0.03, far + 0.1, slope, turn);
+      if (i % 3) continue;
+      c.light(1);
+      c.box('#ffe9b0', 0.5 * Math.cos(turn), 0.2, -0.5 * Math.sin(turn), 0.07, 0.1, 0.07);
+      c.light(0);
+    }
+  }
 }
 
 // Cristo Rei, on the south bank, facing the city.
@@ -375,7 +403,7 @@ export function createCountry(tile, land, stops, shores) {
   ground(tile, land);
   const rand = random(90210);
   const taken = [...stops, ...MONUMENTS.map(([x, z, radius]) => ({ x, z, radius }))];
-  const clear = (x, z, gap) => taken.every((s) => Math.hypot(s.x - x, s.z - z) > s.radius + gap);
+  const clear = (x, z, gap) => taken.every((s) => Math.hypot(s.x - x, s.z - z) > s.radius + gap) && land.road(x, z).away > 0.75 + gap;
   // Places something on land: skips it where there is no room.
   function plant(x, z, inland, gap, draw) {
     const d = land.distance(x, z);
