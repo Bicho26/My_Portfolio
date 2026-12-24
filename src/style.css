@@ -2948,22 +2948,22 @@ h2 {
   background: rgb(255 255 255 / 0.2);
 }
 
-/* Small screens: the chart opens over the world, large enough for a thumb. */
+.chart-list {
+  display: none;
+}
+
+/* Small screens: the chart opens over the world, large enough for a thumb,
+   with the name of every stop below it. */
 @media (max-width: 1099px), (max-height: 639px) {
   .chart {
     z-index: 12;
+    width: min(100vw - 1.5rem, 26rem, 52vh);
+    width: min(100vw - 1.5rem, 26rem, 52svh);
     background: #fff;
   }
 
   .night .chart {
     background: #131c2e;
-  }
-}
-
-@media (max-width: 800px) {
-  .chart {
-    left: 0.75rem;
-    width: min(100vw - 1.5rem, 26rem, 62vh);
   }
 
   .chart-stop {
@@ -2979,7 +2979,89 @@ h2 {
   }
 
   .chart-caption {
-    font-size: 0.88rem;
+    display: none;
+  }
+
+  .chart-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    margin: 0;
+    padding: 6px 0 0;
+    list-style: none;
+  }
+
+  .chart-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 38px;
+    padding: 0 0.4rem;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .chart-row i {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--cat-color);
+    color: #fff;
+    font-size: 0.7rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .chart-row[aria-current],
+  .chart-row.is-target,
+  .chart-row:active {
+    background: var(--surface-muted);
+  }
+
+  .night .chart-row[aria-current],
+  .night .chart-row.is-target,
+  .night .chart-row:active {
+    background: #22304a;
+  }
+}
+
+@media (max-width: 800px) {
+  .chart {
+    left: 0.75rem;
+  }
+}
+
+/* Phones on their side: the names go beside the map. */
+@media (max-height: 600px) and (orientation: landscape) {
+  .chart {
+    display: flex;
+    gap: 6px;
+    width: auto;
+  }
+
+  .chart-map {
+    flex: none;
+    width: calc(100vh - 100px);
+    width: calc(100svh - 100px);
+  }
+
+  .chart-list {
+    width: 17rem;
+    padding: 0;
   }
 }
 
@@ -3103,6 +3185,68 @@ h2 {
     padding-inline: 0.4rem;
     font-size: 0.8rem;
     line-height: 1.25;
+  }
+}
+
+/* Phones: the card folds down to its title, to leave the sea in view. */
+.card-fold {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .world .card {
+    padding-top: 0;
+  }
+
+  .card-fold {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: calc(100% + 2.6rem);
+    height: 34px;
+    margin: 0 -1.3rem;
+    padding: 0;
+    border: 0;
+    background: linear-gradient(to top, rgb(255 255 255 / 0), #fff 0.6rem);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .card-fold::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border: solid currentColor;
+    border-width: 0 2.5px 2.5px 0;
+    border-radius: 1px;
+    transform: translateY(-3px) rotate(45deg);
+  }
+
+  .night .card-fold {
+    background: linear-gradient(to top, rgb(19 28 46 / 0), #131c2e 0.6rem);
+  }
+
+  .card-folded .card-fold::before {
+    transform: translateY(3px) rotate(-135deg);
+  }
+
+  .card-folded .world .card {
+    padding-bottom: 0.9rem;
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .card-folded .world .card > :not(.card-fold, .card-head, .card-about-head, .card-meta, h2),
+  .card-folded .world .card :is(.logos, .card-org, .about-photo) {
+    display: none;
+  }
+
+  .card-folded .world .card h2 {
+    font-size: 1.1rem;
   }
 }
 

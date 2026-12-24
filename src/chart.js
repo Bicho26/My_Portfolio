@@ -36,16 +36,21 @@ export function createChart(element, { milestones, name, onPick, onToggle }) {
         <path class="chart-boat" d="M0 3.4 2.3 -2.6 0 -1.4 -2.3 -2.6Z"/>
       </svg>
     </div>
-    <p class="chart-caption"></p>`;
+    <p class="chart-caption"></p>
+    <ul class="chart-list"></ul>`;
   const map = element.querySelector('.chart-map');
   const boat = element.querySelector('.chart-boat');
   const caption = element.querySelector('.chart-caption');
+  const list = element.querySelector('.chart-list');
   const toggles = document.querySelectorAll('[data-chart]');
   const state = { visited: new Set(), docked: -1, target: -1 };
 
   // In the order of the voyage, for the keyboard: harbour, chapters, shipyard.
   const order = [milestones.length, ...milestones.keys(), milestones.length + 1];
+  // Each stop is on the map and, where there is no pointer to hover it with
+  // (phones and tablets), also in a list of names below. CSS shows the list.
   const buttons = [];
+  const rows = [];
   for (const i of order) {
     const stop = stops[i],
       button = document.createElement('button');
@@ -55,12 +60,22 @@ export function createChart(element, { milestones, name, onPick, onToggle }) {
     button.textContent = stop.port ? '⚓\uFE0E' : stop.yard ? '✦\uFE0E' : i + 1;
     button.style.left = `${((stop.x - VIEW.x) / VIEW.w) * 100}%`;
     button.style.top = `${((stop.z - VIEW.z) / VIEW.h) * 100}%`;
-    button.style.setProperty(
-      '--cat-color',
-      stop.port ? 'var(--port-color)' : stop.yard ? 'var(--cat-project)' : categoryOf(milestones[i]).color
-    );
+    const color = stop.port ? 'var(--port-color)' : stop.yard ? 'var(--cat-project)' : categoryOf(milestones[i]).color;
+    button.style.setProperty('--cat-color', color);
     buttons[i] = button;
     map.append(button);
+
+    const item = document.createElement('li'),
+      row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'chart-row';
+    row.dataset.stop = i;
+    row.style.setProperty('--cat-color', color);
+    row.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    row.firstChild.textContent = button.textContent;
+    rows[i] = row;
+    item.append(row);
+    list.append(item);
   }
 
   function describe(i = -1) {
@@ -68,6 +83,7 @@ export function createChart(element, { milestones, name, onPick, onToggle }) {
   }
   function translate() {
     buttons.forEach((button, i) => button.setAttribute('aria-label', name(i)));
+    rows.forEach((row, i) => (row.lastChild.textContent = name(i)));
     element.querySelector('[data-lisbon]').textContent = t('region.lisbon');
     describe();
   }
@@ -83,8 +99,17 @@ export function createChart(element, { milestones, name, onPick, onToggle }) {
   try {
     saved = sessionStorage.getItem(OPEN_KEY);
   } catch {}
+  // With the list in view, the keyboard and screen readers use it, not the map.
+  function fit() {
+    map.setAttribute('aria-hidden', String(!roomy.matches));
+    for (const button of buttons) button.tabIndex = roomy.matches ? 0 : -1;
+  }
+  fit();
   setOpen(roomy.matches && saved !== '0');
-  roomy.addEventListener('change', () => setOpen(roomy.matches));
+  roomy.addEventListener('change', () => {
+    fit();
+    setOpen(roomy.matches);
+  });
 
   element.addEventListener('click', (event) => {
     const button = event.target.closest('[data-stop]');
@@ -110,12 +135,13 @@ export function createChart(element, { milestones, name, onPick, onToggle }) {
     },
     update(next) {
       Object.assign(state, next);
-      buttons.forEach((button, i) => {
-        button.classList.toggle('is-visited', state.visited.has(i));
-        button.classList.toggle('is-target', i === state.target);
-        if (i === state.docked) button.setAttribute('aria-current', 'location');
-        else button.removeAttribute('aria-current');
-      });
+      for (const group of [buttons, rows])
+        group.forEach((button, i) => {
+          button.classList.toggle('is-visited', state.visited.has(i));
+          button.classList.toggle('is-target', i === state.target);
+          if (i === state.docked) button.setAttribute('aria-current', 'location');
+          else button.removeAttribute('aria-current');
+        });
       describe();
     },
     // The boat, a few times a second. (Its arrow points down the page at 0.)

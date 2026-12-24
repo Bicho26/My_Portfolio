@@ -20,11 +20,11 @@ The idea of telling a story through a small interactive world is inspired by [Br
 ### 3D world
 - **The map is my real journey:** a stylised south-west corner of Portugal. The voyage starts in the Algarve (home port, school, repair shop and the Benagil cave), rounds Cabo de São Vicente, follows the west coast north and goes up the Tagus, under the red bridge, to Lisbon (Técnico, JunctionX and Security Team Técnico).
 - **The shipyard**, at the end of the Tagus, has the projects: a hull taking shape on the slipway under a gantry crane. Its card lists every project, with a button to the full Projects page.
-- **The chart:** a small map of the whole coast, with the boat on it. Click a stop and the boat sails there on its own. It is open on large screens and one tap away on phones. The floating labels work the same way.
+- **The chart:** a small map of the whole coast, with the boat on it. Click a stop and the boat sails there on its own. It is open on large screens. On phones it is one tap away, with the name of every stop below the map. The floating labels work the same way.
 - **The way on:** each card ends with a button to the next stop. The first one also has a short cut to the projects.
 - **Free sailing:** WASD or the arrow keys, or press and hold on the sea (touch or mouse) to sail towards that point. Far out at sea, a current brings the boat back.
 - **Autopilot:** a guided tour of every stop, with a few seconds at each one and previous, pause/resume and next buttons. It finds its own way around land and rocks from anywhere, and long legs take about eight seconds. On the first visit, a speech bubble invites the visitor to press it.
-- Reaching a stop opens its card (on the right on desktop, as a bottom sheet on mobile). Sailing away closes it. Dots at the bottom show the chapters discovered, and the region's name appears when the boat enters it.
+- Reaching a stop opens its card (on the right on desktop, as a bottom sheet on mobile). Sailing away closes it. On phones, a tap folds the card down to its title, and it stays folded until it is opened again. Dots at the bottom show the chapters discovered, and the region's name appears when the boat enters it.
 - Water with waves, foam, caustics and reflections, soft shadows, gulls, buoys, a pod of dolphins, turning windmills, Lisbon's yellow tram and the boat's wake.
 
 ### Night mode

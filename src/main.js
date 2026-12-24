@@ -24,6 +24,7 @@ const container = document.querySelector('#scene');
 const card = document.querySelector('#milestone-card');
 const MODE_KEY = 'view-mode';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const smallScreen = window.matchMedia('(max-width: 800px)'); // the card is a sheet at the bottom
 const CAMERA_HIGH = 3.2; // camera altitude at the top of the transition
 
 let scene = null;
@@ -135,6 +136,7 @@ function onDock(index) {
     renderCard(card, milestones[index], index);
   }
   addNext(index);
+  addFold(index);
   root.classList.toggle('card-open', index >= 0);
   updateVoyage(index);
   chart?.update({ visited, docked: index });
@@ -159,6 +161,33 @@ function addNext(index) {
   if (index === PORT) add(PROJECTS, t('next.projects'));
   card.append(row);
 }
+
+// On phones the card is a sheet over the sea. This button folds it down to its
+// title, and it stays folded from stop to stop until it is opened again.
+function addFold(index) {
+  if (index < 0) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'card-fold';
+  card.prepend(button);
+  labelFold();
+}
+
+function labelFold() {
+  const folded = root.classList.contains('card-folded');
+  const button = card.querySelector('.card-fold');
+  button?.setAttribute('aria-expanded', String(!folded));
+  button?.setAttribute('aria-label', t(folded ? 'card.unfold' : 'card.fold'));
+}
+
+// Anywhere on a folded card opens it; only the button folds it.
+card.addEventListener('click', (event) => {
+  if (!smallScreen.matches) return;
+  if (!root.classList.contains('card-folded') && !event.target.closest('.card-fold')) return;
+  root.classList.toggle('card-folded');
+  card.scrollTop = 0;
+  labelFold();
+});
 
 // Sails straight to a stop (from the chart, a label or a card).
 function sailTo(index) {
@@ -483,6 +512,7 @@ onLangChange(() => {
     else if (docked === PROJECTS) renderProjectsCard(card);
     else if (docked >= 0) renderCard(card, milestones[docked], docked);
     addNext(docked);
+    addFold(docked);
     updateVoyage();
   } else if (root.classList.contains('view-contacts')) renderContacts();
   else if (root.classList.contains('view-projects')) renderProjects();
