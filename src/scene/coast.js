@@ -118,7 +118,7 @@ export async function createCoast(land, stops, reefs, breathe = () => {}) {
     return mesh;
   });
   const car = tram().finish(material);
-  car.position.set(11, 0.55, -55.6);
+  car.position.set(11, 0.55, -93.6);
   group.add(...lamps, ...rotors, car);
   let glow = 1; // the lighthouses shine brighter at night
   return {

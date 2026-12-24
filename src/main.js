@@ -149,7 +149,7 @@ let regionTimer = 0;
 
 function onSail(x, z) {
   // Between regions nothing changes, so the edges don't flicker.
-  const now = z < -34 && x > -27.5 ? 'lisbon' : x < -21 && z < 9 ? 'cape' : z > -6 && x > -14 ? 'algarve' : region;
+  const now = z < -72 && x > -27.5 ? 'lisbon' : x < -21 && z < -17 && z > -58 ? 'alentejo' : x < -21 && z < 9 && z > -12 ? 'cape' : z > -6 && x > -14 ? 'algarve' : region;
   if (now === region) return;
   region = now;
   showRegion();

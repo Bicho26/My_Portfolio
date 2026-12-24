@@ -426,19 +426,19 @@ export function createTraffic(material) {
     mesh.setMatrixAt(i, m.compose(p, q, one));
   };
   group.userData.update = (t, boat) => {
-    const river = boat.z < -30;
+    const river = boat.z < -68;
     sails.visible = ship.visible = river;
     MOORED.forEach(([x, z, h], i) => put(moored, i, x, z, h + 0.12 * Math.sin(t * 0.3 + i), t, 0.05 * Math.sin(t * 1.5 + i * 2)));
     moored.instanceMatrix.needsUpdate = true;
     if (!river) return;
     for (let i = 0; i < 3; i++) {
       const a = t * 0.03 + i * 2.1;
-      put(sails, i, 76 + 11 * Math.cos(a), -40 + 4.5 * Math.sin(a), Math.atan2(-11 * Math.sin(a), 4.5 * Math.cos(a)), t, 0.1);
+      put(sails, i, 76 + 11 * Math.cos(a), -78 + 4.5 * Math.sin(a), Math.atan2(-11 * Math.sin(a), 4.5 * Math.cos(a)), t, 0.1);
     }
     sails.instanceMatrix.needsUpdate = true;
     // Back and forth, with a rest at each quay.
     const k = Math.min(1, Math.max(-1, 1.25 * Math.sin(t * 0.09)));
-    ship.position.set(60, 0.02 + 0.5 * waveHeight(60, -40, t), -40.4 + 6.6 * k);
+    ship.position.set(60, 0.02 + 0.5 * waveHeight(60, -78, t), -78.4 + 6.6 * k);
     ship.rotation.y = 0.06 * Math.cos(t * 0.09);
   };
   return group;

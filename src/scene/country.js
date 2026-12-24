@@ -1,17 +1,19 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { TAU, batch, blue, clay, cream, darkWood, ink, leaves, random, red, stones, white, wood } from './build.js';
 import { cypress, house, palm, parasol, shrub } from './props.js';
-import { BRIDGE, ROADS, STACKS, TOWER, smooth } from './layout.js';
+import { BRIDGE, HILLS, ROADS, STACKS, TOWER, smooth } from './layout.js';
 
 // The mainland between the stops: its ground, and what gives each region its
 // look. White villages and golden cliffs in the Algarve, cork oaks and wheat
 // inland, windmills on the west coast, and Lisbon's hills, bridge and tram.
-const AREA = { minX: -36, maxX: 84, minZ: -78, maxZ: 5 };
+const AREA = { minX: -36, maxX: 84, minZ: -116, maxZ: 5 };
 const CELL = 0.95;
 
 const GRASS = ['#a9c84a', '#9bbd3f', '#b7d058'];
 const WHEAT = ['#e6c35f', '#dcb350', '#edcf74', '#c9b04e'];
+const EARTH = ['#c98a55', '#d49a62', '#bf7f4e'];
 const OLIVE = ['#a5b04a', '#b4b952', '#98a645'];
+const SCHIST = ['#8a5f4e', '#a5735a', '#b98a68', '#cfa57c']; // the dark cliffs of the Alentejo
 const CITY = ['#e9dfc8', '#e0d4ba', '#efe6d2'];
 const QUAY = ['#e8dcc4', '#ddd0b6', '#efe5d0'];
 const ROAD = ['#b9b3a8', '#b1aa9e'];
@@ -51,19 +53,21 @@ function ground(tile, land) {
     const steep = Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y);
     if (d < 0.02) return '#e2ae6c';
     // Cliffs: golden strata, from rust at the foot to pale sandstone.
-    if (steep > 0.62 && land.cliff(x, z) > 0.4 && d < 2.4) return stones[Math.min(3, Math.floor(y * 1.35 + rand() * 1.1))];
+    if (steep > 0.62 && land.cliff(x, z) > 0.4 && d < 2.4) 
+      return (z < -17 && z > -50 ? SCHIST : stones)[Math.min(3, Math.floor(y * 1.35 + rand() * 1.1))];
     const pick = (colors) => colors[Math.floor(rand() * colors.length)];
     // Lisbon meets the river on a stone quay, not on a beach.
-    if (z < -48 && x > -28 && x < 37.5 && d < 2.2) return pick(QUAY);
+    if (z < -86 && x > -28 && x < 37.5 && d < 2.2) return pick(QUAY);
     if (d < 1.2) return rand() < 0.5 ? '#ffe2a0' : '#fbdb95';
-    if (z < -52 && x < 36) {
-      if (Math.abs(z + 55.6) < 0.75) return pick(ROAD);
+    if (z < -90 && x < 36) {
+      if (Math.abs(z + 93.6) < 0.75) return pick(ROAD);
       // Lawns along the river and in the gardens between the houses.
-      return (z > -54.6 && Math.sin(x * 1.1 + 2) > -0.3) || Math.sin(x * 0.42) > 0.6 ? pick(GRASS) : pick(CITY);
+      return (z > -92.6 && Math.sin(x * 1.1 + 2) > -0.3) || Math.sin(x * 0.42) > 0.6 ? pick(GRASS) : pick(CITY);
     }
     // Fields: patches of wheat and pasture, greener near the south coast.
     const field = Math.sin(Math.floor(x / 4.2 + 0.3 * Math.sin(z * 0.5)) * 12.99 + Math.floor(z / 3.4) * 78.23) * 43758.5;
     const chance = field - Math.floor(field);
+    if (z < -19 && z > -52) return chance < 0.68 ? pick(WHEAT) : chance < 0.86 ? pick(OLIVE) : pick(EARTH);
     if (chance < smooth(z, -17, -5) * 0.9 + 0.12) return pick(GRASS);
     return chance < 0.72 ? pick(WHEAT) : pick(OLIVE);
   }
@@ -135,7 +139,7 @@ function windmill(b) {
 }
 export const MILLS = [
   [-15.8, -8.5],
-  [-11.6, -17.6],
+  [-14.8, -42.6],
   [-18.4, -12.4]
 ];
 export function sails() {
@@ -377,11 +381,95 @@ function discoveries(b) {
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.box('#d8c6a4', s * 0.34, 0.5 + i * 0.22, 0.15 + i * 0.26, 0.12, 0.42, 0.14);
 }
 const MONUMENTS = [
-  [37.5, -65.5, 3.4, castle],
-  [6.5, -62.5, 2, basilica],
-  [26, -61, 1.8, cathedral],
-  [0, -53.2, 4.4, square],
-  [-20.5, -53.6, 1.3, discoveries]
+  [37.5, -103.5, 3.4, castle],
+  [6.5, -100.5, 2, basilica],
+  [26, -99, 1.8, cathedral],
+  [0, -91.2, 4.4, square],
+  [-20.5, -91.6, 1.3, discoveries]
+];
+
+// --- The Alentejo ------------------------------------------------------------
+// The Roman temple of Évora: a granite podium and what is left of its columns.
+function temple(b) {
+  const granite = '#cfc3ae',
+    marble = '#f3ead8';
+  b.box(granite, 0, 0.1, 0, 3.7, 1.3, 2.5);
+  b.box(marble, 0, 0.78, 0, 3.8, 0.1, 2.6);
+  const columns = [];
+  for (let i = 0; i < 6; i++) columns.push([-1.55 + i * 0.62, -1]);
+  for (let i = 1; i < 4; i++) columns.push([-1.55, -1 + i * 0.62], [1.55, -1 + i * 0.62]);
+  for (const [x, z] of columns) {
+    b.drum(granite, x, 1.6, z, 0.12, 0.145, 1.6, 8);
+    b.box(marble, x, 2.45, z, 0.34, 0.16, 0.34);
+  }
+  b.box(granite, 0, 2.63, -1, 3.45, 0.2, 0.36);
+  for (const s of [-1, 1]) b.box(granite, s * 1.55, 2.63, -0.32, 0.36, 0.2, 1.4);
+  b.drum(granite, 0.5, 0.98, 0.9, 0.14, 0.14, 0.7, 8, Math.PI / 2, 1.1);
+}
+// A walled village on its hill (Monsaraz): white houses in the lee of a keep.
+function hilltown(b, rand) {
+  const slate = '#a98d74',
+    pale = '#c4a88b';
+  for (let i = 0; i < 9; i++) {
+    const a = 2.1 + i * 0.52,
+      next = a + 0.52;
+    const x = (3 * Math.sin(a) + 3 * Math.sin(next)) / 2,
+      z = (2.3 * Math.cos(a) + 2.3 * Math.cos(next)) / 2;
+    b.box(slate, x, 0.15, z, 1.75, 1.3, 0.34, 0, Math.atan2(2.3 * (Math.cos(a) - Math.cos(next)), 3 * (Math.sin(next) - Math.sin(a))));
+    if (i % 2 === 0) b.drum(pale, 3 * Math.sin(a), 0.4, 2.3 * Math.cos(a), 0.5, 0.56, 1.9, 8);
+  }
+  b.box(pale, 1.5, 1.6, -0.9, 1.35, 3.8, 1.35);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) b.box(pale, 1.5 + s * 0.52, 3.65, -0.9 + t * 0.52, 0.32, 0.36, 0.32);
+  for (const [x, z, h] of [[-1.7, 0.7, 0.8], [-0.4, 1.1, 0.7], [0.9, 0.8, 0.85], [-1.1, -0.6, 1.1], [0.2, -0.4, 1.2], [2.1, 0.6, 0.7]]) cottage(b, x, 0, z, 1.1, h, 0.85, white, clay, rand);
+  b.box(white, -1.9, 1.2, -1.2, 0.6, 2.8, 0.6);
+  b.drum(clay, -1.9, 2.8, -1.2, 0.02, 0.48, 0.5, 4, 0, Math.PI / 4);
+}
+// A whitewashed church with a blue band, by the river mouth.
+function chapel(b) {
+  b.box(white, 0, 0.75, 0, 1.15, 1.9, 2);
+  for (const s of [-1, 1]) b.box(clay, s * 0.31, 1.86, 0, 0.78, 0.08, 2.15, 0, 0, -s * 0.5);
+  b.box(white, 0, 1.15, 1, 1.25, 2.6, 0.24);
+  b.box(blue, 0, 0.05, 0.02, 1.2, 0.3, 2.3);
+  b.box(white, 0, 2.65, 1, 0.5, 0.62, 0.24);
+  b.box(ink, 0, 2.65, 1.125, 0.2, 0.34, 0.02);
+  b.drum(clay, 0, 3.05, 1, 0.02, 0.36, 0.24, 4, 0, Math.PI / 4);
+  b.light(1);
+  b.drum('#ffd98a', 0, 1.6, 1.13, 0.16, 0.16, 0.04, 10, Math.PI / 2);
+  b.light(0);
+  b.box(blue, 0, 0.45, 1.13, 0.36, 0.85, 0.04);
+}
+// A farmhouse: long, low, white and blue, with one enormous chimney.
+function farm(b, rand) {
+  cottage(b, 0, 0, 0, 3, 0.72, 1.1, white, clay, rand, blue);
+  b.box(white, 0.8, 0.9, -0.2, 0.62, 1.7, 0.42);
+  b.box(blue, 0.8, 1.72, -0.2, 0.68, 0.1, 0.48);
+}
+// A stork on its nest.
+function stork(b, y, turn = 0) {
+  b.drum('#8a6240', 0, y, 0, 0.42, 0.26, 0.22, 9);
+  const c = Math.cos(turn),
+    s = Math.sin(turn);
+  const at = (u, v) => [u * c, v, u * s];
+  for (const k of [-0.04, 0.05]) b.beam('#e8502f', [k * s, y + 0.1, k * c], [k * s, y + 0.5, k * c], 0.016);
+  const [bx, by, bz] = at(0, y + 0.6);
+  b.blob(white, bx, by, bz, 0.25, 0.14, 0.12, -turn);
+  const [tx, ty, tz] = at(-0.24, y + 0.56);
+  b.blob(ink, tx, ty, tz, 0.15, 0.08, 0.09, -turn);
+  b.beam(white, at(0.18, y + 0.64), at(0.3, y + 0.95), 0.04);
+  b.blob(white, ...at(0.32, y + 0.98), 0.08, 0.07, 0.07, -turn);
+  b.beam('#e8502f', at(0.36, y + 0.97), at(0.62, y + 0.9), 0.02);
+}
+function sheep(b, rand) {
+  const turn = rand() * TAU;
+  b.blob('#fff6e4', 0, 0.2, 0, 0.21, 0.16, 0.15, turn, true);
+  b.blob('#4a3a34', 0.2 * Math.cos(turn), 0.26, -0.2 * Math.sin(turn), 0.08, 0.08, 0.07, turn);
+}
+const [TEMPLE, TOWN] = HILLS;
+const ALENTEJO = [
+  [TEMPLE[0], TEMPLE[1], 2.2, temple],
+  [TOWN[0], TOWN[1], 3.6, hilltown],
+  [-17.4, -33, 1.2, chapel],
+  [-11, -23.6, 2, farm]
 ];
 
 // A golden sea stack: worn layers, narrower at the waterline, green on top.
@@ -402,7 +490,7 @@ function stack(b, rand, x, z, r, h) {
 export function createCountry(tile, land, stops, shores) {
   ground(tile, land);
   const rand = random(90210);
-  const taken = [...stops, ...MONUMENTS.map(([x, z, radius]) => ({ x, z, radius }))];
+  const taken = [...stops, ...[...MONUMENTS, ...ALENTEJO].map(([x, z, radius]) => ({ x, z, radius }))];
   const clear = (x, z, gap) => taken.every((s) => Math.hypot(s.x - x, s.z - z) > s.radius + gap) && land.road(x, z).away > 0.75 + gap;
   // Places something on land: skips it where there is no room.
   function plant(x, z, inland, gap, draw) {
@@ -413,7 +501,13 @@ export function createCountry(tile, land, stops, shores) {
     return true;
   }
   const scatter = (n, x0, x1, z0, z1, inland, gap, draw) => {
-    for (let i = 0; i < n; i++) plant(x0 + rand() * (x1 - x0), z0 + rand() * (z1 - z0), inland, gap, draw);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + rand() * (x1 - x0),
+        z = z0 + rand() * (z1 - z0);
+      // Far inland, behind the serra, hardly anything is ever in view.
+      if (x > 22 && z < -20 && z > -64 && i % 5) continue;
+      plant(x, z, inland, gap, draw);
+    }
   };
 
   // --- Algarve: white villages with coloured trims, palms and parasols -------
@@ -450,24 +544,44 @@ export function createCountry(tile, land, stops, shores) {
     b.box(umbrellas % 2 ? white : '#fb6742', 0.42, 0.35, 0.1, 0.2, 0.03, 0.46, 0, 0.3);
   }
 
+  // --- Alentejo: a white village at the mouth of the Mira, a temple, a walled
+  // town, vineyards, sheep under the cork oaks and storks on the sea stacks -----
+  for (const [x, z, , draw] of ALENTEJO) draw(tile(x, z, land.height(x, z)), rand);
+  for (const [n, x0, x1, z0, z1] of [[15, -17.5, -9.5, -35.6, -32.2], [4, -18.6, -15, -26.6, -24.6]]) {
+    const placed = [];
+    for (let i = 0; i < n * 9 && placed.length < n; i++) {
+      const x = x0 + rand() * (x1 - x0),
+        z = z0 + rand() * (z1 - z0);
+      if (placed.some(([px, pz]) => Math.abs(px - x) < 1.4 && Math.abs(pz - z) < 1.15)) continue;
+      if (plant(x, z, 0.9, 0.35, (b) => cottage(b, 0, 0, 0, 0.95 + rand() * 0.3, 0.55 + rand() * 0.25, 0.8, white, clay, rand, placed.length % 3 ? blue : '#f0b52d'))) placed.push([x, z]);
+    }
+  }
+  for (let row = 0; row < 8; row++)
+    for (let x = -12.6; x < -6; x += 0.62)
+      plant(x, -27.4 + row * 0.42, 1, 0.1, (b) => b.box(row % 2 ? '#5f8f33' : '#6f9f3a', 0, 0.17, 0, 0.5, 0.34, 0.17, 0, (rand() - 0.5) * 0.3));
+  scatter(18, -19.5, -13, -27, -24, 1.2, 0.2, (b) => sheep(b, rand));
+  scatter(16, -19.6, -12, -48, -45, 1.2, 0.2, (b) => sheep(b, rand));
+  scatter(56, -19.5, 4, -54, -18, 1.4, 0.35, (b) => oak(b, rand, 0, 0, 0, 0.8 + rand() * 0.45));
+  STACKS.filter(([, z]) => z < -15).forEach(([x, z, , h], i) => stork(tile(x, z, 0), h + 0.22, i * 2.2));
+
   // --- Inland: cork oaks, pines and cypresses over the wheat ------------------
-  scatter(120, -18, 66, -33, -8, 1.8, 0.4, (b) => oak(b, rand, 0, 0, 0, 0.75 + rand() * 0.5));
-  scatter(34, -19, 60, -34, -28, 1.5, 0.4, (b) => pine(b, rand, 0, 0, 0, 0.7 + rand() * 0.4));
-  scatter(16, -18, 60, -26, -10, 2, 0.5, (b) => cypress(b, 0, 0, 0, 1.3 + rand() * 0.6));
-  scatter(26, -16, 60, -26, -12, 3, 0.5, (b) => b.drum('#f0d27c', 0, 0.16, 0, 0.17, 0.17, 0.34, 9, Math.PI / 2, rand() * 3));
+  scatter(250, -18, 66, -71, -8, 1.8, 0.4, (b) => oak(b, rand, 0, 0, 0, 0.75 + rand() * 0.5));
+  scatter(34, -19, 60, -72, -66, 1.5, 0.4, (b) => pine(b, rand, 0, 0, 0, 0.7 + rand() * 0.4));
+  scatter(28, -18, 60, -64, -10, 2, 0.5, (b) => cypress(b, 0, 0, 0, 1.3 + rand() * 0.6));
+  scatter(80, -19, 60, -56, -13, 3, 0.5, (b) => b.drum('#f0d27c', 0, 0.16, 0, 0.17, 0.17, 0.34, 9, Math.PI / 2, rand() * 3));
   for (const [x, z] of MILLS) windmill(tile(x, z, land.height(x, z)));
   capeLight(tile(CAPE.x, CAPE.z, land.height(CAPE.x, CAPE.z)));
   // A few white farmhouses with a blue band.
-  scatter(9, -12, 56, -25, -13, 3, 1, (b) => cottage(b, 0, 0, 0, 1.5, 0.62, 0.85, white, clay, rand, blue));
+  scatter(16, -12, 56, -63, -13, 3, 1, (b) => cottage(b, 0, 0, 0, 1.5, 0.62, 0.85, white, clay, rand, blue));
 
   // --- Almada, on the south bank -----------------------------------------------
-  scatter(34, 0, 52, -34, -30.5, 1.1, 0.6, (b) => cottage(b, 0, 0, 0, 0.9 + rand() * 0.3, 0.5 + rand() * 0.3, 0.75, rand() < 0.6 ? white : '#f7dfae', clay, rand));
-  christ(tile(-9.5, -32.4, land.height(-9.5, -32.4)));
+  scatter(34, 0, 52, -72, -68.5, 1.1, 0.6, (b) => cottage(b, 0, 0, 0, 0.9 + rand() * 0.3, 0.5 + rand() * 0.3, 0.75, rand() < 0.6 ? white : '#f7dfae', clay, rand));
+  christ(tile(-9.5, -70.4, land.height(-9.5, -70.4)));
 
   // --- Lisbon: pastel rows climbing the hills behind the river --------------------
   const pastel = [white, '#f9d9a0', '#f6b9a2', '#ffe9b8', '#a9d3dc', '#f3c6cf', '#fdf0d2', '#f2a65e'];
   for (let row = 0; row < 11; row++) {
-    const z = -57.6 - row * 1.75;
+    const z = -95.6 - row * 1.75;
     for (let x = -30 + (row % 2) * 0.7; x < 78; x += 1.42) {
       const chance = rand(),
         px = x + (rand() - 0.5) * 0.24;
@@ -485,7 +599,7 @@ export function createCountry(tile, land, stops, shores) {
   // Trees and lamps along the riverside.
   for (let x = -26; x < 60; x += 1.9)
     if (Math.abs(x - BRIDGE.x) > 1)
-      plant(x, -54.2, 1.3, 0.25, (b) => {
+      plant(x, -92.2, 1.3, 0.25, (b) => {
         if (Math.round(x / 1.9) % 2) return jacaranda(b, rand, 0, 0, 0, 0.72);
         b.drum(ink, 0, 0.5, 0, 0.02, 0.035, 1, 6);
         b.light(1);
@@ -493,7 +607,7 @@ export function createCountry(tile, land, stops, shores) {
         b.light(0);
       });
   // The tram's rails.
-  for (const s of [-1, 1]) for (let x = -24; x < 35; x += 5) tile(x + 2.5, -55.6, 0.54).box('#8d8274', 0, 0, s * 0.14, 5, 0.03, 0.035);
+  for (const s of [-1, 1]) for (let x = -24; x < 35; x += 5) tile(x + 2.5, -93.6, 0.54).box('#8d8274', 0, 0, s * 0.14, 5, 0.03, 0.035);
   for (const [x, z, , draw] of MONUMENTS) draw(tile(x, z, land.height(x, z)));
   bridge(tile);
   belem(tile(TOWER.x, TOWER.z, 0));
@@ -505,9 +619,9 @@ export function createCountry(tile, land, stops, shores) {
   }
   for (const z of BRIDGE.towers) shores.push({ x: BRIDGE.x, z, r: 0.95, rock: true });
   let boulders = 0;
-  for (let i = 0; i < 4000 && boulders < 90; i++) {
+  for (let i = 0; i < 8500 && boulders < 160; i++) {
     const x = -26 + rand() * 80,
-      z = -31 + rand() * 38,
+      z = -69 + rand() * 76,
       d = land.distance(x, z);
     if (d < -0.45 || d > 0.35 || land.cliff(x, z) < 0.5 || !clear(x, z, 0.4)) continue;
     const r = 0.16 + rand() * 0.34;

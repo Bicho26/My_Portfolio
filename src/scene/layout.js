@@ -1,5 +1,5 @@
 // The map: a stylised south-west corner of Portugal, where the journey really
-// happened. The Algarve faces south, the cape turns the corner, the west coast
+// happened. The Algarve faces south, the cape turns the corner, the Alentejo
 // runs north, and the Tagus opens to the east with Lisbon on its north bank.
 //
 // Plain numbers and functions, without Three.js: the 3D world, the autopilot
@@ -11,10 +11,11 @@ export const COAST = [
   [62, 1], [54, 2.5], [48, 0.8], [43, 1.6], [39.5, 0.2], [36.5, -1], [31.5, -1], [28.8, 0.3], [25, -0.4],
   [19, -0.4], [16.5, -1.7], [14, -0.2], [8.4, -0.2], [6.6, -3], [4.4, -6.5], [3.4, -12], [1.8, -12], [1, -7], [-1.4, -4],
   [-3, -2.6], [-8, -2.4], [-10.5, -0.8], [-13.5, -2], [-16.5, 0.2], [-19.5, 3.2], [-22.6, 4.6], [-24.6, 3], [-24, -1],
-  [-21.6, -5], [-20, -10], [-21.2, -16], [-19.4, -22], [-20.6, -28], [-18.6, -33], [-14, -35.4], [-9, -34.4],
-  [-4, -35.4], [2, -34], [9, -33], [17, -32.2], [27, -31.2], [37, -30.4], [47, -31], [62, -30], [98, -31], [99, -47],
-  [64, -49], [50, -50.4], [36, -51], [24, -51], [12, -51], [0, -51.4], [-6, -51.2], [-12, -51.6], [-18, -52], [-24, -52.4], [-29, -54],
-  [-32, -58], [-32.6, -64], [-34, -72], [-35, -96], [100, -96], [100, 2]
+  [-21.6, -5], [-20, -10], [-21.2, -15], [-20.2, -19], [-21.4, -23], [-20, -26], [-17.6, -27.4], [-13.4, -28], [-9.4, -30.2], [-9.6, -31.6],
+  [-13.4, -30.8], [-17.4, -30.6], [-19.8, -31.8], [-21.8, -34.6], [-20.4, -38.4], [-21.4, -43], [-20.2, -48.4], [-21.2, -54], [-19.4, -60], [-20.6, -66], [-18.6, -71], [-14, -73.4], [-9, -72.4],
+  [-4, -73.4], [2, -72], [9, -71], [17, -70.2], [27, -69.2], [37, -68.4], [47, -69], [62, -68], [98, -69], [99, -85],
+  [64, -87], [50, -88.4], [36, -89], [24, -89], [12, -89], [0, -89.4], [-6, -89.2], [-12, -89.6], [-18, -90], [-24, -90.4], [-29, -92],
+  [-32, -96], [-32.6, -102], [-34, -110], [-35, -134], [100, -134], [100, 2]
 ];
 
 // Where each chapter stands, by its `id` in src/data/milestones.js. A new
@@ -23,14 +24,14 @@ const PLACES = {
   'secondary-school': { x: 11, z: -1.4 },
   'repair-shop': { x: 22, z: -1.6 },
   taruga: { x: 34, z: -2 },
-  ist: { x: 12, z: -52.4 },
-  junctionx: { x: 21, z: -52.4 },
-  'stt-glacierctf': { x: 30, z: -52.4 }
+  ist: { x: 12, z: -90.4 },
+  junctionx: { x: 21, z: -90.4 },
+  'stt-glacierctf': { x: 30, z: -90.4 }
 };
-const SPARE = [{ x: -7, z: -52.8 }, { x: 46, z: -1.6 }, { x: -26, z: -20 }];
+const SPARE = [{ x: -7, z: -90.8 }, { x: 46, z: -1.6 }, { x: -23, z: -20 }];
 
 const HARBOUR = { x: -5, z: 0, radius: 3.3 };
-const YARD = { x: 44, z: -52.4, radius: 6 };
+const YARD = { x: 44, z: -90.4, radius: 6 };
 
 // Every stop of the voyage: the chapters in order, then the harbour
 // ("About me") and the shipyard (projects). `berth` is where the boat stops.
@@ -46,34 +47,38 @@ export function createStops(milestones) {
 }
 
 // Torre de Belém, on its rock at the mouth of the Tagus.
-export const TOWER = { x: -25.5, z: -49.4, radius: 1.15 };
+export const TOWER = { x: -25.5, z: -87.4, radius: 1.15 };
 
-// Golden sea stacks off the Algarve cliffs: [x, z, radius, height].
+// Sea stacks, golden off the Algarve and with storks' nests off the Alentejo: [x, z, radius, height].
 export const STACKS = [
   [27.4, 1.5, 0.55, 1.7], [38.9, 3, 0.75, 2.5], [40.7, 4.1, 0.5, 1.5], [45, 3.6, 0.85, 2.9], [47.2, 4.6, 0.5, 1.6],
+  [-23.4, -19.6, 0.7, 2.6], [-24.2, -35.4, 0.8, 3], [-23.6, -37.4, 0.5, 1.7], [-23.8, -50.6, 0.7, 2.5],
   [-11.6, 1.7, 0.6, 1.8], [-13.6, 1.2, 0.8, 2.6], [-15.4, 3.4, 0.5, 1.5], [-23.6, 6.6, 0.7, 2.3], [-25.2, -3, 0.5, 1.4]
 ];
 
 // The red suspension bridge: it crosses the Tagus along z, at this x.
 // Tall enough for the camera to follow the boat under it.
-export const BRIDGE = { x: -16, north: -70.5, south: -20.5, towers: [-49.8, -37], deck: 8.6, top: 15 };
+export const BRIDGE = { x: -16, north: -108.5, south: -58.5, towers: [-87.8, -75], deck: 8.6, top: 15 };
 // The road at each end of the bridge, [x, z, height]: the hills are shaped to
 // meet it. South, it winds down to Almada; north, it goes on over the hills.
 export const ROADS = [
-  [[-16, -21, 8.6], [-15.7, -17.4, 8.3], [-13.2, -13.8, 7.3], [-8.8, -12.6, 5.3], [-4.2, -14.2, 3.2], [-1.4, -18.4, 1.6], [1.4, -23.6, 0.8], [5.4, -28.6, 0.55]],
-  [[-16, -70, 8.6], [-16, -82, 8.6]]
+  [[-16, -59, 8.6], [-15.7, -55.4, 8.3], [-13.2, -51.8, 7.3], [-8.8, -50.6, 5.3], [-4.2, -52.2, 3.2], [-1.4, -56.4, 1.6], [1.4, -61.6, 0.8], [5.4, -66.6, 0.55]],
+  [[-16, -108, 8.6], [-16, -120, 8.6]]
 ];
 
 // Fishing boats at anchor near the beaches and the quays: [x, z, heading].
 export const MOORED = [
-  [13.7, 1.6, 0.6], [15.9, 2.2, 1.1], [25.6, 2.3, 2.4], [-8.6, 3.4, 0.9], [51, 5.5, 1.9], [2.6, -5.4, 0.3], [-23.5, -14, 0.3], [-24.4, -25, 0.5],
-  [14.4, -48.9, 1.4], [23.4, -48.9, 1.8], [5.4, -48.6, 1.2], [-6, -49, 1.7], [36.6, -47.6, 0.8]
+  [13.7, 1.6, 0.6], [15.9, 2.2, 1.1], [25.6, 2.3, 2.4], [-8.6, 3.4, 0.9], [51, 5.5, 1.9], [2.6, -5.4, 0.3], [-23.5, -14, 0.3], [-24.4, -63, 0.5], [-24.4, -47, 2.8], [-24.6, -26.6, 0.2], [-16.2, -29.3, 1.7],
+  [14.4, -86.9, 1.4], [23.4, -86.9, 1.8], [5.4, -86.6, 1.2], [-6, -87, 1.7], [36.6, -85.6, 0.8]
 ];
+
+// Hills of the Alentejo: [x, z, radius, height].
+export const HILLS = [[-14.6, -21.4, 5.4, 2.3], [-2, -30.6, 8.5, 4.8], [-14.8, -42.4, 4.4, 1.8], [6, -26, 9, 2.4]];
 
 // The buoyed channel: along the Algarve, round the cape and up the Tagus.
 export const CHANNEL = [
   [4.5, 4.2], [11, 5.2], [22, 5], [33, 5.4], [38, 8], [32, 10.8], [16, 11.4], [0, 11], [-16, 10.6], [-28, 8.6], [-31.5, 0],
-  [-30, -14], [-30, -30], [-26.5, -41], [-16, -43.4], [-4.5, -43], [8, -43.4], [22, -43.2], [34, -41.6], [44, -40.6]
+  [-30, -14], [-28.6, -26], [-28.6, -36], [-28.4, -47], [-29.6, -58], [-29.6, -69], [-26.5, -79], [-16, -81.4], [-4.5, -81], [8, -81.4], [22, -81.2], [34, -79.6], [44, -78.6]
 ];
 
 // How the camera looks at each part of the voyage: always towards the coast,
@@ -81,9 +86,10 @@ export const CHANNEL = [
 // -PI / 2 looks east, up the river. In between, it blends.
 const VIEWS = [
   [-6, 4, 0.2, 1], [10, 5, 0.12, 1], [24, 5, 0.1, 1], [38, 6, 0.3, 1], [52, 8, 0.6, 1], [20, 12, 0.1, 1], [-14, 9, -0.2, 1.05],
-  [-26, 9, -0.6, 1.1], [-31, 1, -0.95, 1.1], [-30, -13, -1.05, 1.1, 0.19], [-31, -28, -1.2, 1.15, 0.14], [-31, -40, -1.45, 1.25, 0.11],
-  [-22, -43.4, -1.52, 1.2, 0.12], [-13, -43.4, -1.52, 1.1, 0.14], [-5, -43.2, -1.48, 1, 0.17], [1, -43.4, -1.35, 1, 0.19], [9, -45, 0, 1],
-  [15, -43, 0, 1], [24, -43, 0.06, 1], [36, -42, 0.15, 1], [48, -41, 0.5, 1]
+  [-26, 9, -0.6, 1.1], [-31, 1, -0.95, 1.1], [-30, -13, -1.05, 1.1, 0.19], [-29, -22, -0.95, 1, 0.19], [-28.6, -30, -1.1, 1, 0.2], [-28.6, -39, -1.05, 1, 0.19], [-29, -50, -1, 1.05, 0.18],
+  [-31, -66, -1.2, 1.15, 0.14], [-31, -78, -1.45, 1.25, 0.11],
+  [-22, -81.4, -1.52, 1.2, 0.12], [-13, -81.4, -1.52, 1.1, 0.14], [-5, -81.2, -1.48, 1, 0.17], [1, -81.4, -1.35, 1, 0.19], [9, -83, 0, 1],
+  [15, -81, 0, 1], [24, -81, 0.06, 1], [36, -80, 0.15, 1], [48, -79, 0.5, 1]
 ];
 export function viewAt(x, z) {
   let sum = 0, yaw = 0, reach = 0, pitch = 0;
@@ -99,16 +105,16 @@ export function viewAt(x, z) {
 
 // The light at each place (see sky.js): 0 is day, 1 golden evening, 2 dusk.
 export const lightAt = (x, z) =>
-  z > -20 ? smooth(-x, 14, 30) * (0.75 + 0.25 * smooth(-z, 0, 20)) : 1 + smooth(x, -29, -10) * smooth(-z, 30, 38);
+  z > -58 ? smooth(-x, 14, 29) * (0.7 + 0.3 * smooth(-z, 0, 34)) : 1 + smooth(x, -29, -10) * smooth(-z, 68, 76);
 
 // The box around the water where the boat sails. How far it can go from the
 // channel and the stops is ROAM: past that, a current brings it back.
-export const LIMITS = { minX: -42, maxX: 53, minZ: -62, maxZ: 24 };
+export const LIMITS = { minX: -42, maxX: 53, minZ: -100, maxZ: 24 };
 export const ROAM = 8;
 // The part of the world covered by the shore map (see sea.js).
-export const BOUNDS = { minX: -48, maxX: 78, minZ: -72, maxZ: 28 };
+export const BOUNDS = { minX: -48, maxX: 78, minZ: -110, maxZ: 28 };
 
-const COAST_NORTH = -82; // the furthest north anyone looks
+const COAST_NORTH = -120; // the furthest north anyone looks
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 export const smooth = (v, a, b) => {
@@ -185,9 +191,9 @@ export function createLand(stops) {
 
   const bump = (x, z, cx, cz, r) => smooth(-Math.hypot(x - cx, z - cz), -r, -r * 0.45);
   function cliff(x, z) {
-    if (z < -31) return 0;
+    if (z < -69) return 0;
     const cape = bump(x, z, -21.5, 1, 9.5) * 2.7;
-    const west = (1 - smooth(x, -17, -12)) * 1.35;
+    const west = (1 - smooth(x, -17, -12)) * 1.35 * (1 - bump(x, z, -17, -29.4, 6)); // low at the mouth of the Mira
     const gold = smooth(x, 25, 29) * smooth(z, -9, -5) * 2.05;
     const barlavento = bump(x, z, -14, -1, 5.5) * 1.6;
     return Math.max(cape, west, gold, barlavento);
@@ -197,7 +203,7 @@ export function createLand(stops) {
   function road(x, z) {
     let best = 36,
       y = 0;
-    if (x < 12 && (z < -64 || z > -36))
+    if (x < 12 && (z < -102 || (z > -74 && z < -45)))
       for (const line of ROADS)
         for (let i = 1; i < line.length; i++) {
           const [ax, az, ay] = line[i - 1],
@@ -218,14 +224,19 @@ export function createLand(stops) {
     if (d < 0) return Math.max(-0.42, d * 0.42);
     const roll =
       0.5 + 0.27 * Math.sin(0.37 * x + 1.7 * Math.sin(0.21 * z)) + 0.23 * Math.sin(0.43 * z + 1.3 * Math.sin(0.27 * x));
-    const lisbon = smooth(-z, 55.5, 68) * 6.2;
+    const lisbon = smooth(-z, 93.5, 106) * 6.2;
     // Serra de Monchique, between the Algarve and the Tagus.
     const serra = smooth(-Math.abs(z + 15.2), -7.4, -0.5) * smooth(x, 3, 17) * smooth(d, 2, 8) * (6.4 + 2.6 * Math.sin(x * 0.21 + 0.8));
-    const south = smooth(z, -29, -21) * 0.9 + bump(x, z, -14.5, -18, 9.5) * 6.6; // the bridge lands on this hill
+    const south = smooth(z, -67, -59) * 0.9 + bump(x, z, -14.5, -56, 9.5) * 6.6; // the bridge lands on this hill
     const hills = roll * (0.25 + lisbon + south) * smooth(d, 2.2, 8);
     let h = 0.32 * (1 - Math.exp(-3.2 * d)) + 0.17 * smooth(d, 1.2, 2.4) + cliff(x, z) * smooth(d, 0.2, 1.15) + hills + serra * (0.8 + 0.4 * roll);
+    // The Alentejo is a plain; a few hills stand out of it, each with something on top.
+    for (const [hx, hz, r, top] of HILLS) {
+      const k = bump(x, z, hx, hz, r) * smooth(d, 0.6, 2.4);
+      h += (Math.max(h, top) - h) * k;
+    }
     // The riverside avenue in Lisbon, where the tram runs, is level.
-    const avenue = smooth(-Math.abs(z + 55.6), -1.5, -0.7) * smooth(x, -16, -13);
+    const avenue = smooth(-Math.abs(z + 93.6), -1.5, -0.7) * smooth(x, -16, -13);
     h += (0.5 - h) * avenue;
     const { away, y } = road(x, z);
     if (away < 5) h += (y - 0.06 - h) * (1 - smooth(away, 1.1, 5)) * smooth(d, 0.4, 2.6);

@@ -127,6 +127,7 @@ export async function createScene(
     { x: BRIDGE.x, z: BRIDGE.towers[0] - 2, radius: 1.8 },
     { x: BRIDGE.x, z: BRIDGE.towers[1] + 2, radius: 1.8 },
     { x: 2.6, z: -5.4, radius: 2.6 },
+    { x: -16.2, z: -29.3, radius: 2.2 },
     ...[3.71, 4.76, 5.71].map((dx) => ({ x: port.x + dx, z: port.z, radius: 0.52 })) // the pier
   ];
   const channel = new CatmullRomCurve3(CHANNEL.map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal');
@@ -136,9 +137,9 @@ export async function createScene(
   // Lone rocks in the open sea, clear of the channel and of every stop.
   const rand = random(713);
   const reefs = [];
-  for (let i = 0; i < 400 && reefs.length < 26; i++) {
+  for (let i = 0; i < 700 && reefs.length < 38; i++) {
     const x = LIMITS.minX + rand() * (LIMITS.maxX - LIMITS.minX),
-      z = -30 + rand() * (LIMITS.maxZ + 32),
+      z = -68 + rand() * (LIMITS.maxZ + 70),
       radius = 0.3 + rand() * 0.6;
     const clear =
       land.distance(x, z) < -radius - 2.6 &&
@@ -160,6 +161,7 @@ export async function createScene(
   const gulls = createGulls(stops);
   const dolphins = createDolphins([
     { x: -34, z: -13, heading: 3 },
+    { x: -36, z: -41, heading: 3 },
     { x: 7, z: 14.5, heading: -1.4 }
   ]);
   const traffic = createTraffic(coast.material);
