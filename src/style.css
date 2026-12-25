@@ -1656,7 +1656,7 @@ h2 {
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .mode-menu {
     right: calc(0.5rem + 48px);
   }
@@ -2482,11 +2482,11 @@ h2 {
   }
 
   .mode-menu .mode-btn {
-    padding: 0.45rem 0.55rem;
+    padding: 0.45rem;
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 420px) {
   .lang-menu {
     left: 0.5rem;
   }
@@ -2496,12 +2496,12 @@ h2 {
   }
 
   .mode-menu .mode-btn {
-    padding: 0.45rem;
+    padding: 0.45rem 0.3rem;
     font-size: 0.78rem;
   }
 }
 
-@media (max-width: 345px) {
+@media (max-width: 374px) {
   .lang-menu .mode-btn,
   .lang-menu::before {
     width: 29px;
@@ -2514,6 +2514,23 @@ h2 {
   .mode-menu .mode-btn {
     padding: 0.45rem 0.25rem;
     font-size: 0.72rem;
+  }
+}
+
+/* The narrowest phones: just enough room for "Contacto | CV". */
+@media (max-width: 343px) {
+  .lang-menu .mode-btn,
+  .lang-menu::before {
+    width: 24px;
+  }
+
+  :root[lang='en'] .lang-menu::before {
+    transform: translateX(26px);
+  }
+
+  .mode-menu .mode-btn {
+    padding: 0.45rem 0.15rem;
+    font-size: 0.68rem;
   }
 }
 
