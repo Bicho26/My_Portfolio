@@ -1,5 +1,5 @@
-// Projects: shown on the "Projetos" page (2D) and on the shipyard island,
-// the big island in the south of the 3D world.
+// Projects: shown on the "Projetos" page (2D) and at the shipyard,
+// up the Tagus in the 3D world.
 //
 // Each project:
 // - `title`, `summary` (short, for the 3D card) and `description` (longer,
@@ -76,12 +76,12 @@ export const projects = [
     kind: { pt: 'Web · 3D', en: 'Web · 3D' },
     title: { pt: 'Este portfolio.', en: 'This portfolio.' },
     summary: {
-      pt: 'Um mundo 3D onde se navega de ilha em ilha pelo meu percurso, com uma leitura 2D sempre à mão. Feito para correr fluido em qualquer telemóvel.',
-      en: 'A 3D world where you sail from island to island through my journey, with a 2D reading always at hand. Built to run smoothly on any phone.'
+      pt: 'Um mundo 3D onde se navega pela costa portuguesa, do Algarve a Lisboa, pelo meu percurso, com um resumo em texto sempre à mão. Feito para correr fluido em qualquer telemóvel.',
+      en: 'A 3D world where you sail the Portuguese coast, from the Algarve to Lisbon, through my journey, with a written summary always at hand. Built to run smoothly on any phone.'
     },
     description: {
-      pt: 'Um portfolio interativo em que cada capítulo do meu percurso é uma ilha. O mar, o barco e as ilhas são geometria low-poly gerada em código, sem modelos nem texturas para descarregar, e a qualidade adapta-se sozinha ao aparelho para manter a fluidez. Tem piloto automático, modo noite, português e inglês, e uma versão 2D que nem chega a carregar o 3D.',
-      en: 'An interactive portfolio where each chapter of my journey is an island. The sea, the boat and the islands are low-poly geometry generated in code, with no models or textures to download, and the quality adapts to the device on its own to stay fluid. It has an autopilot, night mode, Portuguese and English, and a 2D version that never even loads the 3D.'
+      pt: 'Um portfolio interativo em que o meu percurso é uma viagem de barco pela costa portuguesa, do Algarve, onde fiz o secundário, até Lisboa. O mar, o barco, as falésias e a cidade são geometria low-poly gerada em código, sem modelos nem texturas para descarregar, e a qualidade adapta-se sozinha ao aparelho para manter a fluidez. Navega-se livremente ou deixa-se o barco ir sozinho até à próxima paragem, do meio-dia no Algarve ao anoitecer em Lisboa. Há também um resumo, em português e inglês, que nem chega a carregar o 3D.',
+      en: 'An interactive portfolio where my journey is a voyage along the Portuguese coast, from my school years in the Algarve to Lisbon. The sea, the boat, the cliffs and the city are low-poly geometry generated in code, with no models or textures to download, and the quality adapts to the device on its own to stay fluid. You can sail freely or let the boat find its own way to the next stop, from midday in the Algarve to dusk in Lisbon. There is also a written summary, in Portuguese and English, that never even loads the 3D.'
     },
     tags: {
       pt: ['Three.js', 'WebGL', 'JavaScript', 'Vite', 'Desempenho'],
@@ -89,8 +89,8 @@ export const projects = [
     },
     image: { small: 'projects/portfolio-640.webp', large: 'projects/portfolio-1200.webp' },
     imageAlt: {
-      pt: 'O mundo 3D do portfolio: o barco atracado no porto de partida, com o farol e o cartão "Sobre mim".',
-      en: 'The portfolio\'s 3D world: the boat moored at the home port, with the lighthouse and the "About me" card.'
+      pt: 'O mundo 3D do portfolio: o barco a subir o Tejo ao fim da tarde, em direção à ponte 25 de Abril, com Lisboa à esquerda.',
+      en: 'The portfolio\'s 3D world: the boat going up the Tagus at sunset, towards the 25 de Abril bridge, with Lisbon on the left.'
     },
     links: [
       { label: 'GitHub', url: 'https://github.com/Bicho26/My_Portfolio' }

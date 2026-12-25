@@ -55,7 +55,7 @@ export function renderLogbook() {
   list.className = 'entries';
   list.reversed = true;
 
-  // Newest first; each keeps the number of its island in the 3D world.
+  // Newest first; each keeps the number of its stop in the 3D world.
   milestones.map((milestone, index) => [milestone, index]).reverse().forEach(([milestone, index], position) => {
     const entry = document.createElement('li');
     entry.className = 'entry';

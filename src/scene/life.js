@@ -6,6 +6,7 @@ import {
   DynamicDrawUsage,
   Euler,
   Float32BufferAttribute,
+  Group,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -15,18 +16,12 @@ import {
   Vector3
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { batch, blue, cream, darkWood, ink, red, white, wood } from './build.js';
+import { MOORED } from './layout.js';
 import { waveHeight } from './sea.js';
 
-// Buoys on the navigable channel bob on the same waves as the yacht.
-// `channel` (optional) is a side channel, such as the one to the shipyard:
-// its buoys stop short of both ends, clear of the route and the landing.
-export function createBuoys(route, port, channel) {
-  const anchors = route.getSpacedPoints(Math.round(route.getLength() / 2.28));
-  anchors.unshift({ x: port.x + 9.421, z: port.z + 1.48 }, { x: port.x + 10.846, z: port.z + 0.43 });
-  if (channel) {
-    const count = Math.round(channel.getLength() / 2.6);
-    for (let i = 1; i < count - 1; i++) anchors.push(channel.getPointAt(i / count));
-  }
+// Buoys along the channel, bobbing on the same waves as the yacht.
+export function createBuoys(anchors) {
   // `lamp` says how much each part lights up when the buoy blinks at night.
   const band = (top, base, y, h, color, lamp = 0) => {
     const g = new CylinderGeometry(top, base, h, 10).translate(0, y, 0);
@@ -88,9 +83,7 @@ export function createBuoys(route, port, channel) {
     night.uNight.value = k;
   };
 
-  // `shift` is where the world is drawn (see the endless sea in scene.js):
-  // the buoys bob on the waves at the place they are drawn.
-  mesh.userData.update = (t, boat, heading, shift = { x: 0, z: 0 }) => {
+  mesh.userData.update = (t, boat, heading) => {
     night.uTime.value = t;
     const dx = Math.sin(heading),
       dz = Math.cos(heading);
@@ -107,7 +100,7 @@ export function createBuoys(route, port, channel) {
       const drift = side * Math.max(0, clearance - across * side) * Math.min(1, clearance * 2);
       x += dz * drift;
       z -= dx * drift;
-      matrix.makeRotationZ(0.117 * Math.cos(1.7 * t + i) - drift * 0.25).setPosition(x, waveHeight(x + shift.x, z + shift.z, t), z);
+      matrix.makeRotationZ(0.117 * Math.cos(1.7 * t + i) - drift * 0.25).setPosition(x, waveHeight(x, z, t), z);
       mesh.setMatrixAt(i, matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -289,4 +282,164 @@ export function createGulls(sites) {
     p.needsUpdate = true;
   };
   return flock;
+}
+
+// A pod of dolphins that leaps now and then, out in the open sea. One
+// instanced mesh; between leaps they are under water and nothing is drawn.
+export function createDolphins(pods) {
+  const count = 3;
+  const g = new BufferGeometry();
+  // A folded silhouette: rings along the body, then the fins.
+  const rings = [
+    [-0.62, 0.02, 0.0],
+    [-0.4, 0.075, 0.02],
+    [-0.1, 0.15, 0.03],
+    [0.2, 0.15, 0.02],
+    [0.42, 0.09, 0],
+    [0.62, 0.025, -0.03]
+  ];
+  const xyz = [],
+    rgb = [],
+    back = new Color('#4a7396'),
+    belly = new Color('#d9e8ee');
+  const tri = (color, ...points) => {
+    for (const p of points) {
+      xyz.push(...p);
+      rgb.push(...color.toArray());
+    }
+  };
+  const at = ([z, r, y], k) => [r * Math.cos((k * Math.PI) / 3), y + r * Math.sin((k * Math.PI) / 3), z];
+  for (let i = 1; i < rings.length; i++)
+    for (let k = 0; k < 6; k++) {
+      const a = at(rings[i - 1], k),
+        b = at(rings[i - 1], k + 1),
+        c = at(rings[i], k),
+        d = at(rings[i], k + 1);
+      tri(k < 3 ? back : belly, a, b, c, c, b, d);
+    }
+  tri(back, [0, 0.14, 0.12], [0, 0.34, -0.12], [0, 0.14, -0.14]);
+  for (const s of [-1, 1]) {
+    tri(back, [0, 0.02, -0.56], [s * 0.24, 0.02, -0.78], [0, 0.02, -0.68]);
+    tri(back, [s * 0.11, -0.02, 0.24], [s * 0.34, -0.12, 0.02], [s * 0.11, -0.04, 0.06]);
+  }
+  g.setAttribute('position', new Float32BufferAttribute(xyz, 3));
+  g.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+  const mesh = new InstancedMesh(g, new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide }), count);
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  mesh.castShadow = true;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  const matrix = new Matrix4(),
+    q = new Quaternion(),
+    e = new Euler(),
+    p = new Vector3(),
+    one = new Vector3(1.25, 1.25, 1.25);
+  const PERIOD = 6.5;
+  mesh.userData.update = (t, boat) => {
+    // Only the pod nearest to the boat leaps.
+    let pod = pods[0];
+    for (const o of pods) if (Math.hypot(o.x - boat.x, o.z - boat.z) < Math.hypot(pod.x - boat.x, pod.z - boat.z)) pod = o;
+    const phase = t % PERIOD;
+    mesh.visible = t > 0 && phase < 2.3 && Math.hypot(pod.x - boat.x, pod.z - boat.z) < 24;
+    if (!mesh.visible) return;
+    for (let i = 0; i < count; i++) {
+      const k = (phase - i * 0.34) / 1.35; // 0 to 1 along the leap
+      const u = Math.min(1.1, Math.max(-0.1, k));
+      const run = (u - 0.5) * 3.6;
+      p.set(
+        pod.x + Math.sin(pod.heading) * run + Math.cos(pod.heading) * (i - 1) * 0.8,
+        4 * u * (1 - u) * 1.35 - 0.25,
+        pod.z + Math.cos(pod.heading) * run - Math.sin(pod.heading) * (i - 1) * 0.8
+      );
+      e.set(-Math.atan((1 - 2 * u) * 1.5), pod.heading, 0, 'YXZ');
+      mesh.setMatrixAt(i, matrix.compose(p, q.setFromEuler(e), one));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return mesh;
+}
+
+// The other boats: painted fishing boats at anchor, sails far up the river and
+// the ferry that crosses it. Two instanced meshes and one plain one.
+export function createTraffic(material) {
+  const hull = (b, color, trim, l, w, h) => {
+    const ring = [[0, l], [w, l * 0.35], [w, -l * 0.55], [w * 0.7, -l], [-w * 0.7, -l], [-w, -l * 0.55], [-w, l * 0.35]];
+    ring.forEach(([x, z], i) => {
+      const [u, v] = ring[(i + 1) % ring.length],
+        rise = (q) => h * (1 + 0.45 * Math.max(0, q / l) ** 2);
+      b.face(color, [x * 0.72, -0.15, z * 0.86], [u * 0.72, -0.15, v * 0.86], [u, rise(v), v], [x, rise(z), z]);
+      b.face(trim, [x, rise(z) - 0.07, z], [u, rise(v) - 0.07, v], [u * 1.03, rise(v) + 0.02, v * 1.02], [x * 1.03, rise(z) + 0.02, z * 1.02]);
+    });
+    b.face('#e2b07a', ...ring.map(([x, z]) => [x * 0.93, h * 0.7, z * 0.93]));
+  };
+  const fishing = batch();
+  hull(fishing, '#2f7fb8', '#ffcf3f', 0.95, 0.36, 0.34);
+  fishing.box(white, 0, 0.5, -0.32, 0.4, 0.5, 0.46);
+  fishing.box(red, 0, 0.77, -0.32, 0.48, 0.06, 0.56);
+  fishing.light(1);
+  fishing.box(ink, 0, 0.58, -0.08, 0.28, 0.17, 0.02);
+  fishing.light(0);
+  fishing.drum(wood, 0, 0.8, 0.22, 0.02, 0.028, 1.15, 6);
+  fishing.beam(darkWood, [0, 0.55, 0.22], [0, 1.05, 0.72], 0.016);
+  for (const s of [-1, 1]) fishing.drum('#ff8a3c', s * 0.38, 0.27, 0.1, 0.075, 0.075, 0.08, 8, 0, 0, Math.PI / 2);
+
+  const sloop = batch();
+  hull(sloop, white, blue, 1.2, 0.36, 0.34);
+  sloop.drum(wood, 0, 1.6, 0.15, 0.022, 0.035, 2.9, 6);
+  sloop.face(cream, [0, 0.55, 0.1], [0, 3, 0.13], [0.16, 0.6, -1.05]);
+  sloop.face(white, [0, 0.5, 1.15], [0, 2.7, 0.18], [0.14, 0.52, 0.24]);
+
+  const ferry = batch();
+  hull(ferry, '#f47a2a', white, 2.6, 0.9, 0.62);
+  ferry.box(white, 0, 0.98, -0.2, 1.4, 0.72, 3.4);
+  ferry.box('#f47a2a', 0, 1.38, -0.2, 1.52, 0.1, 3.6);
+  ferry.box(white, 0, 1.68, 0.5, 1, 0.5, 1.1);
+  ferry.box(ink, 0, 1.98, 0.5, 1.1, 0.08, 1.2);
+  ferry.light(1);
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) ferry.box(ink, s * 0.7, 1.02, -1.6 + i * 0.46, 0.03, 0.3, 0.3);
+  ferry.box(ink, 0, 1.72, 1.06, 0.8, 0.22, 0.02);
+  ferry.light(0);
+  ferry.drum(red, 0, 2, -0.8, 0.17, 0.2, 0.6, 8);
+
+  const group = new Group();
+  const fleet = (b, n) => {
+    const shape = b.finish(material);
+    const mesh = new InstancedMesh(shape.geometry, material, n);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    group.add(mesh);
+    return mesh;
+  };
+  const moored = fleet(fishing, MOORED.length),
+    sails = fleet(sloop, 3),
+    ship = ferry.finish(material);
+  group.add(ship);
+  const m = new Matrix4(),
+    p = new Vector3(),
+    q = new Quaternion(),
+    e = new Euler(),
+    one = new Vector3(1, 1, 1);
+  const put = (mesh, i, x, z, heading, t, roll) => {
+    p.set(x, waveHeight(x, z, t), z);
+    q.setFromEuler(e.set(0.04 * Math.sin(t * 1.2 + i), heading, roll, 'YXZ'));
+    mesh.setMatrixAt(i, m.compose(p, q, one));
+  };
+  group.userData.update = (t, boat) => {
+    const river = boat.z < -68;
+    sails.visible = ship.visible = river;
+    MOORED.forEach(([x, z, h], i) => put(moored, i, x, z, h + 0.12 * Math.sin(t * 0.3 + i), t, 0.05 * Math.sin(t * 1.5 + i * 2)));
+    moored.instanceMatrix.needsUpdate = true;
+    if (!river) return;
+    for (let i = 0; i < 3; i++) {
+      const a = t * 0.03 + i * 2.1;
+      put(sails, i, 76 + 11 * Math.cos(a), -78 + 4.5 * Math.sin(a), Math.atan2(-11 * Math.sin(a), 4.5 * Math.cos(a)), t, 0.1);
+    }
+    sails.instanceMatrix.needsUpdate = true;
+    // Back and forth, with a rest at each quay.
+    const k = Math.min(1, Math.max(-1, 1.25 * Math.sin(t * 0.09)));
+    ship.position.set(60, 0.02 + 0.5 * waveHeight(60, -78, t), -78.4 + 6.6 * k);
+    ship.rotation.y = 0.06 * Math.cos(t * 0.09);
+  };
+  return group;
 }

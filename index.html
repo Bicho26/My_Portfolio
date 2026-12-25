@@ -22,14 +22,17 @@
     <script>
       // Show the welcome screen once per visit (browser session), and open
       // the 3D world unless the visitor chose 2D during this visit.
-      // Night mode is remembered on this device and applied before the first
-      // paint, so a night visit never flashes white.
+      // Light or dark: the visitor's choice, remembered on this device, or
+      // the device's own. Applied before the first paint, so that a dark
+      // visit never flashes white.
+      let theme = null;
       try {
-        if (localStorage.getItem('theme') === 'night') {
-          document.documentElement.classList.add('night');
-          document.querySelector('meta[name="theme-color"]').content = '#0b1220';
-        }
+        theme = localStorage.getItem('theme');
       } catch {}
+      if (theme ? theme === 'night' : matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('night');
+        document.querySelector('meta[name="theme-color"]').content = '#0b1220';
+      }
       // A link straight to a page (#projetos, #percurso, #contactos) opens it
       // at once, without the welcome screen or the 3D world.
       const page = /^#(projetos|percurso|contactos)$/.test(location.hash);
@@ -58,30 +61,12 @@
             <span>Gonçalo Bicho</span>
           </h1>
           <p class="intro-lead" data-i18n="intro.lead">Estou no 1.º ano de Engenharia Informática no Técnico e treino segurança ofensiva todas as semanas com a Security Team Técnico. Este ano estreei-me em CTFs no GlacierCTF 26 e, no JunctionX Lisbon 26, ajudei a construir uma ferramenta que encontra criptografia vulnerável a computadores quânticos.</p>
-          <div class="intro-choices" role="group" aria-label="Como queres ver o portfolio" data-i18n-aria="intro.choose">
-            <button type="button" class="intro-choice intro-choice--3d" data-intro-choice="3d">
-              <svg class="intro-choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2 3H6zM12 17V4M12.5 5.5V15H18zM11.5 7v8H7z" /></svg>
-              <span class="intro-choice-text">
-                <b data-i18n="intro.go3d">Explorar a viagem em 3D</b>
-                <span data-i18n="intro.go3dText">Navega de ilha em ilha pelo meu percurso e projetos.</span>
-              </span>
-              <svg class="intro-choice-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+          <div class="intro-ways">
+            <button type="button" class="intro-go" data-intro-choice="3d">
+              <span data-i18n="intro.go3d">Zarpar</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
             </button>
-            <button type="button" class="intro-choice intro-choice--2d" data-intro-choice="2d">
-              <svg class="intro-choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" /></svg>
-              <span class="intro-choice-text">
-                <b data-i18n="intro.go2d">Leitura rápida em 2D</b>
-                <span data-i18n="intro.go2dText">Tudo numa página, direto ao assunto.</span>
-              </span>
-              <svg class="intro-choice-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-            </button>
-          </div>
-          <div class="intro-foot">
-            <a class="intro-cv" data-cv href="/cv.pdf" download="Goncalo-Bicho-CV.pdf">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></svg>
-              <span data-i18n="intro.cv">Descarregar CV (PDF)</span>
-            </a>
-            <p class="intro-keys" aria-hidden="true" data-i18n="intro.keys">Enter abre a viagem em 3D</p>
+            <button type="button" class="intro-read" data-intro-choice="2d" data-i18n="intro.go2d">Prefiro ler</button>
           </div>
         </div>
 
@@ -103,35 +88,22 @@
     </div>
 
 
-    <!-- Top-centre menu, the same on every page. -->
+    <!-- The menu, the same on every page: three places. -->
     <nav class="mode-menu" aria-label="Páginas" data-i18n-aria="menu.pages">
-      <button type="button" class="mode-btn" data-mode="3d" aria-pressed="false">
-        <span class="label-long" data-i18n="menu.3d">Mundo 3D</span><span class="label-short" data-i18n="menu.3dShort">3D</span>
-      </button>
-      <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false">
-        <span class="label-long" data-i18n="menu.2d">Leitura 2D</span><span class="label-short" data-i18n="menu.2dShort">2D</span>
-      </button>
-      <button type="button" class="mode-btn" data-mode="contacts" aria-pressed="false">
-        <span class="label-long" data-i18n="menu.contacts">Contactos | CV</span><span class="label-short" data-i18n="menu.contactsShort">Contactos</span>
-      </button>
+      <button type="button" class="mode-btn" data-mode="3d" aria-pressed="false" data-i18n="menu.3d">Viagem</button>
+      <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false" data-i18n="menu.2d">Resumo</button>
+      <button type="button" class="mode-btn" data-mode="contacts" aria-pressed="false" data-i18n="menu.contacts">Contacto</button>
     </nav>
 
-    <!-- 2D reading: a second row under the menu, between the journey and
-         the projects. -->
-    <nav class="sub-menu" aria-label="Leitura 2D" data-i18n-aria="menu.reading">
-      <button type="button" class="mode-btn" data-mode="2d" aria-pressed="false" data-i18n="menu.journey">Percurso</button>
-      <button type="button" class="mode-btn" data-mode="projects" aria-pressed="false" data-i18n="menu.projects">Projetos</button>
-    </nav>
-
-    <!-- Top-left language menu, on every page. -->
+    <!-- Top left: the language. -->
     <nav class="lang-menu" aria-label="Idioma" data-i18n-aria="menu.language">
       <button type="button" class="mode-btn" data-lang="pt" aria-pressed="true" lang="pt">PT</button>
       <button type="button" class="mode-btn" data-lang="en" aria-pressed="false" lang="en">EN</button>
     </nav>
 
-    <!-- Top-right night mode button, on every page (and the welcome screen). -->
+    <!-- Top right: light or dark, on every page (and the welcome screen). -->
     <nav class="theme-menu" aria-label="Aparência" data-i18n-aria="menu.theme">
-      <button type="button" class="mode-btn theme-btn" data-theme-toggle aria-pressed="false" aria-label="Modo noite" data-i18n-aria="theme.night">
+      <button type="button" class="mode-btn theme-btn" data-theme-toggle aria-pressed="false" aria-label="Modo escuro" data-i18n-aria="theme.night">
         <svg class="icon-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7Z" /></svg>
         <svg class="icon-sun" viewBox="0 0 20 20" aria-hidden="true">
           <circle cx="10" cy="10" r="3.6" />
@@ -149,7 +121,7 @@
 
     <section class="logbook" id="logbook" aria-label="Capítulos" data-i18n-aria="logbook.label"></section>
 
-    <!-- Projects page: what I have built (the shipyard island in 3D). -->
+    <!-- Projects page: what I have built (the shipyard in 3D). -->
     <section class="projects" id="projects" aria-labelledby="projects-title">
       <header class="projects-header">
         <p class="eyebrow" data-i18n="projects.eyebrow">Estaleiro</p>
@@ -174,8 +146,8 @@
       <ul class="contact-list" id="contacts-list"></ul>
     </section>
 
-    <!-- 3D mode: the world, floating island labels, a card that opens when the
-         boat reaches an island, and a small voyage indicator. -->
+    <!-- 3D mode: the world, floating labels, a card that opens when the
+         boat reaches a stop, and the helm. -->
     <main class="world">
       <!-- The Three.js canvas is added here (src/scene.js). -->
       <div id="scene" aria-hidden="true"></div>
@@ -183,40 +155,13 @@
 
       <article id="milestone-card" class="card" aria-live="polite"></article>
 
-      <div class="voyage" role="status">
-        <ol class="voyage-dots" aria-hidden="true"></ol>
-        <p class="voyage-text"></p>
-      </div>
+      <!-- The helm, the only control: one button sails to the next stop, and
+           each dot to its own (filled by src/helm.js). -->
+      <nav class="helm" id="helm" aria-label="Paragens" data-i18n-aria="helm.label"></nav>
 
-      <!-- Autopilot: sails from island to island on its own. When on, three
-           more buttons slide out: previous island, pause/resume, next. -->
-      <div class="pilot" role="group" aria-label="Piloto automático" data-i18n-aria="pilot.label">
-        <!-- A first-visit tip above the button; clicking it starts the autopilot too. -->
-        <div class="pilot-hint" data-pilot="toggle" aria-hidden="true" data-i18n="pilot.hint">Carrega aqui para navegar com o piloto automático.</div>
-        <button type="button" class="pilot-btn pilot-toggle" data-pilot="toggle" aria-pressed="false" aria-label="Piloto automático" data-i18n-aria="pilot.label">
-          <svg class="pilot-helm" viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="10" cy="10" r="5.6" />
-            <circle cx="10" cy="10" r="1.5" />
-            <path d="M10 1.5v17M1.5 10h17M4 4l12 12M16 4 4 16" />
-          </svg>
-          <span class="label-long" data-i18n="pilot.label">Piloto automático</span>
-        </button>
-        <div class="pilot-controls" inert>
-          <div class="pilot-controls-inner">
-            <button type="button" class="pilot-btn" data-pilot="prev" aria-label="Ilha anterior" data-i18n-aria="pilot.prev">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
-            </button>
-            <button type="button" class="pilot-btn pilot-play" data-pilot="pause" aria-label="Pausar nesta ilha">
-              <svg class="pilot-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" pathLength="1" /></svg>
-              <svg class="icon-pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5v10M12.5 5v10" /></svg>
-              <svg class="icon-play" viewBox="0 0 20 20" aria-hidden="true"><path class="fill" d="M7 4.8v10.4L15 10z" /></svg>
-            </button>
-            <button type="button" class="pilot-btn" data-pilot="next" aria-label="Ilha seguinte" data-i18n-aria="pilot.next">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
-            </button>
-          </div>
-        </div>
-      </div>
+      <!-- The region's name, shown for a moment when the boat enters it. -->
+      <p class="region" aria-hidden="true"><b></b><span></span></p>
+
     </main>
 
     <!-- Covers the switch between 3D and 2D. -->

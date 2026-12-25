@@ -18,7 +18,7 @@ import {
   Vector4,
   WebGLRenderTarget
 } from 'three';
-import { random } from './coast.js';
+import { random } from './build.js';
 
 const waves = [
   // kx, kz, angular frequency, height
@@ -37,15 +37,37 @@ export function waveHeight(x, z, t) {
 const swell = waves.map(([x, z, w, a]) => `h += ${a} * sin(dot(p,vec2(${x},${z})) + ${w}*uTime);`).join('\n');
 
 const REACH = 6;
-function surfMap(shores, bounds) {
-  // Rasterise only the neighbourhood of each feature. R = distance to
-  // a beach, G = distance to rock. Pixels outside the region stay deep.
+function surfMap(shores, bounds, land) {
+  // R = distance to a beach, G = distance to rock; 255 is open, deep sea.
+  // The mainland comes from its own distance function, read on a coarse grid
+  // and interpolated; islets and rocks are drawn around their place.
   const sx = bounds.maxX - bounds.minX,
     sz = bounds.maxZ - bounds.minZ;
-  const density = Math.min(11, 3072 / sx);
-  const w = Math.ceil(sx * density),
-    h = Math.ceil(sz * density);
+  const density = 6,
+    coarse = 4; // texels per unit, and per point of the coarse grid
+  const w = Math.ceil((sx * density) / coarse) * coarse,
+    h = Math.ceil((sz * density) / coarse) * coarse;
   const data = new Uint8Array(2 * w * h).fill(255);
+  const cw = w / coarse + 1,
+    ch = h / coarse + 1;
+  const offshore = new Float32Array(cw * ch);
+  for (let j = 0; j < ch; j++)
+    for (let i = 0; i < cw; i++)
+      offshore[j * cw + i] = -land.distance(bounds.minX + (i * coarse * sx) / w, bounds.minZ + (j * coarse * sz) / h);
+  for (let j = 0; j < h; j++) {
+    const v = (j + 0.5) / coarse,
+      cj = Math.floor(v),
+      fv = v - cj;
+    for (let i = 0; i < w; i++) {
+      const u = (i + 0.5) / coarse,
+        ci = Math.floor(u),
+        fu = u - ci,
+        k = cj * cw + ci;
+      const d =
+        (offshore[k] * (1 - fu) + offshore[k + 1] * fu) * (1 - fv) + (offshore[k + cw] * (1 - fu) + offshore[k + cw + 1] * fu) * fv;
+      data[(j * w + i) * 2] = Math.round(255 * Math.min(1, Math.max(0, d / REACH)));
+    }
+  }
   for (const { x, z, ring, r, rock } of shores) {
     const reach = rock ? 1.55 : REACH;
     const radius = ring ? Math.max(...ring.map((p) => Math.hypot(...p))) : r;
@@ -163,7 +185,8 @@ const fragmentShader = /*glsl*/ `
   uniform vec4 uBounds, uHull, uAim;
   uniform vec3 uSky;
   uniform vec2 uFog;
-  uniform float uTime, uSpeed, uReflect, uNight;
+  uniform float uTime, uSpeed, uReflect;
+  uniform vec3 uTint;
   varying vec2 vWorld;
   varying float vHeight;
   varying float vDepth;
@@ -182,7 +205,7 @@ const fragmentShader = /*glsl*/ `
   void main(){
     // Lost in the haze: the sky colour, without any of the work below.
     float fog=smoothstep(uFog.x,uFog.y,vDepth);
-    if(fog>.995){
+    if(fog>.985){
       gl_FragColor=vec4(uSky,1.);
       #include <colorspace_fragment>
       return;
@@ -198,8 +221,7 @@ const fragmentShader = /*glsl*/ `
     float near=1.-smoothstep(uFog.x,uFog.x+8.,vDepth);
     if(near>0.) fine=mix(fine,noise(p*vec2(6.7,17.4)+mid+vec2(-.62,.83)*t),near);
     vec2 ripples=(mid-.5)*.51+(chop-.5)*.72+(fine-.5)*.36;
-    // fract: the map repeats with the endless world (see scene.js).
-    vec2 d=texture2D(uCoast,fract((p-uBounds.xy)/uBounds.zw)).rg;
+    vec2 d=texture2D(uCoast,(p-uBounds.xy)/uBounds.zw).rg;
     float beach=d.r*${REACH.toFixed(1)};
     float reef=d.g*1.55;
     float depth=min(beach,reef*3.86+1.23);
@@ -220,19 +242,22 @@ const fragmentShader = /*glsl*/ `
       col+=vec3(.097,.132,.107)*caustic*shallow;
     }
 
-    // Shadows fall on the water only near islands, rocks and the yacht
-    // (gulls circle the islands). Open water skips the shadow-map taps.
+    // Shadows fall on the water only near land, rocks and the yacht
+    // (gulls circle the stops). Open water skips the shadow-map taps.
     vec2 rel=p-uHull.xy;
     float shadow=1.;
     if(d.r<1.||d.g<1.||dot(rel,rel)<36.) shadow=getShadowMask();
     col*=mix(vec3(.31,.52,.71),vec3(1.),shadow);
     // Ripple the image of the shoreline and sails independently of the
     // waves' vertical displacement. Target RGB is premultiplied by coverage.
+    float mirrored=0.;
     if(uReflect>.0){
       vec2 uvR=vReflect.xy/vReflect.w*.5+.5;
       vec4 ref=texture2D(uReflection,uvR+ripples*vec2(.028,.011)+vec2(.0,.004*mid.x));
-      float fresnel=uReflect*(.255+.113*(chop.g-.5));
-      col=col*(1.-ref.a*fresnel)+ref.rgb*fresnel*vec3(.62,.85,.96);
+      float low=1.-cameraPosition.y/length(cameraPosition-vec3(p.x,0.,p.y));
+      float fresnel=uReflect*(.255+.4*low*low+.113*(chop.g-.5));
+      mirrored=ref.a*uReflect;
+      col=col*(1.-ref.a*fresnel)+ref.rgb*fresnel*vec3(.72,.88,.96);
     }
 
     // Patchy, sliding bands of backwash and broken surf.
@@ -264,15 +289,19 @@ const fragmentShader = /*glsl*/ `
       float aim=length(p-uAim.xy);
       col=mix(col,vec3(1.),uAim.w*(line(aim-uAim.z,.027)*.92+.19*(1.-smoothstep(.12,.48,aim))));
     }
-    // Moonlight: the same sea, darker and bluer.
-    col*=mix(vec3(1.),vec3(.21,.3,.54),uNight);
+    // The light of the hour, and the sky on the water: the lower the view and
+    // the further away, the more of it.
+    col*=uTint;
+    float graze=1.-(cameraPosition.y)/length(cameraPosition-vec3(p.x,0.,p.y));
+    float sheen=pow(graze,4.)*.62*(.8+.4*(mid.y+chop.x-1.));
+    col=mix(col,uSky,clamp(sheen,0.,1.)*(1.-.75*mirrored));
     gl_FragColor=vec4(mix(col,uSky,fog),1.);
     #include <colorspace_fragment>
   }
 `;
 
-export function createSea(shores, bounds, sky) {
-  const map = surfMap(shores, bounds),
+export function createSea(shores, bounds, land, sky) {
+  const map = surfMap(shores, bounds, land),
     light = caustics(),
     noise = noiseTile();
   const mirror = new PerspectiveCamera(),
@@ -293,7 +322,7 @@ export function createSea(shores, bounds, sky) {
     uReflection: { value: reflection.texture },
     uMirror: { value: new Matrix4() },
     uReflect: { value: 0 },
-    uNight: { value: 0 }
+    uTint: { value: new Color(1, 1, 1) }
   };
   // Keep the detail where the yacht is. Stretch the outer grid towards
   // the fog to cover ultra-wide displays and flyovers without a mesh swap.
@@ -316,9 +345,14 @@ export function createSea(shores, bounds, sky) {
     if (target) uniforms.uAim.value.set(target.x, target.z, 0.424 + 0.042 * Math.sin(time * 5), 1);
     else uniforms.uAim.value.w = 0;
   }
+  let frame = 0;
   function reflect(renderer, scene, camera, focus, amount) {
+    const fresh = uniforms.uReflect.value <= 0;
     uniforms.uReflect.value = amount;
     if (amount <= 0) return;
+    // Every other frame is enough: the image is looked up with the matrix it
+    // was drawn with, so it stays in place while the camera moves.
+    if (++frame % 2 && !fresh) return;
     // Looking up from the mirrored eye reverses the vertical screen axis,
     // including the principal point offset used to clear the portfolio card.
     mirror.position.copy(camera.position);
@@ -355,8 +389,8 @@ export function createSea(shores, bounds, sky) {
       const ratio = Math.min(0.46, 720 / w, 490 / h);
       reflection.setSize(Math.max(1, Math.ceil(w * ratio)), Math.max(1, Math.ceil(h * ratio)));
     },
-    setNight(k, sky) {
-      uniforms.uNight.value = k;
+    setLight(tint, sky) {
+      uniforms.uTint.value.copy(tint);
       uniforms.uSky.value.copy(sky);
     },
     dispose() {

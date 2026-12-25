@@ -170,8 +170,6 @@ export function renderCard(card, milestone, index) {
   card.append(head);
   if (milestone.grades) card.append(gradeList({ short: true })); // before the text, in plain sight
   card.append(description);
-  const tags = tagList(L(milestone.tags3d ?? milestone.tags));
-  if (tags) card.append(tags);
   const links = linkList(milestone.links);
   if (links) card.append(links);
 }
