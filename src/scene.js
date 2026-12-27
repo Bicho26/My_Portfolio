@@ -23,9 +23,11 @@ import { createNavigator } from './scene/nav.js';
 import { createSea, waveHeight } from './scene/sea.js';
 import { createBuoys, createDolphins, createGulls, createTraffic, createWake } from './scene/life.js';
 
-// Phones and tablets have very sharp screens but small GPUs: 1.5 is still
-// crisp there and draws about a fifth fewer pixels than 1.65.
-const MAX_PIXEL_RATIO = window.matchMedia?.('(pointer: coarse)').matches ? 1.5 : 1.65;
+// Phones and tablets have very sharp screens but small GPUs: 1.5 is crisp
+// there. Computers smooth the edges instead (see antialias), which looks better
+// at 1.4 than 1.65 did without it, and pays for itself with fewer pixels.
+const TOUCH = window.matchMedia?.('(pointer: coarse)').matches;
+const MAX_PIXEL_RATIO = TOUCH ? 1.5 : 1.4;
 const MIN_PIXEL_RATIO = 0.85;
 
 // Lets the browser handle taps and draw between two heavy steps.
@@ -78,9 +80,9 @@ export async function createScene(
 ) {
   const SKY = new Color(LOOKS.day.horizon); // changed in place by applyLight
   const renderer = new WebGLRenderer({
-    // Antialiasing only on standard screens; on sharp screens it costs more
-    // than it shows.
-    antialias: window.devicePixelRatio < 1.5,
+    // Smooth edges on every computer. Phones, with sharper screens and smaller
+    // GPUs, go without.
+    antialias: !TOUCH || window.devicePixelRatio < 1.5,
     powerPreference: 'high-performance'
   });
   let pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
@@ -101,7 +103,7 @@ export async function createScene(
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 0.5, far: 61 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias = 0.018;
-  sun.shadow.bias = -0.00048;
+  sun.shadow.bias = -0.001;
   sun.shadow.radius = 1.79;
   sun.shadow.intensity = 0.85;
   renderer.shadowMap.enabled = true;

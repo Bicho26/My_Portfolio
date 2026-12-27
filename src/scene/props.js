@@ -1,8 +1,9 @@
 import { TAU, blue, clay, cream, darkWood, ink, leaves, red, white, wood } from './build.js';
 
 export function shrub(b, rand, x, y, z, r, flowers = false) {
-  b.blob(leaves[0], x, y + r * 0.24, z, r, r * 0.75, r * 0.91, rand() * 3);
-  b.blob(leaves[2], x - r * 0.28, y + r * 0.54, z + r * 0.16, r * 0.82, r * 0.68, r * 0.66, rand() * 3);
+  b.sway(0.012);
+  b.leaf(leaves[0], x, y + r * 0.24, z, r, r * 0.75, r * 0.91, rand() * 3);
+  b.leaf(leaves[2], x - r * 0.28, y + r * 0.54, z + r * 0.16, r * 0.82, r * 0.68, r * 0.66, rand() * 3);
   if (flowers)
     for (let i = 0; i < 7; i++) {
       const a = i * 2.4;
@@ -17,11 +18,14 @@ export function shrub(b, rand, x, y, z, r, flowers = false) {
         a
       );
     }
+  b.sway(0);
 }
 export function cypress(b, x, y, z, h) {
   b.drum(wood, x, y + h * 0.17, z, h * 0.033, h * 0.055, h * 0.34, 6);
-  b.blob('#176a53', x, y + h * 0.56, z, h * 0.16, h * 0.57, h * 0.165, 1, true);
-  b.blob('#469843', x - h * 0.032, y + h * 0.78, z, h * 0.117, h * 0.42, h * 0.13, 0.5);
+  b.sway(0.012);
+  b.leaf('#176a53', x, y + h * 0.56, z, h * 0.16, h * 0.57, h * 0.165, 1);
+  b.leaf('#2f8048', x - h * 0.032, y + h * 0.72, z, h * 0.117, h * 0.42, h * 0.13, 0.5);
+  b.sway(0);
 }
 export function palm(b, rand, x, y, z, h, lean) {
   // Curved trunks, folded blades, and a lighter sunlit ridge on every frond.
@@ -29,6 +33,7 @@ export function palm(b, rand, x, y, z, h, lean) {
   for (let i = 0; i < 6; i++)
     b.beam(i % 2 ? '#ab6335' : '#c27e43', trunk(i / 6), trunk((i + 1) / 6), h * (0.055 - i * 0.004));
   const [tx, ty, tz] = trunk(1);
+  b.sway(0.022);
   for (let i = 0; i < 10; i++) {
     const a = i * 2.4 + rand() * 0.32,
       s = Math.sin(a),
@@ -45,6 +50,7 @@ export function palm(b, rand, x, y, z, h, lean) {
       b.face(leaves[(side > 0 ? 1 : 2) + (i % 2)], ridge, edge, tip);
     }
   }
+  b.sway(0);
   b.blob(wood, tx, ty - 0.04, tz + 0.03, 0.115, 0.14, 0.12);
 }
 

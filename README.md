@@ -22,6 +22,7 @@ The idea of telling a story through a small interactive world is inspired by [Br
 - **The helm** is the only control: one button that sails to the next stop, and a dot for each stop of the voyage. Click any of them, or a floating label, and the boat finds its own way there around land and rocks. Round the cape takes about fifteen seconds.
 - **Free sailing:** WASD or the arrow keys, or press and hold on the sea (touch or mouse) to sail towards that point. The bow slides along whatever it touches instead of running aground, and far from the coast a current brings the boat back, so the world never shows an edge.
 - Reaching a stop opens its card (on the right on desktop, as a bottom sheet on mobile). Sailing away closes it. On phones, a tap folds the card down to its title, and it stays folded until it is opened again. The region's name appears when the boat enters it.
+- Hills, trees and clouds with a smooth, rolling light over low-poly shapes, soft shade at the foot of houses and trees, grass and wild flowers along the shore, and leaves that move in the breeze.
 - Water with waves, foam, caustics and reflections, soft shadows, gulls, buoys, fishing boats, a pod of dolphins, a ferry, turning windmills, Lisbon's yellow tram and the boat's wake.
 
 ### Light and dark mode
@@ -49,12 +50,14 @@ The idea of telling a story through a small interactive world is inspired by [Br
 The 3D world is built to stay fluid on ordinary phones:
 
 - **Light assets:** no downloaded models or image textures. Everything is low-poly geometry with vertex colours, and the few small textures (noise, caustics, the shore map) are generated in code.
+- **Baked softness:** the shade around houses and trees, the meadows' colours and the smooth light on hills and leaves are worked out once, while the world is built, and stored in the corners of each shape (24 bytes each). The breeze is one line in the vertex shader.
 - **Few draw calls:** everything that stands still is merged into one mesh per square of map, and the squares out of view cost nothing. The buoys share one instanced mesh, and the gulls are a single mesh. That makes about 20 to 40 draw calls per frame.
 - **Nothing is painted twice:** land first, then the sea, then the clouds and the sky, which only fill the pixels that are left.
 - **A cheaper sea shader** (about half of each frame): pixels lost in the haze return the sky colour at once, caustics are drawn only in shallow water, the finest ripples only near the camera, and shadow-map reads only near islands, rocks and the boat.
 - **Shadows** are redrawn every frame only while something big moves. At rest they are redrawn every other frame. The reflection on the water always is: it is looked up with the matrix it was drawn with, so it stays in place.
 - **Adaptive quality:** below about 42 fps, the reflection turns off first, then the shadows, and only then the render resolution drops. If fewer pixels don't help (an iPhone in Low Power Mode is capped at 30 fps), the full resolution comes back.
-- **Capped resolution:** at most 1.65x pixel ratio (1.5x on phones and tablets). Antialiasing is used only on standard screens.
+- **Capped resolution:** at most 1.4x pixel ratio (1.5x on phones and tablets). Antialiasing is used on computers, and on phones only if their screen is a standard one.
+- **A shorter reflection:** what is lost in the haze is not drawn a second time for the water.
 - **One map for everything:** the ground, the surf, collisions, the autopilot, the camera and the light all read `src/scene/layout.js`. The shoreline is measured once, on a small grid.
 - **Day to dusk** only changes a few colours and lights, and only while the boat moves between regions. The lit windows and blinking buoys are a few lines in materials that already exist, so they add no draw calls.
 - **Loading:** the reading pages and the welcome screen are plain HTML/CSS and appear at once. Three.js is a separate chunk, loaded afterwards. The world is built in short steps, so the page keeps answering meanwhile. Shaders are compiled before the world is shown, and the loop stops when the tab is hidden, or behind the welcome screen once the right quality is known.

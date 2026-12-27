@@ -74,7 +74,7 @@ export function createSky() {
   dome.renderOrder = 3; // after the land and the sea: only the pixels left over
   dome.layers.set(1);
 
-  // Low-poly clouds around the horizon, one mesh for all of them.
+  // Soft clouds with flat bottoms around the horizon, one mesh for all of them.
   const rand = random(8841),
     puffs = [];
   for (let i = 0; i < 15; i++) {
@@ -82,16 +82,19 @@ export function createSky() {
       far = 92 + rand() * 26,
       y = 8 + rand() * 17,
       size = 2.2 + rand() * 2.8;
-    for (let k = 0, n = 3 + Math.floor(rand() * 3); k < n; k++) {
+    for (let k = 0, n = 4 + Math.floor(rand() * 3); k < n; k++) {
       const s = size * (1 - Math.abs(k - (n - 1) / 2) * 0.24);
-      const g = new IcosahedronGeometry(1, 0);
-      g.scale(s * 1.35, s * 0.62, s).rotateY(rand() * 3);
-      g.translate((k - (n - 1) / 2) * size * 1.15, rand() * 0.5, 0);
+      const g = new IcosahedronGeometry(1, 2);
+      g.setAttribute('normal', g.attributes.position.clone()); // round, not faceted
+      g.scale(s * 1.2, s * (0.62 + 0.2 * rand()), s).rotateY(rand() * 3);
+      const p = g.attributes.position;
+      for (let j = 0; j < p.count; j++) if (p.getY(j) < 0) p.setY(j, p.getY(j) * 0.3);
+      g.translate((k - (n - 1) / 2) * size * 1.15, rand() * 0.25, 0);
       g.rotateY(-a - Math.PI / 2).translate(Math.cos(a) * far, y, Math.sin(a) * far);
       puffs.push(g);
     }
   }
-  const material = new MeshLambertMaterial({ color: '#ffffff', flatShading: true, fog: false });
+  const material = new MeshLambertMaterial({ color: '#ffffff', fog: false });
   const clouds = new Mesh(mergeGeometries(puffs), material);
   clouds.layers.set(1);
   clouds.frustumCulled = false;

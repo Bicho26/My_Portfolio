@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Vector3 } from 'three';
+import { CatmullRomCurve3, Color, Vector3 } from 'three';
 import { TAU, batch, blue, clay, cream, darkWood, ink, leaves, random, red, stones, white, wood } from './build.js';
 import { cypress, house, palm, parasol, shrub } from './props.js';
 import { BRIDGE, HILLS, ROADS, STACKS, TOWER, smooth } from './layout.js';
@@ -10,9 +10,6 @@ const AREA = { minX: -36, maxX: 84, minZ: -116, maxZ: 5 };
 const CELL = 0.95;
 
 const GRASS = ['#a9c84a', '#9bbd3f', '#b7d058'];
-const WHEAT = ['#e6c35f', '#dcb350', '#edcf74', '#c9b04e'];
-const EARTH = ['#c98a55', '#d49a62', '#bf7f4e'];
-const OLIVE = ['#a5b04a', '#b4b952', '#98a645'];
 const SCHIST = ['#8a5f4e', '#a5735a', '#b98a68', '#cfa57c']; // the dark cliffs of the Alentejo
 const CITY = ['#e9dfc8', '#e0d4ba', '#efe6d2'];
 const QUAY = ['#e8dcc4', '#ddd0b6', '#efe5d0'];
@@ -20,7 +17,10 @@ const ROAD = ['#b9b3a8', '#b1aa9e'];
 
 // Ground: a jittered grid whose points snap to the shoreline and to the edge of
 // the sand, so both read as clean lines in spite of the large facets.
-function ground(tile, land) {
+// `shade` holds what stands on it, [x, z, radius]: the ground darkens softly
+// around each one, near or far, so nothing seems to float. All of it is baked
+// into the colours, and costs nothing to draw.
+function ground(tile, land, shade) {
   const rand = random(4711);
   const nx = Math.ceil((AREA.maxX - AREA.minX) / CELL),
     nz = Math.ceil((AREA.maxZ - AREA.minZ) / CELL);
@@ -42,7 +42,36 @@ function ground(tile, land) {
           d = line;
           break;
         }
-      points.push({ x, z, d, y: land.height(x, z, d) });
+      points.push({ x, z, d, y: land.height(x, z, d), dark: 0 });
+    }
+  for (const [x, z, r] of shade) {
+    const reach = r + 0.9,
+      i0 = Math.max(0, Math.floor((x - reach - AREA.minX) / CELL)),
+      i1 = Math.min(nx, Math.ceil((x + reach - AREA.minX) / CELL)),
+      j0 = Math.max(0, Math.floor((z - reach - AREA.minZ) / CELL)),
+      j1 = Math.min(nz, Math.ceil((z + reach - AREA.minZ) / CELL));
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const p = points[j * (nx + 1) + i];
+        const k = 1 - smooth(Math.hypot(p.x - x, p.z - z), r * 0.5, reach);
+        p.dark += (1 - p.dark) * k * 0.5;
+      }
+  }
+  // The slope at each point, for a light that rolls over the hills, and how
+  // sunken it is: hollows are a little darker than ridges.
+  for (let j = 0; j <= nz; j++)
+    for (let i = 0; i <= nx; i++) {
+      const p = points[j * (nx + 1) + i],
+        w = points[j * (nx + 1) + Math.max(0, i - 1)],
+        e = points[j * (nx + 1) + Math.min(nx, i + 1)],
+        n = points[Math.max(0, j - 1) * (nx + 1) + i],
+        s = points[Math.min(nz, j + 1) * (nx + 1) + i];
+      const gx = (e.y - w.y) / (e.x - w.x),
+        gz = (s.y - n.y) / (s.z - n.z),
+        l = Math.hypot(gx, 1, gz);
+      p.normal = [-gx / l, 1 / l, -gz / l];
+      const hollow = Math.max(-0.12, Math.min(0.2, ((e.y + w.y + n.y + s.y) / 4 - p.y) * 0.7));
+      p.shade = (1 - 0.42 * p.dark) * (1 - hollow);
     }
 
   function paint(a, b, c) {
@@ -64,13 +93,21 @@ function ground(tile, land) {
       // Lawns along the river and in the gardens between the houses.
       return (z > -92.6 && Math.sin(x * 1.1 + 2) > -0.3) || Math.sin(x * 0.42) > 0.6 ? pick(GRASS) : pick(CITY);
     }
-    // Fields: patches of wheat and pasture, greener near the south coast.
-    const field = Math.sin(Math.floor(x / 4.2 + 0.3 * Math.sin(z * 0.5)) * 12.99 + Math.floor(z / 3.4) * 78.23) * 43758.5;
-    const chance = field - Math.floor(field);
-    if (z < -19 && z > -52) return chance < 0.68 ? pick(WHEAT) : chance < 0.86 ? pick(OLIVE) : pick(EARTH);
-    if (chance < smooth(z, -17, -5) * 0.9 + 0.12) return pick(GRASS);
-    return chance < 0.72 ? pick(WHEAT) : pick(OLIVE);
+    return null; // meadow: see below
   }
+  // Meadows melt from green to wheat: greener near the south coast, gold with
+  // patches of ploughed earth in the Alentejo.
+  const [green, lush, dry, olive, earth] = ['#a3cc42', '#7db63c', '#ecc95c', '#b9c44c', '#cf9358'].map((c) => new Color(c));
+  function meadow({ x, z, y }) {
+    const wave = Math.sin(x * 0.31 + 1.9 * Math.sin(z * 0.23)) + Math.sin(z * 0.47 + 1.4 * Math.sin(x * 0.19 + 2));
+    const patch = Math.sin(x * 1.13 + 2 * Math.sin(z * 0.71)) * Math.sin(z * 0.97 + x * 0.3);
+    const drier = smooth(wave * 0.5 + y * 0.045 + 1.05 - 1.75 * smooth(z, -19, -4), -0.1, 1.1);
+    const plain = smooth(z, -53, -49) * smooth(-z, 17, 23);
+    return new Color().lerpColors(green, lush, smooth(patch, -0.2, 0.9) * 0.8).lerp(olive, Math.min(1, drier * 1.6) * 0.8).lerp(dry, smooth(drier, 0.35, 1) * 0.9)
+      .lerp(lush, plain * smooth(patch, 0.45, 0.8) * 0.55)
+      .lerp(earth, plain * smooth(-patch, 0.4, 0.75) * 0.6);
+  }
+  const flat = new Color();
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nx; i++) {
       const p = points[j * (nx + 1) + i],
@@ -80,10 +117,70 @@ function ground(tile, land) {
       if (Math.max(p.d, q.d, r.d, s.d) < -0.05) continue;
       const b = tile(p.x, p.z);
       b.at(0, 0, 0);
-      const v = (o) => [o.x, o.y, o.z];
       // Split each cell along its flatter diagonal.
       for (const t of Math.abs(p.y - r.y) < Math.abs(q.y - s.y) ? [[p, s, r], [p, r, q]] : [[p, s, q], [q, s, r]])
-        b.face(paint(...t), ...t.map(v));
+      {
+        const color = paint(...t),
+          tone = 0.965 + rand() * 0.07;
+        // Cliffs keep their hard facets; the rest is smooth.
+        const crisp = SCHIST.includes(color) || stones.includes(color);
+        const tints = t.map((o) => {
+          const c = color ? flat.set(color) : (o.meadow ??= meadow(o));
+          // Wet sand where the waves reach.
+          const k = o.shade * tone * (o.d < 0.05 ? 0.8 : 1);
+          return [c.r * k, c.g * k * (1 + 0.04 * o.dark), c.b * k * (1 + 0.16 * o.dark)];
+        });
+        b.patch(
+          t.map((o) => [o.x, o.y, o.z]),
+          tints,
+          crisp ? null : t.map((o) => o.normal)
+        );
+      }
+    }
+}
+
+// Tufts of grass and wild flowers where the boat passes close: three blades
+// each, lit like the ground they grow on.
+const BLOOMS = ['#ff6a5c', '#ffd23f', '#fff6e0', '#c78bea'];
+function tufts(tile, land, free) {
+  const rand = random(3307),
+    up = [[0, 1, 0], [0, 1, 0], [0, 1, 0]];
+  const rgb = (hex) => new Color(hex).toArray();
+  const roots = [rgb('#6f9f38'), rgb('#a59a45')],
+    tips = [rgb('#bfdc62'), rgb('#f0d982')],
+    blooms = BLOOMS.map(rgb);
+  // [how many, west, east, north, south, how dry]
+  for (const [n, x0, x1, z0, z1, dry] of [
+    [1900, -20, 60, -9, 2, 0.15],
+    [700, -20, -9, -52, -8, 0.8],
+    [420, -28, 50, -93, -89.6, 0.1]
+  ])
+    for (let i = 0; i < n; i++) {
+      const x = x0 + rand() * (x1 - x0),
+        z = z0 + rand() * (z1 - z0),
+        d = land.distance(x, z);
+      if (d < 1.35 || !free(x, z)) continue;
+      const y = land.height(x, z, d);
+      if (Math.abs(land.height(x + 0.3, z) - y) + Math.abs(land.height(x, z + 0.3) - y) > 0.3) continue;
+      const b = tile(x, z, y - 0.02),
+        k = rand() < dry ? 1 : 0,
+        size = 0.13 + rand() * 0.13,
+        turn = rand() * TAU;
+      b.sway(0.09);
+      for (let j = 0; j < 3; j++) {
+        const a = turn + j * 2.1,
+          dx = Math.cos(a) * size * 0.34,
+          dz = Math.sin(a) * size * 0.34;
+        b.patch([[-dz * 0.45, 0, dx * 0.45], [dz * 0.45, 0, -dx * 0.45], [dx * 1.7, size * (0.8 + 0.2 * j), dz * 1.7]], [roots[k], roots[k], tips[k]], up);
+      }
+      if (i % 4 === 0) {
+        const c = blooms[Math.floor(rand() * 4)],
+          h = size * 1.15,
+          r = 0.045;
+        b.patch([[-r, h, 0], [r, h, 0], [0, h + r * 1.7, 0]], [c, c, c], up);
+        b.patch([[-r, h, 0], [r, h, 0], [0, h - r, r]], [c, c, c], up);
+      }
+      b.sway(0);
     }
 }
 
@@ -113,18 +210,24 @@ function cottage(b, x, y, z, w, h, d, wall, roof, rand, trim = null) {
 
 function oak(b, rand, x, y, z, s) {
   b.drum('#9a5232', x, y + s * 0.3, z, s * 0.07, s * 0.11, s * 0.7, 6);
-  b.blob(leaves[0], x, y + s * 0.85, z, s * 0.62, s * 0.42, s * 0.56, rand() * 3);
-  b.blob(leaves[1], x - s * 0.2, y + s * 1.05, z + s * 0.12, s * 0.42, s * 0.32, s * 0.4, rand() * 3);
+  b.sway(0.012);
+  b.leaf(leaves[0], x, y + s * 0.85, z, s * 0.62, s * 0.42, s * 0.56, rand() * 3);
+  b.leaf(leaves[1], x - s * 0.2, y + s * 1.05, z + s * 0.12, s * 0.42, s * 0.32, s * 0.4, rand() * 3);
+  b.sway(0);
 }
 function pine(b, rand, x, y, z, s) {
   b.drum(wood, x, y + s * 0.6, z, s * 0.05, s * 0.09, s * 1.3, 6);
-  b.blob('#2b7f4c', x, y + s * 1.3, z, s * 0.7, s * 0.24, s * 0.66, rand() * 3);
-  b.blob(leaves[1], x + s * 0.08, y + s * 1.42, z + s * 0.05, s * 0.48, s * 0.18, s * 0.46, rand() * 3);
+  b.sway(0.012);
+  b.leaf('#2b7f4c', x, y + s * 1.3, z, s * 0.7, s * 0.24, s * 0.66, rand() * 3);
+  b.leaf(leaves[1], x + s * 0.08, y + s * 1.42, z + s * 0.05, s * 0.48, s * 0.18, s * 0.46, rand() * 3);
+  b.sway(0);
 }
 function jacaranda(b, rand, x, y, z, s) {
   b.drum(darkWood, x, y + s * 0.35, z, s * 0.06, s * 0.1, s * 0.8, 6);
-  b.blob('#8f6bd1', x, y + s * 0.95, z, s * 0.55, s * 0.42, s * 0.52, rand() * 3);
-  b.blob('#b08cea', x - s * 0.16, y + s * 1.12, z + s * 0.14, s * 0.38, s * 0.3, s * 0.36, rand() * 3);
+  b.sway(0.012);
+  b.leaf('#8f6bd1', x, y + s * 0.95, z, s * 0.55, s * 0.42, s * 0.52, rand() * 3);
+  b.leaf('#b08cea', x - s * 0.16, y + s * 1.12, z + s * 0.14, s * 0.38, s * 0.3, s * 0.36, rand() * 3);
+  b.sway(0);
 }
 
 // A windmill of the west coast. Its sails turn (see sails).
@@ -488,9 +591,9 @@ function stack(b, rand, x, z, r, h) {
  * added to `shores` (for the surf).
  */
 export function createCountry(tile, land, stops, shores) {
-  ground(tile, land);
   const rand = random(90210);
   const taken = [...stops, ...[...MONUMENTS, ...ALENTEJO].map(([x, z, radius]) => ({ x, z, radius }))];
+  const shade = taken.map(({ x, z, radius }) => [x, z, radius * 0.8]); // what darkens the ground around it
   const clear = (x, z, gap) => taken.every((s) => Math.hypot(s.x - x, s.z - z) > s.radius + gap) && land.road(x, z).away > 0.75 + gap;
   // Places something on land: skips it where there is no room.
   function plant(x, z, inland, gap, draw) {
@@ -498,6 +601,7 @@ export function createCountry(tile, land, stops, shores) {
     if (d < inland || !clear(x, z, gap)) return false;
     const y = land.height(x, z, d);
     draw(tile(x, z, y), y);
+    shade.push([x, z, Math.max(0.3, gap * 0.8)]);
     return true;
   }
   const scatter = (n, x0, x1, z0, z1, inland, gap, draw) => {
@@ -575,6 +679,10 @@ export function createCountry(tile, land, stops, shores) {
   // A few white farmhouses with a blue band.
   scatter(16, -12, 56, -63, -13, 3, 1, (b) => cottage(b, 0, 0, 0, 1.5, 0.62, 0.85, white, clay, rand, blue));
 
+  // The Serra de Monchique, green behind the Algarve.
+  scatter(150, 2, 62, -21, -8, 3, 0.3, (b) => shrub(b, rand, 0, -0.06, 0, 0.2 + rand() * 0.34));
+  scatter(46, 4, 62, -20, -9, 3, 0.4, (b) => pine(b, rand, 0, 0, 0, 0.75 + rand() * 0.45));
+
   // --- Almada, on the south bank -----------------------------------------------
   scatter(34, 0, 52, -72, -68.5, 1.1, 0.6, (b) => cottage(b, 0, 0, 0, 0.9 + rand() * 0.3, 0.5 + rand() * 0.3, 0.75, rand() < 0.6 ? white : '#f7dfae', clay, rand));
   christ(tile(-9.5, -70.4, land.height(-9.5, -70.4)));
@@ -629,6 +737,8 @@ export function createCountry(tile, land, stops, shores) {
     tile(x, z, 0).blob(stones[boulders++ % 4], 0, r * 0.35, 0, r * 1.3, r, r * 1.1, i, true);
     if (d < 0) shores.push({ x, z, r: r * 0.95, rock: true });
   }
+  tufts(tile, land, (x, z) => clear(x, z, 0.1) && Math.abs(z + 93.6) > 0.9);
+  ground(tile, land, shade);
 }
 
 // Lisbon's yellow tram, one small mesh that runs along the riverside.

@@ -62,20 +62,33 @@ export async function createCoast(land, stops, reefs, breathe = () => {}) {
     shores = [],
     tiles = new Map();
   // Windows and lamps light up at night: a few lines in the shared material.
-  const night = { uNight: { value: 0 } };
+  const night = { uNight: { value: 0 }, uTime: { value: 0 } };
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, night);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float lamp;\nvarying float vLamp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp=lamp;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 soft;\nvarying vec3 vSoft;\nuniform float uTime;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vSoft=normalMatrix*soft.xyz;
+        // The breeze: the taller the leaf, the more it leans.
+        float gust=uTime*1.7+position.x*.55+position.z*.4;
+        transformed.xz+=soft.w*.125*vec2(sin(gust)+.35*sin(gust*2.7),.5*cos(gust*.8));`
+      );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vLamp;\nuniform float uNight;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSoft;\nuniform float uNight;')
+      .replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+        // Round things keep a hint of their facets under a smooth light.
+        if(dot(vSoft,vSoft)>.1) normal=normalize(mix(normal,normalize(vSoft),.74));`
+      )
       .replace(
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\n// Dark glass glows warm; anything brighter glows in its own colour.\n'+
           'float bright=step(.3,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)));\n'+
-          'totalEmissiveRadiance+=mix(vec3(1.,.5,.14),diffuseColor.rgb,bright)*vLamp*uNight;'
+          'totalEmissiveRadiance+=mix(vec3(1.,.5,.14),diffuseColor.rgb,bright)*vColor.a*uNight;'
       );
   };
   const tile = (x, z, y = 0) => {
@@ -134,6 +147,7 @@ export async function createCoast(land, stops, reefs, breathe = () => {}) {
       for (const lamp of lamps) lamp.material.uniforms.size.value = 1 + 0.9 * k;
     },
     update(time) {
+      night.uTime.value = time;
       lamps.forEach((lamp, i) => {
         lamp.material.uniforms.intensity.value = glow * (0.33 + 0.73 * ((1 + Math.cos(time * 1.028 + i * 2)) * 0.5) ** 8);
       });

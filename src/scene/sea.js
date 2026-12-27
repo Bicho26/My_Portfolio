@@ -362,6 +362,10 @@ export function createSea(shores, bounds, land, sky) {
     mirror.lookAt(aim);
     mirror.projectionMatrix.copy(camera.projectionMatrix);
     mirror.projectionMatrix.elements[9] *= -1;
+    // What is lost in the haze leaves no reflection: a nearer far plane skips it.
+    const far = uniforms.uFog.value.x + 26;
+    mirror.projectionMatrix.elements[10] = (camera.near + far) / (camera.near - far);
+    mirror.projectionMatrix.elements[14] = (2 * far * camera.near) / (camera.near - far);
     mirror.updateMatrixWorld();
     uniforms.uMirror.value.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse);
 
