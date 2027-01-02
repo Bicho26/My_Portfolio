@@ -843,6 +843,17 @@ h2 {
   box-shadow: 0 4px 20px rgb(0 0 0 / 0.15);
 }
 
+/* Beyond phones (upright or on their side), every button is as wide as
+   the longest word. */
+@media (min-width: 641px) and (min-height: 501px) {
+  .mode-menu {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    width: max-content;
+  }
+}
+
 .mode-btn {
   font: inherit;
   font-size: 0.85rem;
